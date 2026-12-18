@@ -317,10 +317,9 @@ function sea(){
  C.restore();
 }
 function panel(){
- star(26,32,12,'#ffcf55',5);star(24,29,4,'#fff6b8');
+ goldStar(25,31,15);
  label('СЧЁТ',46,20,10,'#abe3ff','left');label(score,45,40,score>99999?16:21,'white','left');
- C.save();C.translate(132,31);C.strokeStyle='#ffcd62';C.fillStyle='#ffcd62';C.lineWidth=2;
- C.beginPath();C.roundRect(-10,-6,20,9,4);C.stroke();box(-7,-9,14,15,[2,2,7,7],'#ffda71');box(-1,4,2,6,1,'#ffcd62');box(-6,9,12,2.5,1,'#ffcd62');star(0,-3,4,'#fff7c0');C.restore();
+ cup(130,31);
  label(mode?'ЦЕЛЬ':'РЕКОРД',152,20,10,'#abe3ff','left');label(mode?'10 000':best,151,40,best>99999?16:21,'white','left');
  if(wv){C.save();C.translate(0,39);box(25,75,97,28,14,'#112d646e');label('ВЕТЕР',51,89,10,'#c1f3ff');
  label(!wv?'–':wv>0?'→':'←',85,88,19,'#fff');label(Math.abs(wv),108,89,15);C.restore()}

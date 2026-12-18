@@ -59,7 +59,7 @@ function decor(){
  for(let s of [-1,1]){box(s*99-6,-10,12,20,4,'#ffcb71');dot(s*81,0,3,'#236395')}
  C.rotate(Math.PI/2)
  }
- dot(0,0,23,'#234673');dot(0,0,19,grad(-20,40,'#dcffff','#59ccd8'));dot(0,0,11,'#31609a');star(0,0,9,'#ffde81',5);C.restore()
+ dot(0,0,23,'#234673');dot(0,0,19,grad(-20,40,'#dcffff','#59ccd8'));dot(0,0,11,'#31609a');goldStar(0,0,8);C.restore()
  }
  if(mode===5){
  C.save();C.translate(180,642);

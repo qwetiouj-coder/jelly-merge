@@ -13,12 +13,7 @@ function buttons(){
   const x=47+i*51,y=94;
   C.save();C.translate(x,y);
   if(!stock[i])C.globalAlpha=.5;
-  dot(0,0,21,grad(-21,42,'#ceffffa8','#2468adbe','#57f7efbb'));
-  C.strokeStyle=tool===i?'#ffde72':'#d7ffffbb';C.lineWidth=tool===i?3:1.5;C.stroke();
-  C.rotate(.68);
-  box(-3,-1,6,16,2,'#de7545','#6a3546');
-  if(i)box(-12,-12,24,12,3,grad(-12,12,'white','#8fbad1','#44659a'),'#254567');
-  else{C.fillStyle='white';C.fill(new Path2D('M-4 0L-4 -17Q6 -12 5 0Z'));box(-6,-2,12,3,1,'#ffd961')}
+  bubbleTool(i,tool===i);
   C.restore();dot(x+15,y+14,9,'#152c65');label(stock[i],x+15,y+15,11,'#fff')
  }
  if(cut&&tool===0){
