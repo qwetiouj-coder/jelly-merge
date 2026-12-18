@@ -1,5 +1,5 @@
 function J(x,y,v,pop){
-  return{id:++uid,v,r:rad(v),x,y,vx:0,vy:0,gv:0,top:y,sc:pop?.7:1,sv:0,gone:false,age:0,parts:[],hub:null,cons:[],h:null};
+  return{side:x<180?-1:1,id:++uid,v,r:rad(v),x,y,vx:0,vy:0,gv:0,top:y,sc:pop?.7:1,sv:0,gone:false,age:0,parts:[],hub:null,cons:[],h:null};
 }
 // [физика] k кругов r*.42 по окружности r*.55 + хаб r*.15 (без столкновений); частицы одного тела не сталкиваются (group=-id)
 // связи: кольцо соседних частиц + каждая к хабу; Constraint stiffness .04, damping .2 — форма мягкая, но держится
@@ -67,24 +67,26 @@ function smoothSkin(j){
 }
 let paused=false,drag=null,guide=[],power=0,dx=0,dy=1,shots=0,dirty=true;
 function build(){
- const e=Engine.create({gravity:{y:mode===12?.32:mode===13?2.15:1},positionIterations:7,velocityIterations:6,constraintIterations:3});
+ const e=Engine.create({gravity:{y:mode===12?.04:mode===13?2.15:1},positionIterations:7,velocityIterations:6,constraintIterations:3});
  const o={isStatic:true,friction:0,frictionStatic:0,restitution:.18};
  Composite.add(e.world,[mode===15?Bodies.rectangle(171.12,ground(180)+28.655,460,60,{...o,angle:Math.atan(.31)}):Bodies.rectangle(W/2,floorY()+30,W,60,{...o,mat:true}),Bodies.rectangle(L-20,H/2,40,H*2,o),Bodies.rectangle(W-L+20,H/2,40,H*2,o)]);
+ if(mode===16)Composite.add(e.world,Bodies.rectangle(180,H/2,10,H*2,o));
+ if(mode===17)switchGravity(e,shots+1);
  if(mode===2)for(const [x,y,w,h] of ledges)Composite.add(e.world,Bodies.rectangle(x+w/2,y+h/2,w,h,o));
  if(mode===7){
  const a=eng?.rotor?.[0].angle||0;
  e.rotor=[0,Math.PI/2].map(b=>Bodies.rectangle(180,420,230,24,{...o,angle:a+b,chamfer:{radius:8}}));
  Composite.add(e.world,e.rotor)
  }
- if(mode===5||mode===11)Composite.add(e.world,Bodies.rectangle(180,45,360,60,o));
+ if([5,11,12,16,17].includes(mode))Composite.add(e.world,Bodies.rectangle(180,45,360,60,o));
  return e
 }
-function reset(){won=false;fanAt=1000;gust=0;nextHard=mode===4;recorded=false;warning=-10;if(music)music.gain.setTargetAtTime(.25,AC.currentTime,.08);
+function reset(){shots=0;rightNext=rv();wildNext=false;twin=null;impactTime=-10;won=false;fanAt=1000;gust=0;nextHard=mode===4;recorded=false;warning=-10;if(music)music.gain.setTargetAtTime(.25,AC.currentTime,.08);
  eng=null;eng=build();items=[];wakePile();mq=[];fx=[];score=shots=combo=over=cool=shake=0;lastM=-9;dead=paused=false;px=180;cancel();
  Events.on(eng,'collisionStart',e=>{for(const p of e.pairs){touch(p);landSfx(p)}});
  Events.on(eng,'collisionActive',e=>{for(const p of e.pairs)touch(p)});
  seedChallenge();Events.on(eng,'collisionStart',spring);
- for(const [x,v] of [9,10,14].includes(mode)?[]:mode===8?row():mode===3?[[180,2048]]:[[45,4],[97,2],[156,8],[232,16],[300,4]]){
+ for(const [x,v] of [9,10,14].includes(mode)?[]:mode===16?[[55,4],[130,8],[230,2],[305,16]]:mode===8?row():mode===3?[[180,2048]]:[[45,4],[97,2],[156,8],[232,16],[300,4]]){
  const j=J(x,ground(x)-rad(v),v);addBody(j)}
  nextV=mode===9?1:2;spawn();$('over').style.display='none'
 }
@@ -102,19 +104,19 @@ $('resume').onclick=()=>{audioInit();fxSound('ui_resume');if(music)music.gain.se
 $('rb').onclick=()=>{audioInit();fxSound('ui_restart');reset()};
 document.addEventListener('click',e=>{if(e.target.closest('button'))fxSound('ui_click',.22)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!dead&&!screenMode)show(false)});
-function touch(p){contact(p);
+function touch(p){contact(p);if(mode===20)sticky(p);
   const a=p.bodyA.owner,b=p.bodyB.owner;
-  if(a&&b&&!a.gray&&!b.gray&&!a.ice&&!b.ice&&!(a.splitFrom&&a.splitFrom===b.splitFrom&&Math.min(a.age,b.age)<70)&&a!==b&&a.v===b.v&&a.v<16384&&!a.gone&&!b.gone&&a.age>1&&b.age>1){a.gone=b.gone=true;mq.push([a,b])}
+  if(a&&b&&!a.gray&&!b.gray&&!a.ice&&!b.ice&&!(a.splitFrom&&a.splitFrom===b.splitFrom&&Math.min(a.age,b.age)<70)&&a!==b&&(mode!==16||a.side===b.side)&&(a.v===b.v||a.wild||b.wild)&&Math.max(a.v,b.v)<16384&&!a.gone&&!b.gone&&a.age>1&&b.age>1){a.gone=b.gone=true;mq.push([a,b])}
 }
 function doMerges(){
   for(const [a,b] of mq){
     sync(a);sync(b);
-    const ma=a.r*a.r,mb=b.r*b.r,m=ma+mb,x=(a.x*ma+b.x*mb)/m,y=(a.y*ma+b.y*mb)/m,v=a.v*2;
+    const ma=a.r*a.r,mb=b.r*b.r,m=ma+mb,x=(a.x*ma+b.x*mb)/m,y=(a.y*ma+b.y*mb)/m,v=(a.wild?b.v:a.v)*2;
     const vx=(a.vx*ma+b.vx*mb)/m,vy=(a.vy*ma+b.vy*mb)/m-.8;  // средневзвешенная скорость, лёгкий подброс вверх
     Composite.remove(eng.world,[...a.parts,a.hub,...a.cons,...b.parts,b.hub,...b.cons]); // убираем частицы и связи обоих тел
     const n=J(x,y,v,true);n.hard=mode===4&&Math.random()<.42;n.sc=.5;n.sv=0;addBody(n,vx,vy);   // всплеск при слиянии
     thaw(n);score+=v;hud();
-    const P=pal(v);
+    const P=pal(mode===18?'red':v);
     combo=t-lastM<1.6?combo+1:1;lastM=t;                      // [эффекты] комбо: слияния подряд за 1.6 с
     sfxMerge(v,combo);
     fx.push({k:2,x,y,l:1,r:n.r,c:P.base});
@@ -129,13 +131,16 @@ function doMerges(){
 // [физика] падающее и «следующее» — без физики (J без частиц); физическое тело создаётся только в drop()
 function spawn(){if(shots)fxSound('spawn',.55);
  wv=mode===6?(Math.random()<.5?-1:1)*(10+Math.floor(Math.random()*6)):0;
- pj=J(180,TOP,nextV);pj.hard=nextHard;nextHard=mode===4&&Math.random()<.33;
+ pj=J(mode===16?94.5:180,TOP,nextV);
+ if(mode===16){twin=J(265.5,TOP,rightNext);rightNext=rv();previewB=J(322,89,rightNext)}
+ pj.wild=wildNext;wildNext=mode===19&&(shots===0||Math.random()<.14);
+ pj.hard=nextHard;nextHard=mode===4&&Math.random()<.33;
  
- nextV=mode===9?(Math.random()<.9?1:2):mode===1?(shots===0?4:[4,8,16,32,32,64][Math.floor(Math.random()*6)]):rv();nj=J(314,89,nextV);nj.hard=nextHard;dirty=true
+ nextV=mode===9?(Math.random()<.9?1:2):mode===1?(shots===0?4:[4,8,16,32,32,64][Math.floor(Math.random()*6)]):rv();nj=J(mode===16?296:314,89,nextV);nj.wild=wildNext;nj.hard=nextHard;dirty=true
 }
-function launch(world){
- const j=J(pj.x,TOP,pj.v);j.wind=wv;j.hard=pj.hard;
- addBody(j,dx*power*11,dy*power*11,world);return j
+function launch(world,pj){
+ const j=J(pj.x,TOP,pj.v);j.wild=pj.wild;j.wind=wv;j.hard=pj.hard;
+ addBody(j,dx*power*11,dy*power*11+(mode===17?2:0),world);return j
 }
 function blow(j){
  if(!j.wind)return;
@@ -152,15 +157,15 @@ function contact(pair){
  }
 }
 // Прогноз выполняется в отдельной банке с теми же стенами и шагом времени.
-function predict(){
- const sim=build(),j=launch(sim.world);guide=[];dirty=false;
+function predict(pj){
+ const sim=build(),j=launch(sim.world,pj),points=[];
  let stop=false;
- Events.on(sim,'collisionStart',e=>{for(const p of e.pairs)if(contact(p))stop=true});
- for(let i=0;i<350&&!stop;i++){
+ Events.on(sim,'collisionStart',e=>{for(const p of e.pairs)if(contact(p)||(mode===20&&sticky(p)))stop=true});
+ for(let i=0;i<(mode===12?950:350)&&!stop;i++){
  rotateCross(sim);blow(j);Engine.update(sim,1000/120);
- if(i%2===0||stop){sync(j);guide.push([j.x,j.y])}
+ if(i%2===0||stop){sync(j);points.push([j.x,j.y])}
  }
- Engine.clear(sim)
+ Engine.clear(sim);return points
 }
 function cancel(){cut=null;tool=-1;stopPull();drag=null;aim=false;power=dx=0;dy=1;dirty=true}
 function pos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/S,(e.clientY-r.top)/S]}
@@ -180,12 +185,13 @@ cv.onpointerdown=e=>{
  if(screenMode||cut||dead||paused||drag||e.button!==0)return;
  audioInit();const [x,y]=pos(e);if(beginTool(e,x,y)||!pj)return;
  if(items.some(j=>Math.hypot(j.x-x,j.y-y)<j.r))layer('squish',4);else layer('smack',6);drag={id:e.pointerId,x,y,level:0};aim=true;cv.setPointerCapture(e.pointerId);
- pj.x=cl(x,L+pj.r+3,W-L-pj.r-3);dirty=true
+ if(mode!==16)pj.x=cl(x,L+pj.r+3,W-L-pj.r-3);dirty=true
 };
 cv.onpointermove=move;
 cv.onpointerup=e=>{if(cut?.id===e.pointerId){finishTool(e);return}
  if(!drag||drag.id!==e.pointerId)return;
- move(e);wakePile();launch(eng.world);shots++;fxSound('release_'+(power<.3?'soft':power<.7?'mid':'hard'));
+ move(e);wakePile();if(mode===17)switchGravity(eng,shots+1);
+ launch(eng.world,pj);if(mode===16)launch(eng.world,twin);shots++;fxSound('release_'+(power<.3?'soft':power<.7?'mid':'hard'));
  fx.push({k:2,x:pj.x,y:TOP,r:pj.r,c:'#afffff',l:1});
  pj=null;cool=34;cancel()
 };
@@ -195,12 +201,13 @@ function tick(){
  t+=1/60;
  if(!resting)for(let s=0;s<2;s++){
  for(const j of items)blow(j);
- rotateCross(eng);Engine.update(eng,1000/120);bounce();doMerges();items=items.filter(j=>!j.gone)
+ rotateCross(eng);Engine.update(eng,1000/120);bounce();if(mode===20)glue();if(mode===16)items.forEach(keepSide);doMerges();items=items.filter(j=>!j.gone)
  }
  let danger=false;
- for(const j of items){if(!resting)sync(j);anim(j);smoothSkin(j);if(j.age>60&&j.top<LINE&&Math.hypot(j.vx,j.vy)<.7)danger=true}
- if(mode&&score>=10000){win();return}
+ for(const j of items){if(!resting)sync(j);anim(j);smoothSkin(j);if(j.age>60&&!(mode===17&&eng.gravity.x)&&j.top<LINE&&Math.hypot(j.vx,j.vy)<.7)danger=true}
+ if(mode&&score>=goal(mode)){win();return}
  spin+=(gust?.44:.044);if(gust)gust--;
+ if(mode===11&&score>=fanAt&&!gust)pulse();
  if(mode===5&&score>=fanAt&&!gust)fan();
  if(mode!==7)settle();else if(Math.floor(t*60)%5===0)dirty=true;
  over=danger?over+1:Math.max(0,over-3);
@@ -257,18 +264,19 @@ function star(x,y,r,c,n=4){
  C.beginPath();for(let i=0;i<2*n;i++){let a=Math.PI*i/n-Math.PI/2,d=i%2?r*(n===4?.32:.56):r;C.lineTo(x+d*Math.cos(a),y+d*Math.sin(a))}C.closePath();C.fillStyle=c;C.fill()
 }
 function draw(j,k=1){
- const h=outline(j,k,k===1?1.2:0),P=pal(j.gray?0:j.v);
+ const h=outline(j,k,k===1?1.2:0),P=pal(j.gray?0:mode===18&&!screenMode?'red':j.v);
  let left=Infinity,right=-Infinity,top=Infinity,bot=-Infinity;
  for(const [x,y] of h){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bot=Math.max(bot,y)}
  const w=right-left,b=bot-top,x=(left+right)/2,y=(top+bot)/2;
  C.save();path(h);
- C.fillStyle=grad(top,b,P.lo,P.base,P.base,P.hi);C.fill();
+ C.fillStyle=j.wild?grad(top,b,'#ff838a','#ffca45','#eeff71','#66ffbe','#53d2ff','#bb79ff','#ff75bc'):grad(top,b,P.lo,P.base,P.base,P.hi);C.fill();
  C.strokeStyle=P.hi;C.lineWidth=2;C.stroke();C.clip();
  if(j.hard){C.strokeStyle='#32547d';C.lineWidth=9*k;C.stroke()} C.strokeStyle='#ffffff65';C.lineWidth=4;C.stroke();
  C.beginPath();C.ellipse(x-w*.208,y-b*.307,w*.105,b*.046,-.46,0,7);C.fillStyle='#fffe';C.fill();
  dot(x-w*.039,y-b*.36,w*.025,'#ffffffe0');
  C.beginPath();C.ellipse(x+w*.21,y+b*.31,w*.12,b*.035,-.55,0,7);C.fillStyle='#ffffff59';C.fill();
  // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
+ if(j.wild){star(x,y,w*.31,'#633693');star(x,y,w*.24,'white');C.restore();return}
  if(j.gray){C.restore();return}
  const str=String(j.v);C.font='900 40px Comfortaa,sans-serif';C.textBaseline='alphabetic';const m=C.measureText(str);
  let sx=Math.min(w*.74/m.width,Math.sqrt(w*b)*.54/40),sy=Math.min(b*.54/40,sx*1.14);
@@ -320,19 +328,24 @@ function panel(){
  goldStar(25,31,15);
  label('СЧЁТ',46,20,10,'#abe3ff','left');label(score,45,40,score>99999?16:21,'white','left');
  cup(130,31);
- label(mode?'ЦЕЛЬ':'РЕКОРД',152,20,10,'#abe3ff','left');label(mode?'10 000':best,151,40,best>99999?16:21,'white','left');
+ label(mode?'ЦЕЛЬ':'РЕКОРД',152,20,10,'#abe3ff','left');label(mode?targetText(mode):best,151,40,best>99999?16:21,'white','left');
  if(wv){C.save();C.translate(0,39);box(25,75,97,28,14,'#112d646e');label('ВЕТЕР',51,89,10,'#c1f3ff');
  label(!wv?'–':wv>0?'→':'←',85,88,19,'#fff');label(Math.abs(wv),108,89,15);C.restore()}
- box(238,75,97,28,14,'#112d646e');label('ДАЛЕЕ',269,89,10,'#c1f3ff');draw(nj,12/nj.r);
+ box(238,75,97,28,14,'#112d646e');label('ДАЛЕЕ',mode===16?261:269,89,mode===16?8:10,'#c1f3ff');draw(nj,12/nj.r);if(mode===16)draw(previewB,11/previewB.r);
  if(tool>=0)label(tool?'Коснись блоба, чтобы разбить':'Проведи линию через блобы',180,686,14);
  else if(aim){
  box(61,680,188,10,5,'#ffffff25');if(power)box(61,680,188*power,10,5,'#72fce1');
  label(Math.round(power*100)+'%',278,686,14)
  }else if(over)label('Освободи место над линией!',180,686,13,'#ffafb8');
+ else if(mode===16)label('Один жест — два броска',180,686,13);
+ else if(mode===17){
+ const arrow=n=>['↓','←','→'][Math.floor(n/5)%3];
+ label('Гравитация '+arrow(shots)+'   ·   Через '+(5-shots%5)+' броск'+(['','', 'а','а','а','ов'][5-shots%5])+' '+arrow(shots+5),180,686,13)
+ }
+ else if(mode===11)label('До подброса · '+Math.max(0,fanAt-score),180,686,13);
  else if(mode===5)label('До порыва · '+Math.max(0,fanAt-score),180,687,13);else label(shots?'Касание — сброс   ·   Потяни — бросок':'Тяни в сторону броска и отпусти',180,686,13,'#ccedff','center',650)
 }
-function trajectory(){
- if(dirty)predict();
+function trajectory(pj,guide){
  let last=pj,dist=0,end=last;
  for(const [x,y] of guide){
  if(items.some(a=>Math.hypot(x-a.x,y-a.y)<a.r+pj.r-1))break;
@@ -350,8 +363,8 @@ function trajectory(){
 }
 function render(){
  C.setTransform(cv.width/W,0,0,cv.height/H,0,0);C.clearRect(0,0,W,H);
- sea();panel();if(mode){label('Ур. '+mode,180,89,13);box(20,57,320,4,2,'#ffffff33');if(score)box(20,57,320*Math.min(1,score/10000),4,2,'#78ffde')}
- if(pj&&!dead&&tool<0){trajectory();draw(pj)}
+ sea();panel();if(mode){label('Ур. '+mode,180,89,13);box(20,57,320,4,2,'#ffffff33');if(score)box(20,57,320*Math.min(1,score/goal(mode)),4,2,'#78ffde')}
+ if(pj&&!dead&&tool<0){if(dirty){guide=predict(pj);if(twin)secondGuide=predict(twin);dirty=false}trajectory(pj,guide);draw(pj);if(twin){trajectory(twin,secondGuide);draw(twin)}}
  C.save();C.beginPath();C.roundRect(13,66,334,598,26);C.clip();
 
  terrain();decor();for(const j of items){draw(j);if(j.ice)ice(j)}C.restore();if(tool<0)tutorial();buttons();

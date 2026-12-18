@@ -54,6 +54,7 @@ function finishTool(e){
   if(tool===0)for(const sign of [-1,1]){
    const r=rad(j.v/2),nx=-dy*sign/len,ny=dx*sign/len;
    const child=J(cl(j.x+nx*r,L+r,W-L-r),cl(j.y+ny*r,TOP,ground(j.x)-r),j.v/2,true);
+   if(mode===16)child.x=j.side<0?Math.min(child.x,175-r):Math.max(child.x,185+r);
    child.gray=j.gray;child.hard=j.hard;child.splitFrom=j.id;
    addBody(child,nx*4,ny*4-3)
   }

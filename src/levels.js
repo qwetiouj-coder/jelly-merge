@@ -1,23 +1,25 @@
 let mode=0,screenMode='home',selected=1,done=[],fanAt=1000,gust=0,nextHard=false,won=false;
 const ledges=[[14,345,76,23],[270,464,76,23]],places=[[152, 265], [206, 265], [206, 317], [206, 369], [152, 369], [98, 369], [44, 369], [44, 317], [44, 265], [44, 213], [44, 161], [98, 161], [152, 161], [206, 161], [260, 161], [314, 161], [314, 213], [314, 265], [314, 317], [314, 369], [314, 421], [314, 473], [260, 473], [206, 473]];
-const info=['','Соединяй одинаковые числа','По бокам появились выступы','На дне уже лежит блоб 2048','После слияния форма случайна','Вентилятор дует каждые 1 000 очков','Сильный ветер меняет направление','В центре вращается крест','Семь блобов в ряд от 2 до 128','В основном единицы, иногда двойки','Серые блобы не сливаются','Дно-батут · отскок 150%','Луна · слабая гравитация','Юпитер · сильная гравитация','Слияние рядом растопит лёд','Наклонное дно'];
+const info=['','Соединяй одинаковые числа','По бокам появились выступы','На дне уже лежит блоб 2048','После слияния форма случайна','Вентилятор дует каждые 1 000 очков','Сильный ветер меняет направление','В центре вращается крест','Семь блобов в ряд от 2 до 128','В основном единицы, иногда двойки','Серые блобы не сливаются','Батут · подброс за 1 000 очков','Луна · почти невесомость','Юпитер · сильная гравитация','Слияние рядом растопит лёд','Наклонное дно','Две половины · двойной бросок','Смена гравитации каждые 5 бросков','Все желейки красные','Радуга удваивает любую желейку','Блобы прилипают к стенам'];
+const goal=n=>n===18?14000:10000;
+const targetText=n=>n===18?'14 000':'10 000';
 try{done=JSON.parse(localStorage.getItem('jdone')||'[]')}catch{}
 function choose(n){
  selected=n;
- $('goal').innerHTML=info[n]+'<br>Цель · 10 000 очков';
+ $('goal').innerHTML=info[n]+'<br>Цель · '+targetText(n)+' очков';
  $('start').textContent='Уровень '+n;
- $('progress').textContent='Пройдено '+done.length+' из 15';
+ $('progress').textContent='Пройдено '+done.length+' из 20';
  [...$('nodes').children].forEach((b,i)=>b.className=i+1===n?'sel':done.includes(i+1)?'done':'')
 }
 places.forEach(([x,y],i)=>{
- const b=document.createElement('button');b.textContent=i+1;b.disabled=i>=15;
+ const b=document.createElement('button');b.textContent=i+1;b.disabled=i>=20;
  b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
 })
 function page(name){
  screenMode=name;cancel();$('over').style.display='none';$('menu').hidden=!name;
  $('home').hidden=name!=='home';$('map').hidden=name!=='map';$('pause').hidden=!!name;
  if(music)music.gain.setTargetAtTime(.25,AC.currentTime,.08);
- if(name==='map')choose(done.includes(selected)?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].find(i=>!done.includes(i))||selected:selected)
+ if(name==='map')choose(done.includes(selected)?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].find(i=>!done.includes(i))||selected:selected)
 }
 function play(n){audioInit();mode=n;page('');reset()}
 $('levels').onclick=()=>{audioInit();page('map')};$('infinite').onclick=()=>play(0);
@@ -27,7 +29,7 @@ $('advance').onclick=()=>{selected=mode+1;play(selected)};
 function win(){
  won=true;hud();if(!done.includes(mode))done.push(mode);
  try{localStorage.setItem('jdone',JSON.stringify(done))}catch{}
- show(true);reward();$('rb').before($('advance'));$('advance').hidden=mode===15;document.querySelector('h2').textContent='Уровень пройден!'
+ show(true);reward();$('rb').before($('advance'));$('advance').hidden=mode===20;document.querySelector('h2').textContent='Уровень пройден!'
 }
 function fan(){
  fanAt+=1000;gust=48;wakePile();fxSound('release_hard');
@@ -40,7 +42,7 @@ function scenery(){
  C.setTransform(cv.width/W,0,0,cv.height/H,0,0);C.clearRect(0,0,W,H);sea();
  if(screenMode==='map'){
  C.strokeStyle='#99e7ff99';C.lineWidth=4;C.setLineDash([3,7]);C.beginPath();for(const p of places)C.lineTo(...p);C.stroke();C.setLineDash([]);
- label('Скоро · 16–24',89,471,12,'#b4e6ff')
+ label('Скоро · 21–24',89,471,12,'#b4e6ff')
  }else{
  for(const [x,y,v,k] of [[121,334,2,1.44],[238,331,4,1.23],[180,307,8,1.24],[54,554,16,.67],[295,584,32,.65]]){
  const a=J(x,y+5*Math.sin(t*2+x),v);draw(a,k)}

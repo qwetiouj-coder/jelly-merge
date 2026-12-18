@@ -10,12 +10,12 @@ function fit(){
  main.style.width=W*S+'px';main.style.height=H*S+'px';cv.width=Math.round(W*S*DPR);cv.height=Math.round(H*S*DPR)
 }
 fit();addEventListener('resize',fit);
-const COL={0:'#929cad',1:'#81efef',2:'#ff81ad',4:'#ffbd51',8:'#87a3ff',16:'#65efbc',32:'#cf8cff',64:'#8fd3ff',128:'#f4a272',256:'#9fe0a8',512:'#d1a8f5',1024:'#fbe08a',2048:'#6fd1b3',4096:'#ff9aa2',8192:'#9bd6ff',16384:'#ffffff'};
+const COL={red:"#ff495e",0:'#929cad',1:'#81efef',2:'#ff81ad',4:'#ffbd51',8:'#87a3ff',16:'#65efbc',32:'#cf8cff',64:'#8fd3ff',128:'#f4a272',256:'#9fe0a8',512:'#d1a8f5',1024:'#fbe08a',2048:'#6fd1b3',4096:'#ff9aa2',8192:'#9bd6ff',16384:'#ffffff'};
 const cache={};
 function pal(v){if(cache[v])return cache[v];const c=COL[v]||'#ffffff',n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;
   const m=(k,t)=>`rgb(${r+(t-r)*k|0},${g+(t-g)*k|0},${b+(t-b)*k|0})`;
   return cache[v]={lo:m(.55,255),base:c,hi:m(.15,0),tx:m(.6,0)}}
-const rad=v=>(15+6.6*Math.log2(v))*(mode===8?.565:1);
+const rad=v=>(15+6.6*Math.log2(v))*(mode===8?.565:mode===16?.69:1);
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 let eng,items,mq,fx,cur,pj,nj,nextV,px=W/2,score=0,best=0,dead=false,aim=false,cool=0,over=0,t=0,uid=0,wv=0,wt=0,wnext=0;
 try{best=+localStorage.getItem('jbest')||0}catch(e){}
