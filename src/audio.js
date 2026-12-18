@@ -225,13 +225,14 @@ const buffers={};
 function audioInit(){
  if(AC){if(AC.state==='suspended')AC.resume();return}
  try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch{return}
+ JellyAudio.init();
  mix=AC.createGain();mix.gain.value=muted?0:.8;
  mix.connect(AC.createDynamicsCompressor()).connect(AC.destination);
  for(const key of Object.keys(bank)){
  buffers[key]=fetch(bank[key][1]).then(r=>r.arrayBuffer()).then(raw=>AC.decodeAudioData(raw)).catch(()=>null)
 
  }
- fxSound('bg',1,true)
+ fxSound('bg',1,true);soundScene()
 }
 function fxSound(key,vol=1,loop=false,rate=1){
  if(!AC||!buffers[key]||(muted&&key!=='bg'))return;
@@ -262,4 +263,17 @@ function landSfx(p){
 const mu=$('mu');
 function soundState(){mu.classList.toggle('off',muted);mu.setAttribute('aria-pressed',String(!muted))}
 soundState();
-mu.onclick=()=>{audioInit();if(!muted)fxSound('mute_on');muted=!muted;soundState();if(mix){mix.gain.cancelScheduledValues(AC.currentTime);mix.gain.setTargetAtTime(muted?0:.8,AC.currentTime+(muted?.06:0),.015)}if(!muted)fxSound('mute_off');try{localStorage.setItem('jmute',+muted)}catch{}};
+mu.onclick=()=>{audioInit();if(!muted)fxSound('mute_on');muted=!muted;soundState();soundScene();if(mix){mix.gain.cancelScheduledValues(AC.currentTime);mix.gain.setTargetAtTime(muted?0:.8,AC.currentTime+(muted?.06:0),.015)}if(!muted)fxSound('mute_off');try{localStorage.setItem('jmute',+muted)}catch{}};
+
+function soundScene(){
+ if(!AC)return;
+ const active=!screenMode&&!paused&&!dead&&!document.hidden;
+ const menu=!!screenMode&&!document.hidden;
+ if(music)music.gain.setTargetAtTime(menu?.25:0,AC.currentTime,.08);
+ JellyAudio.setVolume('master',muted||document.hidden?0:.68);
+ if(active&&!muted)JellyAudio.musicStart();else JellyAudio.musicStop();
+ if(active&&fanLevel()&&!muted){JellyAudio.fanStart();JellyAudio.fanSpeed(gust?1:.1)}
+ else JellyAudio.fanStop()
+}
+document.addEventListener('visibilitychange',soundScene);
+document.addEventListener('pointerdown',()=>{audioInit();soundScene()},{once:true,capture:true});

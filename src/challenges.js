@@ -1,5 +1,9 @@
 function ground(x){return mode===15?FLOOR-.31*(W-L-x):floorY()}
 function seedChallenge(){
+ if(mode===25){
+  let y=FLOOR;
+  for(let v=256;v>=2;v/=2){const r=rad(v);addBody(J(180,y-r,v));y-=2*r}
+ }
  if(mode===10)for(const [x,y,v] of [[76,598,128],[205,598,128],[301,530,64],[48,455,8],[143,465,4],[223,470,2]]){
   const j=J(x,y,v);j.gray=true;addBody(j)
  }
@@ -11,7 +15,7 @@ function seedChallenge(){
 function thaw(n){
  for(const j of items)if(j.ice&&Math.hypot(j.x-n.x,j.y-n.y)<j.r+n.r+50){
   for(const p of [...j.parts,j.hub])Body.setStatic(p,false);
-  j.ice=false;fxSound('bubble_pop_2');fx.push({k:2,x:j.x,y:j.y,l:1,r:j.r,c:'#9effff'})
+  j.ice=false;if(AC)JellyAudio.ice();fx.push({k:2,x:j.x,y:j.y,l:1,r:j.r,c:'#9effff'})
  }
 }
 function terrain(){
@@ -32,13 +36,14 @@ function spring(e){
  for(const p of e.pairs){
   const a=p.bodyA,b=p.bodyB,j=a.mat?b.owner:b.mat?a.owner:null;
   if(!j||j.vy<2||t-(j.lastJump??-1)<.25)continue;
-  impactX=j.x;impactTime=t;j.lastJump=t;j.jump=-Math.min(15,j.vy*.74)
+  impactX=j.x;impactTime=t;j.lastJump=t;const speed=Math.min(19,j.vy*.94,j.previousBounce==null?Infinity:j.previousBounce*.84);
+  j.previousBounce=speed;j.jump=speed>1.3?-speed:0
  }
 }
 function bounce(){
  for(const j of items)if(j.jump){
   for(const p of [...j.parts,j.hub])Body.setVelocity(p,{x:p.velocity.x,y:j.jump});
-  j.jump=0;fxSound('wobble_1',.4)
+  if(AC)JellyAudio.trampoline(1.2+Math.max(-.55,j.jump*.03));j.jump=0
  }
 }
 
@@ -53,11 +58,11 @@ function switchGravity(world,n){
 function pulse(){
  fanAt+=1000;gust=45;wakePile();impactX=180;impactTime=t;
  for(const j of items){
-  const v=Math.min(12,Math.sqrt(Math.max(0,j.y-205)*.42));
+  j.previousBounce=null;const v=Math.min(17,Math.sqrt(Math.max(0,j.y-205)*.68));
   if(!v)continue;
   for(const p of [...j.parts,j.hub])Body.setVelocity(p,{x:p.velocity.x*.6,y:-v})
  }
- fxSound('wobble_2')
+ if(AC)JellyAudio.trampoline(.78)
 }
 function sticky(pair){
  const {bodyA:a,bodyB:b}=pair;
@@ -72,7 +77,7 @@ function glue(){
  for(const j of items)if(j.glue&&!j.gone){
   j.glue=false;j.stuck=true;
   for(const p of [...j.parts,j.hub]){Body.setVelocity(p,{x:0,y:0});Body.setStatic(p,true)}
-  fxSound('squish_2',.4)
+  if(AC)JellyAudio.stick()
  }
 }
 function keepSide(j){

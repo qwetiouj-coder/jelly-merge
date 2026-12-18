@@ -59,6 +59,6 @@ function finishTool(e){
    addBody(child,nx*4,ny*4-3)
   }
  }
- items=items.filter(j=>!j.gone);wakePile();fxSound(tool?'smack_2':'release_hard');
+ items=items.filter(j=>!j.gone);wakePile();if(AC)(tool?JellyAudio.hammer():JellyAudio.cut());
  stock[tool]--;saveStock();tool=-1
 }

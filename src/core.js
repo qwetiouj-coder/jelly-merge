@@ -15,7 +15,7 @@ const cache={};
 function pal(v){if(cache[v])return cache[v];const c=COL[v]||'#ffffff',n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;
   const m=(k,t)=>`rgb(${r+(t-r)*k|0},${g+(t-g)*k|0},${b+(t-b)*k|0})`;
   return cache[v]={lo:m(.55,255),base:c,hi:m(.15,0),tx:m(.6,0)}}
-const rad=v=>(15+6.6*Math.log2(v))*(mode===8?.565:mode===16?.69:1);
+const rad=v=>(15+6.6*Math.log2(v))*(mode===8?.565:mode===16?.69:mode===25?.625:1);
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 let eng,items,mq,fx,cur,pj,nj,nextV,px=W/2,score=0,best=0,dead=false,aim=false,cool=0,over=0,t=0,uid=0,wv=0,wt=0,wnext=0;
 try{best=+localStorage.getItem('jbest')||0}catch(e){}
