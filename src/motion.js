@@ -4,8 +4,8 @@ const fanLevel=()=>mode===5||mode===24;
 const movingLevel=()=>[7,21,23,27].includes(mode);
 const insetAt=s=>mode===27?27*(1-Math.cos(s*.66)):0;
 function platforms(s){
- const x=128*(1-Math.cos(s*.62));
- return [[L+x,345,76,23],[270-x,464,76,23]]
+ const x=((W-2*L-76)/2)*(1-Math.cos(s*.62));
+ return [[L+x,345,76,23],[W-L-76-x,464,76,23]]
 }
 function installMotion(e,o){
  if(mode===23){

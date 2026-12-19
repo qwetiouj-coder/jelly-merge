@@ -1,13 +1,26 @@
 
 const {Engine,Bodies,Body,Composite,Events,Constraint}=Matter; // [физика] Constraint снова нужен: связи внутри мягкого тела
 
-const W=360,H=710,L=14,TOP=149,LINE=201,FLOOR=663,DPR=Math.min(devicePixelRatio||1,3);
+const W=360,H=710,TOP=149,LINE=201,FLOOR=663,DPR=Math.min(devicePixelRatio||1,3);
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),main=cv.parentElement;
+// Keep square pixels and a centered HUD on shorter portrait screens.
+// Freeze world bounds during a run so browser chrome cannot move the walls.
+function availableHeight(){
+ const css=getComputedStyle(document.body);
+ return innerHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom)
+}
+const extra=Math.max(0,Math.min(60,((innerWidth-8)*H/availableHeight()-(W-8))/2));
+const viewWidth=W+2*extra,L=6-extra;
 let S;
 function fit(){
- const css=getComputedStyle(document.body);
- S=Math.min(innerWidth/W,(innerHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom))/H);
- main.style.width=W*S+'px';main.style.height=H*S+'px';cv.width=Math.round(W*S*DPR);cv.height=Math.round(H*S*DPR)
+ S=Math.min((innerWidth-8)/(viewWidth-8),availableHeight()/H);
+ main.style.width=W*S+'px';main.style.height=H*S+'px';
+ cv.style.width=viewWidth*S+'px';cv.style.left=-extra*S+'px';
+ cv.width=Math.round(viewWidth*S*DPR);cv.height=Math.round(H*S*DPR)
+}
+function beginFrame(){
+ ctx.setTransform(cv.width/viewWidth,0,0,cv.height/H,extra*cv.width/viewWidth,0);
+ ctx.clearRect(-extra,0,viewWidth,H)
 }
 fit();addEventListener('resize',fit);
 const COL={red:"#ff495e",0:'#929cad',1:'#81efef',2:'#ff81ad',4:'#ffbd51',8:'#87a3ff',16:'#65efbc',32:'#cf8cff',64:'#8fd3ff',128:'#f4a272',256:'#9fe0a8',512:'#d1a8f5',1024:'#fbe08a',2048:'#6fd1b3',4096:'#ff9aa2',8192:'#9bd6ff',16384:'#ffffff'};

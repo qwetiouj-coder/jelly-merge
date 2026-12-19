@@ -83,18 +83,18 @@ function trampoline(){
  const age=t-impactTime;
  const flex=x=>7*Math.sin(26*age)*Math.exp(-8*age-((x-impactX)/58)**2);
  C.save();C.lineJoin='round';
- box(15,644,330,21,6,grad(644,21,'#102755','#293270','#11234b'));
- box(19,658,322,6,3,grad(658,6,'#8da0ee','#4258ad','#182961'));
+ box(L,644,W-2*L,21,6,grad(644,21,'#102755','#293270','#11234b'));
+ box(L+4,658,W-2*L-8,6,3,grad(658,6,'#8da0ee','#4258ad','#182961'));
  for(let x=34;x<335;x+=22){
   C.save();C.translate(x,658);C.scale(1,(11-flex(x))/11);
   const coil='M-5 0L6 -3L-5 -6L6 -9L-4 -12';
   facet(coil,null,'#b95533',4);facet(coil,null,'#ffdf78',2);C.restore()
  }
- C.beginPath();for(let x=15;x<=345;x+=3)C.lineTo(x,644+flex(x));
- for(let x=345;x>=15;x-=3)C.lineTo(x,650+flex(x));C.closePath();
+ C.beginPath();for(let x=L;x<=W-L;x+=3)C.lineTo(x,644+flex(x));
+ for(let x=W-L;x>=L;x-=3)C.lineTo(x,650+flex(x));C.closePath();
  C.fillStyle=grad(641,11,'#8affff','#22dcd7','#0786bc','#114482');C.fill();
- C.beginPath();for(let x=15;x<=345;x+=3)C.lineTo(x,643+flex(x));C.strokeStyle='#b9fffb';C.lineWidth=2;C.stroke();
- for(const x of [15,319]){
+ C.beginPath();for(let x=L;x<=W-L;x+=3)C.lineTo(x,643+flex(x));C.strokeStyle='#b9fffb';C.lineWidth=2;C.stroke();
+ for(const x of [L,W-L-26]){
   box(x,639,26,22,6,grad(639,22,'#ffe789','#ffa323','#e55743','#a23653'),'#67255c');
   box(x+4,641,18,3,1.5,'#fff5b8');dot(x+13,652,4,'#973449');dot(x+13,651,3,'#dbfaff')
  }

@@ -20,7 +20,7 @@ function thaw(n){
 }
 function terrain(){
  if(mode===16)box(175,115,10,FLOOR-115,5,metal(175,10,'#2472aa','#beffff','#48c6db','#135091'));
- if(mode===20)for(const x of [14,346]){
+ if(mode===20)for(const x of [L,W-L]){
   box(x-4,LINE,8,FLOOR-LINE,4,'#a5e942');
   for(let i=0;i<19;i++){const y=LINE+9+i*24;dot(x,y,5+2*Math.sin(i*8+t), '#a5e942');dot(x,y-2,2,'#eeffc7')}
  }

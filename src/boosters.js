@@ -4,9 +4,12 @@ try{
  if(saved?.length===2&&saved.every(x=>Number.isSafeInteger(x)&&x>=0))stock=saved
 }catch{}
 function saveStock(){try{localStorage.setItem('jtools',JSON.stringify(stock))}catch{}}
-function reward(){
+function grantTool(){
  const i=Math.random()<.5?0:1;stock[i]++;saveStock();
- $('prize').textContent='+1 '+['нож','молот'][i]
+ return '+1 '+['нож','молот'][i]
+}
+function reward(){
+ $('prize').textContent=grantTool()
 }
 function buttons(){
  for(let i=0;i<2;i++){
@@ -55,7 +58,7 @@ function finishTool(e){
    const r=rad(j.v/2),nx=-dy*sign/len,ny=dx*sign/len;
    const child=J(cl(j.x+nx*r,L+r,W-L-r),cl(j.y+ny*r,TOP,ground(j.x)-r),j.v/2,true);
    if(mode===16)child.x=j.side<0?Math.min(child.x,175-r):Math.max(child.x,185+r);
-   child.gray=j.gray;child.hard=j.hard;child.splitFrom=j.id;
+   child.shape=j.shape;child.gray=j.gray;child.hard=j.hard;child.splitFrom=j.id;
    addBody(child,nx*4,ny*4-3)
   }
  }
