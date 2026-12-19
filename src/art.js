@@ -1,4 +1,32 @@
 // Vector artwork in logical canvas coordinates.
+const jellyUI = Object.fromEntries(Object.entries({
+'counter':'assets/ui/counter/plum-idle.svg',
+'next':'assets/ui/counter/night-idle.svg',
+'track':'assets/ui/bars/track.svg',
+'fill':'assets/ui/bars/lime.svg',
+'power':'assets/ui/bars/mango.svg',
+'knifeFrame':'assets/ui/boost/sky.svg',
+'hammerFrame':'assets/ui/boost/mango.svg',
+'knifeActive':'assets/ui/boost/lime.svg',
+'hammerActive':'assets/ui/boost/lime.svg',
+'badge':'assets/ui/round/grape-idle.svg',
+'star':'assets/ui/items/star.svg'
+}).map(([name,src])=>{const img=new Image();img.src=src;return [name,img]}));
+function jellyImage(name,x,y,w,h){
+ const img=jellyUI[name];
+ if(!img?.complete||!img.naturalWidth)return false;
+ C.drawImage(img,x,y,w,h);return true
+}
+function jellyBar(x,y,w,h,value,color='fill'){
+ const v=Math.max(0,Math.min(1,value));
+ if(!jellyImage('track',x,y,w,h))box(x,y,w,h,h/2,'#531f81');
+ if(!v)return;
+ const ix=x+w*12/424,iy=y+h*12/72,iw=w*400/424,ih=h*48/72;
+ C.save();C.beginPath();C.roundRect(ix,iy,iw*v,ih,Math.min(ih/2,iw*v/2));C.clip();
+ if(!jellyImage(color,ix,iy,iw,ih))box(ix,iy,iw,ih,ih/2,'#8dec48');
+ C.restore()
+}
+
 function metal(x,w,...colors){
  const g=C.createLinearGradient(x,0,x+w,0);
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
@@ -39,6 +67,12 @@ const toolIcons=['knife','hammer'].map(name=>{
 });
 function bubbleTool(i,active){
  C.save();C.lineCap='round';C.lineJoin='round';
+ const frame=active?(i?'hammerActive':'knifeActive'):(i?'hammerFrame':'knifeFrame');
+ if(jellyImage(frame,-24,-24,49,49)){
+  if(active){C.beginPath();C.roundRect(-22,-22,41,40,9);C.strokeStyle='#fff3a1';C.lineWidth=2;C.stroke()}
+  const icon=toolIcons[i];
+  if(icon.naturalWidth){C.drawImage(icon,-18,-18,33,33);C.restore();return}
+ }
  dot(0,2,22,'#11367799');
  const glass=C.createRadialGradient(-4,-6,2,0,0,22);
  ['#66cfff','#266bbe','#62dfff','#daffff'].forEach((v,k)=>glass.addColorStop([0,.7,.93,1][k],v));
@@ -105,3 +139,4 @@ function trampoline(){
  }
  C.restore()
 }
+

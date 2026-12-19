@@ -143,6 +143,7 @@ function reset(){
 function hud(){if(score>best){recorded=true;best=score;try{localStorage.setItem('jbest',best)}catch{}}}
 function show(end){$('prize').textContent='';
  $('advance').hidden=true;
+ $('over').dataset.state=end?(won?'win':'loss'):'pause';
  cancel();dead=end;paused=!end;soundScene();
  $('fs').textContent=score;$('record').textContent=best;
  document.querySelector('h2').textContent=end?'Банка полна!':'Пауза';
@@ -462,21 +463,21 @@ function sea(){
  C.restore();
 }
 function panel(){
- goldStar(25,31,15);
+ jellyImage('counter',9,9,108,43);jellyImage('counter',113,9,108,43);
+ if(!jellyImage('star',9,15,32,32))goldStar(25,31,15);
  label('СЧЁТ',46,20,10,'#abe3ff','left');label(score,45,40,score>99999?16:21,'white','left');
  cup(130,31);
  label(mode?'ЦЕЛЬ':'РЕКОРД',152,20,10,'#abe3ff','left');label(mode?targetText(mode):best,151,40,best>99999?16:21,'white','left');
  if(!mode){
-  box(20,57,320,4,2,'#ffffff33');
   const progress=1-(nextClear-score)/STEP;
-  if(progress>0)box(20,57,320*progress,4,2,'#78ffde');
+  jellyBar(20,52,320,12,progress);
  }
  if(wv){C.save();C.translate(0,39);box(25,75,97,28,14,'#112d646e');label('ВЕТЕР',51,89,10,'#c1f3ff');
  label(!wv?'–':wv>0?'→':'←',85,88,19,'#fff');label(Math.abs(wv),108,89,15);C.restore()}
- box(238,75,97,28,14,'#112d646e');label('ДАЛЕЕ',mode===16?261:269,89,mode===16?8:10,'#c1f3ff');draw(nj,12/nj.r);if(mode===16)draw(previewB,11/previewB.r);
+ if(!jellyImage('next',234,73,104,33))box(238,75,97,28,14,'#112d646e');label('ДАЛЕЕ',mode===16?261:269,89,mode===16?8:10,'#c1f3ff');draw(nj,12/nj.r);if(mode===16)draw(previewB,11/previewB.r);
  if(tool>=0)label(tool?'Коснись блоба, чтобы разбить':'Проведи линию через блобы',180,686,14);
  else if(aim){
- box(61,680,188,10,5,'#ffffff25');if(power)box(61,680,188*power,10,5,'#72fce1');
+ jellyBar(61,678,188,15,power,'power');
  label(Math.round(power*100)+'%',278,686,14)
  }else if(over)label(lossBoundary().dir?'Освободи место за линией!':'Освободи место над линией!',180,686,13,'#ffafb8');
  else if(!mode&&t<noticeUntil)label(notice,180,686,14,'#89ffde');
@@ -507,7 +508,7 @@ function trajectory(pj,guide){
 }
 function render(){
  beginFrame();
- sea();panel();if(mode){label('Ур. '+mode,180,89,13);box(20,57,320,4,2,'#ffffff33');if(score)box(20,57,320*Math.min(1,score/goal(mode)),4,2,'#78ffde')}
+ sea();panel();if(mode){label('Ур. '+mode,180,89,13);jellyBar(20,52,320,12,score/goal(mode))}
  if(pj&&!dead&&tool<0){if(dirty){guide=predict(pj);if(twin)secondGuide=predict(twin);dirty=false}trajectory(pj,guide);draw(pj);if(twin){trajectory(twin,secondGuide);draw(twin)}}
  C.save();C.beginPath();C.roundRect(L-1,66,W-2*L+2,598,26);C.clip();
 

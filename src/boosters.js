@@ -17,7 +17,7 @@ function buttons(){
   C.save();C.translate(x,y);
   if(!stock[i])C.globalAlpha=.5;
   bubbleTool(i,tool===i);
-  C.restore();dot(x+15,y+14,9,'#152c65');label(stock[i],x+15,y+15,11,'#fff')
+  C.restore();if(!jellyImage('badge',x+6,y+5,20,20))dot(x+15,y+14,9,'#152c65');label(stock[i],x+16,y+14,11,'#fff')
  }
  if(cut&&tool===0){
   C.save();C.setLineDash([6,5]);C.strokeStyle='#fff9ae';C.lineWidth=3;C.beginPath();C.moveTo(cut.x,cut.y);C.lineTo(cut.u,cut.v);C.stroke();C.restore()
@@ -65,3 +65,4 @@ function finishTool(e){
  items=items.filter(j=>!j.gone);wakePile();if(AC)(tool?JellyAudio.hammer():JellyAudio.cut());
  stock[tool]--;saveStock();tool=-1
 }
+
