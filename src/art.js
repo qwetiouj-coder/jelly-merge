@@ -34,6 +34,9 @@ function cup(x,y){
  star(0,-4,5,'#d57b10',5);star(0,-4.7,4.4,'#fffab4',5);
  star(-7,-12,4,'white');C.restore()
 }
+const toolIcons=['knife','hammer'].map(name=>{
+ const img=document.createElement('img');img.src='assets/'+name+'.webp';return img
+});
 function bubbleTool(i,active){
  C.save();C.lineCap='round';C.lineJoin='round';
  dot(0,2,22,'#11367799');
@@ -43,6 +46,8 @@ function bubbleTool(i,active){
  if(active){C.lineWidth=3;C.strokeStyle='#ffdf48';C.stroke()}
  facet('M-17 -7Q-15 -13 -9 -16',null,'#ffffffcd',2.7);
  dot(-5,-18,1.3,'white');
+ const icon=toolIcons[i];
+ if(icon.naturalWidth){C.drawImage(icon,-19,-19,38,38);C.restore();return}
  C.rotate(.72);
  const steel=grad(-15,15,'#fcffff','#b7edff','#6b94cc','#405288','#9ac6ef');
  const brass=metal(-6,12,'#ea791a','#fff59a','#ffc334','#dd6717');

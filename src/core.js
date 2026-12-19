@@ -15,6 +15,7 @@ let S;
 function fit(){
  S=Math.min((innerWidth-8)/(viewWidth-8),availableHeight()/H);
  document.documentElement.style.setProperty('--game-width',W*S+'px');
+ main.style.setProperty('--field-width',(viewWidth-8)*S+'px');
  main.style.width=W*S+'px';main.style.height=H*S+'px';
  cv.style.width=viewWidth*S+'px';cv.style.left=-extra*S+'px';
  cv.width=Math.round(viewWidth*S*DPR);cv.height=Math.round(H*S*DPR)

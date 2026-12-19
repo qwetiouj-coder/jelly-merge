@@ -24,30 +24,33 @@ function choose(n){
  })
 }
 places.forEach(([x,y],i)=>{
- const b=document.createElement('button');b.textContent=i+1;b.disabled=!unlocked(i+1);
+ const b=document.createElement('button');if(i===places.length-1)b.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(42 20 20)" stroke="#874313" stroke-width="2" stroke-linejoin="round"><path fill="#ffbf24" fill-rule="evenodd" d="M17 20a10 10 0 1 1 6 0v5h6v5h-6v2h5v5H17z M16 11a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/><path d="M13 10q2-8 10-6M19 21v13" stroke="#fff9af" fill="none" stroke-linecap="round"/></g></svg>';
+ else b.textContent=i+1;
+ b.disabled=!unlocked(i+1);
  b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
 })
 function page(name){
  screenMode=name;cancel();$('over').style.display='none';$('menu').hidden=!name;
  $('home').hidden=name!=='home';$('map').hidden=name!=='map';$('pause').hidden=!!name;
  soundScene();
- if(name==='map')choose(Math.min(completed+1,places.length))
+ if(name==='map'){choose(Math.min(completed+1,places.length));setChapter(false)}
+ else main.classList.remove('upper','browsing')
 }
 function play(n){
  if(n!==0&&!unlocked(n))return;
  audioInit();mode=n;page('');reset()
 }
 $('levels').onclick=()=>{audioInit();page('map')};$('infinite').onclick=()=>play(0);
-$('start').onclick=()=>play(selected);$('back').onclick=()=>page('home');
+$('start').onclick=()=>play(selected);$('back').onclick=()=>main.classList.contains('upper')?setChapter(false):page('home');
 $('mainMenu').onclick=()=>page(mode?'map':'home');
-$('advance').onclick=()=>{if(won&&mode)play(mode+1)};
+$('advance').onclick=()=>{if(won&&mode){if(mode===places.length){page('map');setChapter(true)}else play(mode+1)}};
 function win(){
  won=true;hud();
  if(mode===completed+1&&unlocked(mode)){
   completed++;
   try{localStorage.setItem(progressKey,String(completed))}catch{}
  }
- show(true);reward();$('rb').before($('advance'));$('advance').hidden=mode===places.length;document.querySelector('h2').textContent='Уровень пройден!'
+ show(true);reward();$('rb').before($('advance'));$('advance').hidden=false;$('advance').textContent=mode===places.length?'Джунгли':'Дальше';document.querySelector('h2').textContent='Уровень пройден!'
 }
 function fan(){
  fanAt+=1000;gust=48;JellyAudio.fanSpeed(1);wakePile();fxSound('release_hard');

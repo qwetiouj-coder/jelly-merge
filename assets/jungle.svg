@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 632" preserveAspectRatio="none">
+<defs>
+ <radialGradient id="sky" cy=".4" r=".75"><stop stop-color="#b5ec68"/><stop offset=".48" stop-color="#45ac69"/><stop offset="1" stop-color="#064345"/></radialGradient>
+ <linearGradient id="blade" x2=".3" y2="1"><stop stop-color="#b4e542"/><stop offset="1" stop-color="#098157"/></linearGradient>
+ <g id="leaf"><path fill="url(#blade)" d="M0 0Q-2-35 22-48L20-34 31-53Q52-63 63-75Q74-48 59-30L42-26 54-22Q36 2 0 0"/><path d="M0 0Q38-26 60-67" stroke="#e1ff7f" stroke-opacity=".53" stroke-width="2" fill="none"/></g>
+ <g id="fan"><use href="#leaf" transform="rotate(-54)"/><use href="#leaf" transform="rotate(42) scale(.93)"/><use href="#leaf" transform="rotate(-9) scale(1.2)"/><use href="#leaf" transform="rotate(70) scale(.62)"/></g>
+ <g id="side">
+ <path fill="#06453e" d="M0 0H82Q14 91 28 222T42 445L62 632H0Z"/>
+ <path d="M24 0Q-11 149 64 126T99 0M6 48Q94 76 41 240T57 517" stroke="#196440" fill="none" stroke-width="7"/>
+ <use href="#fan" transform="translate(2 2) rotate(90)"/><use href="#fan" transform="translate(0 251) scale(.72)"/><use href="#fan" transform="translate(0 370) rotate(42) scale(.52)"/>
+ <use href="#fan" transform="translate(6 566) rotate(-23)"/><use href="#fan" transform="translate(35 640) scale(1.36)"/><use href="#fan" transform="translate(128 645) rotate(-18) scale(.75)"/>
+ </g>
+ <g id="rock"><ellipse rx="20" ry="15" cy="5" fill="#226143"/><ellipse rx="20" ry="15" fill="#b0da66" stroke="#e4fa95" stroke-width="2"/><ellipse rx="13" ry="8" fill="#76bb4b"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h360v632H0z"/>
+<path fill="#f3ffac" opacity=".14" d="M58 0h40l192 513zM107 0h59l123 363zM198 0h24l45 302z"/>
+<path d="M106 415C-17 351 329 349 237 269S58 243 110 147L180 107" fill="none" stroke="#edffae" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round"/>
+<use href="#rock" x="106" y="415"/><use href="#rock" x="91" y="369"/><use href="#rock" x="171" y="342"/><use href="#rock" x="245" y="313"/><use href="#rock" x="221" y="257"/><use href="#rock" x="155" y="229"/><use href="#rock" x="103" y="201"/><use href="#rock" x="110" y="147"/><use href="#rock" x="180" y="107"/>
+<use href="#side"/><use href="#side" transform="translate(360 0) scale(-1 1)"/>
+</svg>

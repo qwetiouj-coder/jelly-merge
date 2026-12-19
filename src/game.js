@@ -393,8 +393,8 @@ function box(x,y,w,h,r,c,line){
  C.beginPath();C.roundRect(x,y,w,h,r);C.fillStyle=c;C.fill();if(line){C.lineWidth=1.5;C.strokeStyle=line;C.stroke()}
 }
 function dot(x,y,r,c){C.beginPath();C.arc(x,y,r,0,7);C.fillStyle=c;C.fill()}
-function label(s,x,y,size,c='#fff',align='center',weight=800){
- C.font=weight+' '+size+'px Comfortaa,system-ui';C.textAlign=align;C.textBaseline='middle';C.fillStyle=c;C.fillText(s,x,y)
+function label(s,x,y,size,c='#fff',align='center',weight=700){
+ C.font=weight+' '+size+'px Fredoka,Nunito,system-ui';C.textAlign=align;C.textBaseline='middle';C.fillStyle=c;C.fillText(s,x,y)
 }
 function grad(y,h,...colors){const g=C.createLinearGradient(0,y,0,y+h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
 function star(x,y,r,c,n=4){
@@ -415,7 +415,7 @@ function draw(j,k=1){
  // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
  if(j.wild){star(x,y,w*.31,'#633693');star(x,y,w*.24,'white');C.restore();return}
  if(j.gray){C.restore();return}
- const str=j.masked?'?':String(j.v);C.font='900 40px Comfortaa,sans-serif';C.textBaseline='alphabetic';const m=C.measureText(str);
+ const str=j.masked?'?':String(j.v);C.font='600 40px Fredoka,Nunito,sans-serif';C.textBaseline='alphabetic';const m=C.measureText(str);
  let sx=Math.min(w*.74/m.width,Math.sqrt(w*b)*.54/40),sy=Math.min(b*.54/40,sx*1.14);
  sx=Math.min(sx,sy*1.16);
  const cy=y+b*.038;path(h);
@@ -515,7 +515,7 @@ function render(){
   // капли и очки
   for(const p of fx){
     ctx.globalAlpha=Math.max(0,p.l);
-    if(p.k===1){ctx.fillStyle=p.c||'#fff';ctx.font='800 '+18*(p.s||1)+'px Comfortaa,system-ui';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p.txt,p.x,p.y)}
+    if(p.k===1){ctx.fillStyle=p.c||'#fff';ctx.font='700 '+18*(p.s||1)+'px Fredoka,Nunito,system-ui';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p.txt,p.x,p.y)}
     else if(p.k===2){ctx.strokeStyle=p.c;ctx.lineWidth=4*p.l;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1+(1-p.l)*1.2),0,7);ctx.stroke()}
     else{ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.l+.5,0,7);ctx.fill()}
   }

@@ -5,7 +5,9 @@ const stub=new Proxy(()=>stub,{get:(t,p)=>['width','height','actualBoundingBoxAs
 const storage=new Map([['jdone','[16,19]'],['jbest','10482'],['jtools','[0,2]']]);
 const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
 const nodes={children:[],append(b){this.children.push(b)}};
-const document={getElementById:id=>id==='nodes'?nodes:stub,createElement:()=>({style:{},setAttribute:stub}),documentElement:stub,body:stub,addEventListener:stub,querySelector:stub};
+const advance={};
+const jungle={classList:{toggle:(key,state)=>jungle[key]=state},setAttribute:stub};
+const document={getElementById:id=>id==='nodes'?nodes:id==='jungle'?jungle:id==='advance'?advance:stub,createElement:()=>({style:{},setAttribute:stub}),documentElement:stub,body:stub,addEventListener:stub,querySelector:stub};
 const env=vm.createContext({
  assert,console,devicePixelRatio:2,innerWidth:390,innerHeight:740,
  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}),
@@ -18,6 +20,7 @@ vm.runInContext(`
 page('map');
 const available=()=>$('nodes').children.filter(b=>!b.disabled).length;
 assert.equal(available(),1);
+setChapter(true);assert.equal($('jungle').locked,true);setChapter(false);
 assert.equal(best,10482);assert.equal(stock.join(','),'0,2');
 choose(19);play(19);assert.equal(selected,1);assert.equal(screenMode,'map');
 for(const level of [1,1,2]){
@@ -25,6 +28,14 @@ for(const level of [1,1,2]){
  page('map');assert.equal(available(),level+1);
  assert.equal(selected,level+1);assert.equal(localStorage.getItem(progressKey),String(level))
 }
+for(let n=3;n<=27;n++){
+ play(n);score=goal(n);tick();assert.ok(won);
+ if(n===26){page('map');setChapter(true);assert.ok($('jungle').locked)}
+}
+$('advance').onclick();
+assert.equal(screenMode,'map');assert.equal($('jungle').locked,false);
+assert.equal(localStorage.getItem(progressKey),'27');
+play(28);assert.equal(screenMode,'map');
 mode=0;screenMode='';
 const random=Math.random;
 Math.random=()=>.8;reset();
