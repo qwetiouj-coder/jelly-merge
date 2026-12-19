@@ -1,35 +1,53 @@
-let mode=0,screenMode='home',selected=1,done=[],fanAt=1000,gust=0,nextHard=false,won=false;
+let mode=0,screenMode='home',selected=1,completed=0,fanAt=1000,gust=0,nextHard=false,won=false;
 const ledges=[[L,345,76,23],[W-L-76,464,76,23]],places=[[152, 265], [206, 265], [206, 317], [206, 369], [152, 369], [98, 369], [44, 369], [44, 317], [44, 265], [44, 213], [44, 161], [98, 161], [152, 161], [206, 161], [260, 161], [314, 161], [314, 213], [314, 265], [314, 317], [314, 369], [314, 421], [314, 473], [260, 473], [206, 473],[152,473],[98,473],[44,473]].map(([x,y])=>[x,174+(y-161)*50/52]);
 const goal=n=>n===18?14000:10000;
 const targetText=n=>n===18?'14 000':'10 000';
-try{done=JSON.parse(localStorage.getItem('jdone')||'[]')}catch{}
+// The previous free-selection map cannot establish sequential progress.
+const progressKey='jelly.campaign.v1';
+try{
+ const saved=Number(localStorage.getItem(progressKey));
+ if(Number.isInteger(saved)&&saved>=0&&saved<=places.length)completed=saved;
+ localStorage.removeItem('jdone')
+}catch{}
+const unlocked=n=>Number.isInteger(n)&&n>=1&&n<=Math.min(completed+1,places.length);
 function choose(n){
+ if(!unlocked(n))return;
  selected=n;
  $('goal').textContent=targetText(n);
  $('goal').setAttribute('aria-label','Цель '+targetText(n)+' очков');
  $('start').textContent='Уровень '+n;
- $('progress').textContent='Пройдено '+done.length+' из 27';
- [...$('nodes').children].forEach((b,i)=>b.className=i+1===n?'sel':done.includes(i+1)?'done':'')
+ $('progress').textContent='Пройдено '+completed+' из '+places.length;
+ [...$('nodes').children].forEach((b,i)=>{
+  b.disabled=!unlocked(i+1);
+  b.className=i+1===n?'sel':i<completed?'done':'';
+  b.setAttribute('aria-label','Уровень '+(i+1)+(b.disabled?', закрыт':i<completed?', пройден':''))
+ })
 }
 places.forEach(([x,y],i)=>{
- const b=document.createElement('button');b.textContent=i+1;
+ const b=document.createElement('button');b.textContent=i+1;b.disabled=!unlocked(i+1);
  b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
 })
 function page(name){
  screenMode=name;cancel();$('over').style.display='none';$('menu').hidden=!name;
  $('home').hidden=name!=='home';$('map').hidden=name!=='map';$('pause').hidden=!!name;
  soundScene();
- if(name==='map')choose(done.includes(selected)?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27].find(i=>!done.includes(i))||selected:selected)
+ if(name==='map')choose(Math.min(completed+1,places.length))
 }
-function play(n){audioInit();mode=n;page('');reset()}
+function play(n){
+ if(n!==0&&!unlocked(n))return;
+ audioInit();mode=n;page('');reset()
+}
 $('levels').onclick=()=>{audioInit();page('map')};$('infinite').onclick=()=>play(0);
 $('start').onclick=()=>play(selected);$('back').onclick=()=>page('home');
 $('mainMenu').onclick=()=>page(mode?'map':'home');
-$('advance').onclick=()=>{selected=mode+1;play(selected)};
+$('advance').onclick=()=>{if(won&&mode)play(mode+1)};
 function win(){
- won=true;hud();if(!done.includes(mode))done.push(mode);
- try{localStorage.setItem('jdone',JSON.stringify(done))}catch{}
- show(true);reward();$('rb').before($('advance'));$('advance').hidden=mode===27;document.querySelector('h2').textContent='Уровень пройден!'
+ won=true;hud();
+ if(mode===completed+1&&unlocked(mode)){
+  completed++;
+  try{localStorage.setItem(progressKey,String(completed))}catch{}
+ }
+ show(true);reward();$('rb').before($('advance'));$('advance').hidden=mode===places.length;document.querySelector('h2').textContent='Уровень пройден!'
 }
 function fan(){
  fanAt+=1000;gust=48;JellyAudio.fanSpeed(1);wakePile();fxSound('release_hard');

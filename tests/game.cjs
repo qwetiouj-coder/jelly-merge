@@ -2,16 +2,30 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const stub=new Proxy(()=>stub,{get:(t,p)=>['width','height','actualBoundingBoxAscent','actualBoundingBoxDescent'].includes(p)?42:stub});
+const storage=new Map([['jdone','[16,19]'],['jbest','10482'],['jtools','[0,2]']]);
+const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
+const nodes={children:[],append(b){this.children.push(b)}};
+const document={getElementById:id=>id==='nodes'?nodes:stub,createElement:()=>({style:{},setAttribute:stub}),documentElement:stub,body:stub,addEventListener:stub,querySelector:stub};
 const env=vm.createContext({
  assert,console,devicePixelRatio:2,innerWidth:390,innerHeight:740,
  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}),
- addEventListener:stub,document:stub,localStorage:stub,requestAnimationFrame:stub,
+ addEventListener:stub,document,localStorage,requestAnimationFrame:stub,
  Path2D:function(){},Audio:function(){},window:{},navigator:{},setTimeout:stub,clearTimeout:stub,performance
 });
 for(const [,file] of fs.readFileSync('index.html','utf8').matchAll(/script src="([^"?]+)/g))
  vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 vm.runInContext(`
-screenMode='';
+page('map');
+const available=()=>$('nodes').children.filter(b=>!b.disabled).length;
+assert.equal(available(),1);
+assert.equal(best,10482);assert.equal(stock.join(','),'0,2');
+choose(19);play(19);assert.equal(selected,1);assert.equal(screenMode,'map');
+for(const level of [1,1,2]){
+ play(level);score=goal(level);tick();assert.ok(won);
+ page('map');assert.equal(available(),level+1);
+ assert.equal(selected,level+1);assert.equal(localStorage.getItem(progressKey),String(level))
+}
+mode=0;screenMode='';
 const random=Math.random;
 Math.random=()=>.8;reset();
 Math.random=()=>.1;

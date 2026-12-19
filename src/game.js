@@ -53,13 +53,17 @@ function addBody(j,vx=0,vy=0,world=eng.world){
    p.owner=j;j.hub=p;j.parts=[p];Body.setVelocity(p,{x:vx,y:vy});Composite.add(world,p);if(world===eng.world)items.push(j);return
   }
   const offsets=profile(j.shape,j.v),k=offsets.length,pr=j.r*bead(j.shape),g=-j.id;
-  const o={restitution:.12+.005*j.r,friction:.055,frictionStatic:.05,frictionAir:.009,density:.0006,slop:.5};
+  const o={restitution:.12+.005*j.r,friction:.025,frictionStatic:.02,frictionAir:.009,density:.0006,slop:.5};
   for(const [u,v] of offsets){const p=Bodies.circle(j.x+u*j.r,j.y+v*j.r,pr,o);
     p.collisionFilter.group=g;Body.setInertia(p,Infinity);Body.setVelocity(p,{x:vx,y:vy});p.owner=j;j.parts.push(p)}
   const h=Bodies.circle(j.x,j.y,j.r*.44,{...o,density:.00025});
   h.collisionFilter.group=g;h.owner=j;Body.setInertia(h,Infinity);Body.setVelocity(h,{x:vx,y:vy});j.hub=h;
   const C=(a,b)=>j.cons.push(Constraint.create({bodyA:a,bodyB:b,stiffness:.052+j.r*.00065,damping:.14}));
   for(let i=0;i<k;i++){C(j.parts[i],j.parts[(i+1)%k]);C(j.parts[i],h);if(j.shape!=='circle')C(j.parts[i],j.parts[(i+2)%k]);C(j.parts[i],j.parts[(i+Math.floor(k/2))%k])}
+  j.spokes=j.cons.filter(c=>c.bodyB===h);
+  j.pressure=0;
+  j.compliance=cl((j.r-25)/24,0,1.8);
+  for(const c of j.cons){c.rest=c.length;c.base=c.stiffness}
   if(world===eng.world)items.push(j);Composite.add(world,[...j.parts,h,...j.cons]);
 }
 // центр, скорость и верхняя точка тела — по частицам
@@ -83,10 +87,10 @@ function settle(){
  for(const j of items){
   if(!j.anchor)j.anchor=[j.x,j.y];
   const d=Math.hypot(j.x-j.anchor[0],j.y-j.anchor[1]);
-  if(j.age<24||d>2.6||Math.hypot(j.vx,j.vy)>1.15)active=true;
+  if(j.age<24||d>1.5||Math.hypot(j.vx,j.vy)>1.15)active=true;
  }
  if(active){wakePile();return}
- if(++quiet>=18){
+ if(++quiet>=32){
   resting=true;
   for(const j of items){
    j.vx=j.vy=j.wind=0;
@@ -290,10 +294,31 @@ function releaseTrapped(){
   }
  }
 }
+// Compressed spokes push the free rim outwards. Keep the hub solid and
+// relax the mesh back to its original shape when the load is removed.
+function softenPile(){
+ for(const j of items){
+  if(j.hard||j.ice||j.stuck||j.age<6)continue;
+  const {x,y}=j.hub.position;
+  let squeeze=0;
+  for(const c of j.spokes){
+   const p=c.bodyA.position;
+   squeeze+=Math.max(0,c.rest-Math.hypot(p.x-x,p.y-y))
+  }
+  const strain=cl(squeeze/(j.r*j.spokes.length),0,.1);
+  const target=Math.min(.32,strain*3.2);
+  j.pressure+=(target-j.pressure)*.12;
+  for(const c of j.cons){
+   c.length=c.rest*(1+j.pressure*(c.bodyB===j.hub?1:.48));
+   c.stiffness=c.base/(1+12*j.pressure+j.compliance)
+  }
+ }
+}
 function tick(){
  t+=1/60;updateMotion();
  if(!resting)for(let s=0;s<2;s++){
  releaseTrapped();
+ if(!s)softenPile();
  for(const j of items)blow(j);
  motion(eng,elapsed-(1-s)/120);rotateCross(eng);Engine.update(eng,1000/120);bounce();if(mode===20)glue();if(mode===16)items.forEach(keepSide);doMerges();items=items.filter(j=>!j.gone)
  }

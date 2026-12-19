@@ -34,10 +34,12 @@ section button{width:100%;height:12cqw;margin:4cqw auto 0;font-size:4.4cqw}
 #map h3{margin:23% 0 2%;font-size:8cqw}
 #map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
 #nodes button{position:absolute;width:12%;aspect-ratio:1;background:linear-gradient(#6fbbdf,#4472bc);box-shadow:0 1cqw #253e87;font-size:5cqw}
-#nodes button:disabled{background:#1b437e;color:#a8c9ec;border-color:#94dffc50;font-size:4cqw}
+#nodes button:disabled{background:linear-gradient(#335e94,#203f77);color:#aac9eb;border-color:#94dffc50;font-size:4cqw;box-shadow:0 .7cqw #162e63}
 #nodes button.sel{background:#ffcf61;color:#743647;box-shadow:0 1cqw #d57340,0 0 0 1cqw #fff}
 #nodes button.done:not(.sel){background:#66ead8;color:#135177}
 #goal{position:absolute;top:71.4%;height:4.5%;width:100%;display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:5.7cqw;font-weight:700;text-shadow:0 .6cqw #17316c}
 #goal:before{content:"";width:6.7cqw;height:6.7cqw;background:linear-gradient(#fff9a6,#ffdb43 48%,#ff981b);clip-path:polygon(50% 0,65% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,35% 32%)}
 #menu #start{position:absolute;top:77.8%;left:14%;margin:0}
 #back{position:absolute;top:1.55%;left:3.6%}
+
+#nodes button:disabled:after{content:"";position:absolute;bottom:2%;right:2%;width:29%;height:29%;border-radius:50%;background:#102962 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 8V6a3 3 0 0 1 6 0v2' stroke='%23c9e6ff' stroke-width='1.6' fill='none'/%3E%3Crect x='3' y='7' width='10' height='7' rx='2' fill='%23c9e6ff'/%3E%3C/svg%3E") center/95% no-repeat}
