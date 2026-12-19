@@ -59,7 +59,7 @@ body{font-weight:550}
 .upper #water,.upper #c{transform:translateY(104%);opacity:0}
 .upper #jungle{transform:translateY(0);visibility:visible;transition-delay:0s}
 .forest,.chains{position:absolute;top:9.16%;height:89%;width:var(--field-width);left:50%;transform:translateX(-50%);border-radius:7.7cqw;overflow:hidden;pointer-events:none}
-.forest{background:linear-gradient(#042f3688,#06382a44,#02242388),url(../assets/rainforest.webp) center/100% 100% no-repeat #134b3b;border:2px solid #afffbb}
+.forest{background:url(../assets/jungle.svg?v=19) center/100% 100% no-repeat #134b3b;border:2px solid #afffbb}
 .locked .forest,.locked #trail{filter:blur(1cqw) brightness(.64)}
 .chains{display:none}
 .locked .chains{display:grid;place-items:center}

@@ -10,11 +10,8 @@
  <use href="#fan" transform="translate(2 2) rotate(90)"/><use href="#fan" transform="translate(0 251) scale(.72)"/><use href="#fan" transform="translate(0 370) rotate(42) scale(.52)"/>
  <use href="#fan" transform="translate(6 566) rotate(-23)"/><use href="#fan" transform="translate(35 640) scale(1.36)"/><use href="#fan" transform="translate(128 645) rotate(-18) scale(.75)"/>
  </g>
- <g id="rock"><ellipse rx="20" ry="15" cy="5" fill="#226143"/><ellipse rx="20" ry="15" fill="#b0da66" stroke="#e4fa95" stroke-width="2"/><ellipse rx="13" ry="8" fill="#76bb4b"/></g>
 </defs>
 <path fill="url(#sky)" d="M0 0h360v632H0z"/>
 <path fill="#f3ffac" opacity=".14" d="M58 0h40l192 513zM107 0h59l123 363zM198 0h24l45 302z"/>
-<path d="M106 415C-17 351 329 349 237 269S58 243 110 147L180 107" fill="none" stroke="#edffae" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round"/>
-<use href="#rock" x="106" y="415"/><use href="#rock" x="91" y="369"/><use href="#rock" x="171" y="342"/><use href="#rock" x="245" y="313"/><use href="#rock" x="221" y="257"/><use href="#rock" x="155" y="229"/><use href="#rock" x="103" y="201"/><use href="#rock" x="110" y="147"/><use href="#rock" x="180" y="107"/>
 <use href="#side"/><use href="#side" transform="translate(360 0) scale(-1 1)"/>
 </svg>
