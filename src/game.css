@@ -50,7 +50,7 @@ body{font-weight:550}
 #map p{font-weight:650}
 #nodes button{font-weight:600}
 #nodes button.sel{font-weight:700}
-#nodes button:last-child svg{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
+#nodes button:last-child img{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
 #nodes button:last-child:disabled:after{display:none}
 #water{position:absolute;inset:0}
 #chapterUp{position:absolute;top:1.55%;height:11.5cqw;left:31%;width:38%;border-radius:8cqw;font-size:4.2cqw;background:linear-gradient(#319e82,#14716e);font-weight:800;z-index:2}
@@ -60,8 +60,20 @@ body{font-weight:550}
 .upper #jungle{transform:translate(-50%,0);visibility:visible;transition-delay:0s}
 .forest,.chains{position:absolute;inset:0;background:center/100% 100% no-repeat url(../assets/jungle.svg)}
 .locked .forest{filter:blur(1.05cqw) brightness(.77);transform:scale(1.035)}
-.chains{display:none;background-image:url(../assets/chains.svg);background-size:cover}
-.locked .chains{display:block}
+.chains{display:none;background:none;pointer-events:none}
+.locked .chains{display:grid;place-items:center}
+.chains:before,.chains:after{content:"";position:absolute;width:135%;height:22cqw;background:url(../assets/chain.webp) center/66cqw 22cqw repeat-x;transform:rotate(24deg)}
+.chains:after{transform:rotate(-24deg)}
+.chains img{width:32cqw;z-index:1;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
+#map #jungle h3{margin:5cqw 0 0}
+#map #jungle p{color:#fff}
+#jungleNode{position:absolute;left:29.44%;top:65.66%;transform:translate(-50%,-50%);width:15cqw;height:15cqw;background:var(--mango-round) center/contain no-repeat;border:0;font-size:7cqw;font-weight:800;text-shadow:0 .5cqw #914304;padding-bottom:1cqw;filter:drop-shadow(0 .6cqw .75cqw #184524aa)}
+#jungleNode.done{background-image:var(--lime-round)}
+#menu #jungleStart{position:absolute;bottom:11%;width:72cqw;left:50%;margin:0 0 0 -36cqw}
+#chapterStatus{color:white}
+#jungle:not(.locked) #chapterStatus{bottom:20.8%;background:#063b35c9;border-radius:6cqw;width:54%;left:23%;padding:1cqw}
+#menu #jungle:not(.locked) #chapterDown{bottom:1.5%;height:13cqw}
+#pause{background-image:var(--mango-square)}
 #jungle h3,#jungle p,#chapterStatus{position:relative;text-shadow:0 .6cqw 1cqw #093626}
 #jungle h3{margin:5cqw 0 1cqw;color:#fff4af}
 #jungle p{color:#d8ffbc}
@@ -70,7 +82,7 @@ body{font-weight:550}
 @media(prefers-reduced-motion:reduce){#map #jungle,.browsing #water,.browsing #c{transition:none}}
 
 
-:root{--sky-wide:url("../assets/ui/wide/sky-idle.svg");--sky-wide-down:url("../assets/ui/wide/sky-pressed.svg");--sky-square:url("../assets/ui/square/sky-idle.svg");--sky-square-down:url("../assets/ui/square/sky-pressed.svg");--sky-round:url("../assets/ui/round/sky-idle.svg");--sky-round-down:url("../assets/ui/round/sky-pressed.svg");--grape-wide:url("../assets/ui/wide/grape-idle.svg");--grape-square:url("../assets/ui/square/grape-idle.svg");--grape-square-down:url("../assets/ui/square/grape-pressed.svg");--mango-wide:url("../assets/ui/wide/mango-idle.svg");--mango-wide-down:url("../assets/ui/wide/mango-pressed.svg");--mango-square:url("../assets/ui/square/mango-idle.svg");--mango-square-down:url("../assets/ui/square/mango-pressed.svg");--mango-round:url("../assets/ui/round/mango-idle.svg");--mango-round-down:url("../assets/ui/round/mango-pressed.svg");--lime-wide:url("../assets/ui/wide/lime-idle.svg");--lime-wide-down:url("../assets/ui/wide/lime-pressed.svg");--lime-round:url("../assets/ui/round/lime-idle.svg");--lime-round-down:url("../assets/ui/round/lime-pressed.svg");--berry-wide:url("../assets/ui/wide/berry-idle.svg");--gray-square:url("../assets/ui/square/mint-disabled.svg");--gray-round:url("../assets/ui/round/mint-disabled.svg");--dialog:url("../assets/ui/card/plum-idle.svg");--gold-star:url("../assets/ui/items/star.svg");}
+:root{--sky-wide:url("../assets/ui/wide/sky-idle.svg");--sky-wide-down:url("../assets/ui/wide/sky-pressed.svg");--sky-square:url("../assets/ui/square/sky-idle.svg");--sky-square-down:url("../assets/ui/square/sky-pressed.svg");--sky-round:url("../assets/ui/round/sky-idle.svg");--sky-round-down:url("../assets/ui/round/sky-pressed.svg");--grape-wide:url("../assets/ui/wide/grape-idle.svg");--grape-square:url("../assets/ui/square/grape-idle.svg");--grape-square-down:url("../assets/ui/square/grape-pressed.svg");--mango-wide:url("../assets/ui/wide/mango-idle.svg");--mango-wide-down:url("../assets/ui/wide/mango-pressed.svg");--mango-square:url("../assets/ui/square/mango-idle.svg");--mango-square-down:url("../assets/ui/square/mango-pressed.svg");--mango-round:url("../assets/ui/round/mango-idle.svg");--mango-round-down:url("../assets/ui/round/mango-pressed.svg");--lime-wide:url("../assets/ui/wide/lime-idle.svg");--lime-wide-down:url("../assets/ui/wide/lime-pressed.svg");--lime-round:url("../assets/ui/round/lime-idle.svg");--lime-round-down:url("../assets/ui/round/lime-pressed.svg");--berry-wide:url("../assets/ui/wide/berry-idle.svg");--gray-square:url("../assets/ui/square/mint-disabled.svg");--gray-round:url("../assets/ui/round/mint-disabled.svg");--dialog:url("../assets/ui/card/plum-idle.svg");--gold-star:url("../assets/star.webp");}
 
 /* Jelly UI pack: controls, map markers and result dialog. */
 button{--jelly-idle:var(--sky-square);--jelly-down:var(--sky-square-down)}

@@ -235,6 +235,7 @@ function audioInit(){
  fxSound('bg',1,true);soundScene()
 }
 function fxSound(key,vol=1,loop=false,rate=1){
+ if(mode&&!muted&&key.startsWith('release_'))JellyAudio.drop(key==='release_hard'?1:key==='release_mid'?.5:0);
  if(!AC||!buffers[key]||(muted&&key!=='bg'))return;
  const src=AC.createBufferSource(),g=AC.createGain();
  src.loop=loop;src.playbackRate.value=rate;g.gain.value=vol*bank[key][0];
@@ -246,6 +247,7 @@ function fxSound(key,vol=1,loop=false,rate=1){
 function stopPull(){if(pull){pull.cancelled=true;if(pull.buffer)pull.stop();pull=null}}
 function layer(name,count){fxSound(name+'_'+(1+Math.floor(Math.random()*count)),.33,false,.95+Math.random()*.1)}
 function sfxMerge(v,c){
+ if(mode){if(!muted)JellyAudio.chime(v,c);return}
  fxSound('merge_'+Math.min(9,Math.log2(v)+c-1),.85);
  if(c>1)fxSound('combo_'+Math.min(5,c),.55);
  else if(v>=128)layer('slurp',2);

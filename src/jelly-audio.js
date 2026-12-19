@@ -133,7 +133,39 @@ const JellyAudio = (() => {
     tone({ t, f: N(note), dur: 2.4, a: 0.012, vol: 0.13, dest: pluckBus });
     tone({ t, f: N(note) * 2, type: 'triangle', dur: 0.7, a: 0.01, vol: 0.04, dest: pluckBus });
   }
+  // Two eight-bar marimba phrases. Schedule in short blocks to keep pause responsive.
+  const themes=[
+    [72,0,76,79,0,76,74,0, 69,72,0,76,0,0,72,74, 69,0,72,0,77,76,72,0, 67,71,0,74,0,79,0,74],
+    [76,79,0,81,0,84,81,0, 72,0,76,0,79,81,0,76, 69,72,0,74,76,0,72,0, 67,0,74,76,0,71,0,0]
+  ];
+  function groove(){
+    const jungle=inJungle(),dt=jungle?.284:.326;
+    while(nextT<C.currentTime+.45){
+      const i=step%32,bar=i>>3,b=i%8,t=nextT;
+      const root=[48,45,41,43][bar]+(jungle?2:0);
+      if(b===0||b===5)tone({t,f:N(root+(b?7:0)),dur:.68,vol:.21,dest:mus});
+      if(b===2||b===6)tone({t,f:340,f2:125,dur:.095,vol:.065,dest:mus});
+      const note=themes[((step>>5)+(jungle?1:0))%2][i];
+      if(note){
+        const f=N(note+(jungle?2:0)),at=t+(b%2?.025:0);
+        tone({t:at,f,dur:.53,a:.005,vol:.145,dest:padBus});
+        tone({t:at,f:f*3.01,dur:.11,a:.003,vol:.037,dest:mus})
+      }
+      step++;nextT+=dt
+    }
+  }
+  function chime(value,combo){
+    if(!C)return;
+    const t=C.currentTime,f=N(60+[0,2,4,7,9][Math.log2(value)%5]);
+    tone({t,f:f*.6,f2:f,dur:.11,vol:.16});
+    tone({t:t+.045,f:f*1.5,dur:.31,vol:.11});
+    if(combo>1)tone({t:t+.12,f:f*2,dur:.42,vol:.085})
+  }
+  function drop(power){
+    if(C)tone({t:C.currentTime,f:510+240*power,f2:132,dur:.155,vol:.105})
+  }
   function schedule() {
+    if(mode)return groove();
     while (nextT < C.currentTime + 1.5) {
       const b = step % 8;
       if (b === 0) pad(nextT, CHORDS[(step / 8 | 0) % 4], 8 * BEAT + 1.5);
@@ -152,7 +184,7 @@ const JellyAudio = (() => {
   }
   function musicStop() {
     if (!timer) return; clearInterval(timer); timer = null; const t = C.currentTime;
-    mus.gain.cancelScheduledValues(t); mus.gain.setValueAtTime(mus.gain.value, t); mus.gain.linearRampToValueAtTime(0, t + 1.5);
+    mus.gain.cancelScheduledValues(t); mus.gain.setValueAtTime(mus.gain.value, t); mus.gain.linearRampToValueAtTime(0, t + .2);
   }
   function setVolume(which, v) {
     if (!C) return; const node = { sfx, music: mus, master }[which];
@@ -240,5 +272,5 @@ const JellyAudio = (() => {
     noise(t, 0.04, 'bandpass', 3000, 1500, 2, 0.06 + b.x * 0.06);
   }
 
-  return { init, cut, hammer, ice, trampoline, stick, stretchStart, stretchSet, stretchRelease, fanStart, fanStop, fanSpeed, musicStart, musicStop, setVolume, isMusic: () => !!timer, isFan: () => !!fan };
+  return { init, chime, drop, cut, hammer, ice, trampoline, stick, stretchStart, stretchSet, stretchRelease, fanStart, fanStop, fanSpeed, musicStart, musicStop, setVolume, isMusic: () => !!timer, isFan: () => !!fan };
 })();

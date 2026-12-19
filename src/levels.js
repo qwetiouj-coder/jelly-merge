@@ -2,14 +2,18 @@ let mode=0,screenMode='home',selected=1,completed=0,fanAt=1000,gust=0,nextHard=f
 const ledges=[[L,345,76,23],[W-L-76,464,76,23]],places=[[152, 265], [206, 265], [206, 317], [206, 369], [152, 369], [98, 369], [44, 369], [44, 317], [44, 265], [44, 213], [44, 161], [98, 161], [152, 161], [206, 161], [260, 161], [314, 161], [314, 213], [314, 265], [314, 317], [314, 369], [314, 421], [314, 473], [260, 473], [206, 473],[152,473],[98,473],[44,473]].map(([x,y])=>[x,174+(y-161)*50/52]);
 const goal=n=>n===18?14000:10000;
 const targetText=n=>n===18?'14 000':'10 000';
-// The previous free-selection map cannot establish sequential progress.
+const jungleFirst=places.length+1;
+const inJungle=()=>!screenMode&&mode>=jungleFirst;
+const testMap=new URLSearchParams(location.search).get('unlock')==='all';
+let jungleWon=false;
 const progressKey='jelly.campaign.v1';
 try{
+ jungleWon=localStorage.getItem('jelly.jungle.1')==='1';
  const saved=Number(localStorage.getItem(progressKey));
  if(Number.isInteger(saved)&&saved>=0&&saved<=places.length)completed=saved;
  localStorage.removeItem('jdone')
 }catch{}
-const unlocked=n=>Number.isInteger(n)&&n>=1&&n<=Math.min(completed+1,places.length);
+const unlocked=n=>Number.isInteger(n)&&n>=1&&n<=jungleFirst&&(testMap||n<=completed+1);
 function choose(n){
  if(!unlocked(n))return;
  selected=n;
@@ -24,7 +28,7 @@ function choose(n){
  })
 }
 places.forEach(([x,y],i)=>{
- const b=document.createElement('button');if(i===places.length-1)b.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(42 20 20)" stroke="#874313" stroke-width="2" stroke-linejoin="round"><path fill="#ffbf24" fill-rule="evenodd" d="M17 20a10 10 0 1 1 6 0v5h6v5h-6v2h5v5H17z M16 11a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/><path d="M13 10q2-8 10-6M19 21v13" stroke="#fff9af" fill="none" stroke-linecap="round"/></g></svg>';
+ const b=document.createElement('button');if(i===places.length-1)b.innerHTML='<img src="assets/key.webp" alt="">';
  else b.textContent=i+1;
  b.disabled=!unlocked(i+1);
  b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
@@ -33,7 +37,7 @@ function page(name){
  screenMode=name;cancel();$('over').style.display='none';$('menu').hidden=!name;
  $('home').hidden=name!=='home';$('map').hidden=name!=='map';$('pause').hidden=!!name;
  soundScene();
- if(name==='map'){choose(Math.min(completed+1,places.length));setChapter(false)}
+ if(name==='map'){choose(Math.min(completed+1,places.length));setChapter(mode>=jungleFirst)}
  else main.classList.remove('upper','browsing')
 }
 function play(n){
@@ -43,14 +47,17 @@ function play(n){
 $('levels').onclick=()=>{audioInit();page('map')};$('infinite').onclick=()=>play(0);
 $('start').onclick=()=>play(selected);$('back').onclick=()=>main.classList.contains('upper')?setChapter(false):page('home');
 $('mainMenu').onclick=()=>page(mode?'map':'home');
-$('advance').onclick=()=>{if(won&&mode){if(mode===places.length){page('map');setChapter(true)}else play(mode+1)}};
+$('advance').onclick=()=>{if(won&&mode){if(mode>=places.length){page('map');setChapter(true)}else play(mode+1)}};
 function win(){
  won=true;hud();
- if(mode===completed+1&&unlocked(mode)){
+ if(mode===jungleFirst){
+  jungleWon=true;
+  try{localStorage.setItem('jelly.jungle.1','1')}catch{}
+ }else if(mode===completed+1&&unlocked(mode)){
   completed++;
   try{localStorage.setItem(progressKey,String(completed))}catch{}
  }
- show(true);reward();$('rb').before($('advance'));$('advance').hidden=false;$('advance').textContent=mode===places.length?'Джунгли':'Дальше';document.querySelector('h2').textContent='Уровень пройден!'
+ show(true);reward();$('rb').before($('advance'));$('advance').hidden=false;$('advance').textContent=mode===jungleFirst?'К карте':mode===places.length?'Джунгли':'Дальше';document.querySelector('h2').textContent='Уровень пройден!'
 }
 function fan(){
  fanAt+=1000;gust=48;JellyAudio.fanSpeed(1);wakePile();fxSound('release_hard');

@@ -1,6 +1,6 @@
 // Vector artwork in logical canvas coordinates.
 const jellyUI = Object.fromEntries(Object.entries({
-'counter':'assets/ui/counter/plum-idle.svg',
+'cup':'assets/cup.webp',
 'next':'assets/ui/counter/night-idle.svg',
 'track':'assets/ui/bars/track.svg',
 'fill':'assets/ui/bars/lime.svg',
@@ -10,7 +10,7 @@ const jellyUI = Object.fromEntries(Object.entries({
 'knifeActive':'assets/ui/boost/lime.svg',
 'hammerActive':'assets/ui/boost/lime.svg',
 'badge':'assets/ui/round/grape-idle.svg',
-'star':'assets/ui/items/star.svg'
+'star':'assets/star.webp'
 }).map(([name,src])=>{const img=new Image();img.src=src;return [name,img]}));
 function jellyImage(name,x,y,w,h){
  const img=jellyUI[name];
@@ -19,6 +19,16 @@ function jellyImage(name,x,y,w,h){
 }
 function jellyBar(x,y,w,h,value,color='fill'){
  const v=Math.max(0,Math.min(1,value));
+ if(color==='fill'){
+  box(x,y,w,h,h/2,grad(y,h,'#dc9aff','#7736aa','#321356','#7335ae'),'#311353');
+  box(x+2,y+2,w-4,h-4,(h-4)/2,grad(y,h,'#210e40','#441963','#59267a'));
+  if(v){
+   const width=(w-6)*v;
+   box(x+3,y+3,width,h-6,Math.min(width/2,(h-6)/2),grad(y+3,h-6,'#edff9b','#acfa37','#51ca26','#369c25'));
+   if(width>9)box(x+7,y+4,width-8,2,1,'#ffffff8c')
+  }
+  return
+ }
  if(!jellyImage('track',x,y,w,h))box(x,y,w,h,h/2,'#531f81');
  if(!v)return;
  const ix=x+w*12/424,iy=y+h*12/72,iw=w*400/424,ih=h*48/72;

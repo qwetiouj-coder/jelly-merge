@@ -13,7 +13,7 @@ function reward(){
 }
 function buttons(){
  for(let i=0;i<2;i++){
-  const x=47+i*51,y=94;
+  const x=47+i*51,y=108;
   C.save();C.translate(x,y);
   if(!stock[i])C.globalAlpha=.5;
   bubbleTool(i,tool===i);
@@ -24,7 +24,7 @@ function buttons(){
  }
 }
 function beginTool(e,x,y){
- for(let i=0;i<2;i++)if(Math.hypot(x-47-51*i,y-94)<24){
+ for(let i=0;i<2;i++)if(Math.hypot(x-47-51*i,y-108)<24){
   tool=tool===i||!stock[i]?-1:i;fxSound('ui_click');return true
  }
  if(tool<0)return false;
@@ -58,7 +58,7 @@ function finishTool(e){
    const r=rad(j.v/2),nx=-dy*sign/len,ny=dx*sign/len;
    const child=J(cl(j.x+nx*r,L+r,W-L-r),cl(j.y+ny*r,TOP,ground(j.x)-r),j.v/2,true);
    if(mode===16)child.x=j.side<0?Math.min(child.x,175-r):Math.max(child.x,185+r);
-   child.shape=j.shape;child.gray=j.gray;child.hard=j.hard;child.splitFrom=j.id;
+   child.shape=inJungle()?randomShape():j.shape;child.gray=j.gray;child.hard=j.hard;child.splitFrom=j.id;
    addBody(child,nx*4,ny*4-3)
   }
  }

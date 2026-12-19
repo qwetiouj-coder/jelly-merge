@@ -1,6 +1,5 @@
-// The last playable node awards access. The jungle trail is scenery only.
 function setChapter(upper){
- const locked=completed<places.length;
+ const locked=!unlocked(jungleFirst);
  main.classList.add('browsing');
  main.classList.toggle('upper',upper);
  $('water').inert=upper;
@@ -9,8 +8,11 @@ function setChapter(upper){
  $('jungle').setAttribute('aria-hidden',String(!upper));
  $('jungle').classList.toggle('locked',locked);
  $('back').setAttribute('aria-label',upper?'К первой главе':'Назад в меню');
- $('chapterStatus').textContent=locked?'Пройди уровень с ключом':'Скоро здесь появятся уровни'
+ $('jungleStart').hidden=$('jungleNode').hidden=locked;
+ $('jungleNode').classList.toggle('done',jungleWon);
+ $('chapterStatus').textContent=locked?'Пройди уровень с ключом':(jungleWon?'Пройдено · ':'Цель · ')+targetText(jungleFirst)
 }
+$('jungleStart').onclick=$('jungleNode').onclick=()=>play(jungleFirst);
 $('chapterUp').onclick=()=>setChapter(true);
 $('chapterDown').onclick=()=>setChapter(false);
 let chapterDrag=null,suppressTap=false;
