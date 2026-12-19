@@ -1,18 +1,18 @@
 let mode=0,screenMode='home',selected=1,done=[],fanAt=1000,gust=0,nextHard=false,won=false;
-const ledges=[[L,345,76,23],[W-L-76,464,76,23]],places=[[152, 265], [206, 265], [206, 317], [206, 369], [152, 369], [98, 369], [44, 369], [44, 317], [44, 265], [44, 213], [44, 161], [98, 161], [152, 161], [206, 161], [260, 161], [314, 161], [314, 213], [314, 265], [314, 317], [314, 369], [314, 421], [314, 473], [260, 473], [206, 473],[152,473],[98,473],[44,473]];
-const info=['','Соединяй одинаковые числа','По бокам появились выступы','На дне уже лежит блоб 2048','После слияния форма случайна','Вентилятор дует каждые 1 000 очков','Сильный ветер меняет направление','В центре вращается крест','Семь блобов в ряд от 2 до 128','В основном единицы, иногда двойки','Серые блобы не сливаются','Батут · подброс за 1 000 очков','Луна · почти невесомость','Юпитер · сильная гравитация','Слияние рядом растопит лёд','Наклонное дно','Две половины · двойной бросок','Смена гравитации каждые 5 бросков','Все желейки красные','Радуга удваивает любую желейку','Блобы прилипают к стенам','Пузырь всплывает каждые 7–9 секунд','Число откроется после броска','Движущиеся выступы','Вентилятор и слабая гравитация','Башня от 256 до 2','Шанс второго блоба — 50%','Стенки сдвигаются и расходятся'];
+const ledges=[[L,345,76,23],[W-L-76,464,76,23]],places=[[152, 265], [206, 265], [206, 317], [206, 369], [152, 369], [98, 369], [44, 369], [44, 317], [44, 265], [44, 213], [44, 161], [98, 161], [152, 161], [206, 161], [260, 161], [314, 161], [314, 213], [314, 265], [314, 317], [314, 369], [314, 421], [314, 473], [260, 473], [206, 473],[152,473],[98,473],[44,473]].map(([x,y])=>[x,174+(y-161)*50/52]);
 const goal=n=>n===18?14000:10000;
 const targetText=n=>n===18?'14 000':'10 000';
 try{done=JSON.parse(localStorage.getItem('jdone')||'[]')}catch{}
 function choose(n){
  selected=n;
- $('goal').innerHTML=info[n]+'<br>Цель · '+targetText(n)+' очков';
+ $('goal').textContent=targetText(n);
+ $('goal').setAttribute('aria-label','Цель '+targetText(n)+' очков');
  $('start').textContent='Уровень '+n;
  $('progress').textContent='Пройдено '+done.length+' из 27';
  [...$('nodes').children].forEach((b,i)=>b.className=i+1===n?'sel':done.includes(i+1)?'done':'')
 }
 places.forEach(([x,y],i)=>{
- const b=document.createElement('button');b.textContent=i+1;b.disabled=i>=info.length-1;
+ const b=document.createElement('button');b.textContent=i+1;
  b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
 })
 function page(name){
@@ -24,7 +24,7 @@ function page(name){
 function play(n){audioInit();mode=n;page('');reset()}
 $('levels').onclick=()=>{audioInit();page('map')};$('infinite').onclick=()=>play(0);
 $('start').onclick=()=>play(selected);$('back').onclick=()=>page('home');
-$('exit').onclick=()=>page(mode?'map':'home');$('mainMenu').onclick=()=>page('home');
+$('mainMenu').onclick=()=>page(mode?'map':'home');
 $('advance').onclick=()=>{selected=mode+1;play(selected)};
 function win(){
  won=true;hud();if(!done.includes(mode))done.push(mode);

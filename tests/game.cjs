@@ -11,7 +11,16 @@ const env=vm.createContext({
 for(const [,file] of fs.readFileSync('index.html','utf8').matchAll(/script src="([^"?]+)/g))
  vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 vm.runInContext(`
-screenMode='';reset();
+screenMode='';
+const random=Math.random;
+Math.random=()=>.8;reset();
+Math.random=()=>.1;
+spawn();
+assert.ok([...items,pj,nj].every(j=>j.shape==='circle'));
+reset();
+assert.ok([...items,pj,nj].every(j=>j.shape==='triangle'));
+Math.random=random;
+reset();
 assert.ok(Math.abs((innerWidth-(W-2*(L-2))*S)/2-4)<.001);
 const total=()=>stock[0]+stock[1],before=total();
 score=9999;tick();assert.equal(total(),before);
