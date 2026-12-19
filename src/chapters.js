@@ -1,3 +1,9 @@
+const route=$('route').getContext('2d');
+route.scale(2,2);
+route.strokeStyle='#e3ffbfa8';route.lineWidth=4;route.setLineDash([3,7]);
+route.beginPath();
+for(const point of places)route.lineTo(...point);
+route.stroke();
 function setChapter(upper){
  const locked=!unlocked(jungleFirst);
  main.classList.add('browsing');
@@ -8,11 +14,14 @@ function setChapter(upper){
  $('jungle').setAttribute('aria-hidden',String(!upper));
  $('jungle').classList.toggle('locked',locked);
  $('back').setAttribute('aria-label',upper?'К первой главе':'Назад в меню');
- $('jungleStart').hidden=$('jungleNode').hidden=locked;
- $('jungleNode').classList.toggle('done',jungleWon);
- $('chapterStatus').textContent=locked?'Пройди уровень с ключом':(jungleWon?'Пройдено · ':'Цель · ')+targetText(jungleFirst)
+ $('jungleStart').hidden=locked;
+ $('trail').inert=locked;
+ $('jungleNode').disabled=locked;
+ $('jungleNode').className=jungleWon?'done':'sel';
+ $('jungleProgress').textContent=locked?'Глава 2':'Пройдено '+Number(jungleWon)+' из '+places.length;
+ $('chapterStatus').textContent=locked?'Пройди уровень с ключом':targetText(jungleFirst)
 }
-$('jungleStart').onclick=$('jungleNode').onclick=()=>play(jungleFirst);
+$('jungleStart').onclick=()=>play(jungleFirst);
 $('chapterUp').onclick=()=>setChapter(true);
 $('chapterDown').onclick=()=>setChapter(false);
 let chapterDrag=null,suppressTap=false;
@@ -41,3 +50,4 @@ addEventListener('keydown',e=>{
  if(['ArrowUp','PageUp'].includes(e.key))setChapter(true);
  if(['ArrowDown','PageDown','Escape'].includes(e.key))setChapter(false)
 });
+

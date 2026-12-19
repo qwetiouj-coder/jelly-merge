@@ -444,6 +444,13 @@ function sea(){
  const top=screenMode?65:81,depth=screenMode==='map'?632:666-top,forest=inJungle();
  box(L-1.25,top,W-2*L+2.5,depth,28,forest?grad(top,depth,'#328d6c','#1c6954','#114539','#092d29'):grad(top,depth,'#338bc1','#245ca4','#243c87','#191f62'),forest?'#a8e4a0':'#a3efffbb');
  C.save();C.clip();
+ if(forest){
+  const width=W-2*L+2.5;
+  jellyImage('rainforest',L-1.25,top,width,depth);
+  C.fillStyle=grad(top,depth,'#022c3a91','#053d3859','#00212377');
+  C.fillRect(L-1.25,top,width,depth);
+  lossLine();C.restore();return
+ }
  C.fillStyle=grad(65,410,'#b3ffff21','#b3ffff00');
  for(let i=0;i<5;i++){let x=i*93;C.beginPath();C.moveTo(x,65);C.lineTo(x+20+i*9,65);C.lineTo(x-72,490);C.lineTo(x-158,490);C.fill()}
  for(const [x,y,r,s] of bubbles){
@@ -455,7 +462,7 @@ function sea(){
  C.save();if(side){C.translate(W,0);C.scale(-1,1)}
  for(let i=0;i<13;i++){
  let x=L+5+i*14,b=top-2+depth,h=(1-i/15)*(86+53*Math.sin(i*8+side)),u=17*Math.cos(i)+Math.sin(t+i)*4;
- C.fillStyle=forest?(i%2?'#74c36544':'#a8e4a033'):i%2?'#4374be44':'#439ecd33';C.beginPath();C.moveTo(x-11,b);C.bezierCurveTo(x-24,b-h*.7,x+u+18,b-h*.6,x+u,b-h);C.bezierCurveTo(x+u+35,b-h*.64,x-1,b-h*.6,x+10,b);C.fill()
+ C.fillStyle=i%2?'#4374be44':'#439ecd33';C.beginPath();C.moveTo(x-11,b);C.bezierCurveTo(x-24,b-h*.7,x+u+18,b-h*.6,x+u,b-h);C.bezierCurveTo(x+u+35,b-h*.64,x-1,b-h*.6,x+10,b);C.fill()
  }
  C.restore()
  }
@@ -524,3 +531,4 @@ function render(){
 }
 
 page('home');requestAnimationFrame(loop);
+

@@ -31,10 +31,15 @@ places.forEach(([x,y],i)=>{
  const b=document.createElement('button');if(i===places.length-1)b.innerHTML='<img src="assets/key.webp" alt="">';
  else b.textContent=i+1;
  b.disabled=!unlocked(i+1);
- b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b)
+ b.style.left=(x-21.6)/3.6+'%';b.style.top=(y-21.6)/7.1+'%';b.onclick=()=>choose(i+1);$('nodes').append(b);
+ const node=b.cloneNode(true);
+ node.disabled=i!==0;
+ node.setAttribute('aria-label','Джунгли, уровень '+(i+1)+(i?', пока недоступен':''));
+ if(i===0){node.id='jungleNode';node.onclick=()=>play(jungleFirst)}
+ $('jungleNodes').append(node)
 })
 function page(name){
- screenMode=name;cancel();$('over').style.display='none';$('menu').hidden=!name;
+ screenMode=name;main.classList.toggle('forestGame',inJungle());cancel();$('over').style.display='none';$('menu').hidden=!name;
  $('home').hidden=name!=='home';$('map').hidden=name!=='map';$('pause').hidden=!!name;
  soundScene();
  if(name==='map'){choose(Math.min(completed+1,places.length));setChapter(mode>=jungleFirst)}
@@ -130,3 +135,4 @@ function row(){
  return values.map(v=>{const c=x+rad(v);x+=rad(v)*2+2;return [c,v]})
 }
 function rotateCross(e){if(e.rotor)for(const p of e.rotor)Body.setAngle(p,p.angle+.003,true)}
+

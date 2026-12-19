@@ -1,5 +1,6 @@
 // Vector artwork in logical canvas coordinates.
 const jellyUI = Object.fromEntries(Object.entries({
+'rainforest':'assets/rainforest.webp',
 'cup':'assets/cup.webp',
 'next':'assets/ui/counter/night-idle.svg',
 'track':'assets/ui/bars/track.svg',
@@ -149,4 +150,5 @@ function trampoline(){
  }
  C.restore()
 }
+
 

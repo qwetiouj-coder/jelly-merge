@@ -26,7 +26,7 @@ function beginFrame(){
 }
 fit();addEventListener('resize',fit);
 const COL={red:"#ff495e",0:'#929cad',1:'#81efef',2:'#ff81ad',4:'#ffbd51',8:'#87a3ff',16:'#65efbc',32:'#cf8cff',64:'#8fd3ff',128:'#f4a272',256:'#9fe0a8',512:'#d1a8f5',1024:'#fbe08a',2048:'#6fd1b3',4096:'#ff9aa2',8192:'#9bd6ff',16384:'#ffffff'};
-const jungleColors=['#0B2E26','#1B4D3E','#2E8B57','#4A5D23','#74C365','#A8E4A0','#3D2B1F','#6F4E37','#C2B280','#FF4F4B','#FF8C00','#FFD700'];
+const jungleColors=['#FF6B35','#FFD23F','#06D6A0','#118AB2','#EF476F','#FF9F1C','#2EC4B6','#E71D36','#FFBF69','#3A86FF','#8AC926','#FF006E','#F7B801','#00BBF9','#9B5DE5','#F15BB5'];
 const cache={};
 function pal(v){const forest=inJungle()&&v>=2,key=forest?'j'+v:v;
   if(cache[key])return cache[key];
@@ -41,3 +41,4 @@ function rv(){const r=Math.random();return r<.35?2:r<.65?4:r<.85?8:r<.95?16:32}
 // ---- [звук] Web Audio без файлов: пентатоника, мягкие синусы, реверб, тихий ветер и пэд ----
 let AC=null,out,mix,wg,muted=false,lastL=0,combo=0,lastM=-9,shake=0;
 try{muted=localStorage.getItem('jmute')==='1'}catch(e){}
+
