@@ -38,7 +38,7 @@ function finishTool(e){
  cut=null;
  const hits=items.filter(j=>{
   if(j.ice)return false;
-  if(tool===1)return inside(j,u,v);
+  if(tool===1)return inside(j,u,v)||Math.hypot(j.x-u,j.y-v)<52+j.r*.55;
   if(len<8||j.v<2)return false;
   const h=outline(j);
   if(inside(j,x,y)||inside(j,u,v))return true;
@@ -50,9 +50,11 @@ function finishTool(e){
   })
  });
  if(!hits.length)return;
- if(tool===1)hits.splice(0,hits.length-1);
+ const focus=hits[Math.floor(hits.length/2)];
+ rewards.celebrate(tool?u:focus.x,tool?v:focus.y,tool?52:focus.r,Math.min(3,hits.length-1));
  for(const j of hits){
   Composite.remove(eng.world,[...new Set([...j.parts,j.hub,...j.cons])]);j.gone=true;
+  rewards.burst(j.x,j.y,j.r,tool?"#ffc13a":"#66edff");
   fx.push({k:2,x:j.x,y:j.y,r:j.r,c:'#afffff',l:1});
   if(tool===0)for(const sign of [-1,1]){
    const r=rad(j.v/2),nx=-dy*sign/len,ny=dx*sign/len;

@@ -7,25 +7,34 @@ function randomShape(){
  const u=Math.random();
  return u<.03?'star':u<.21?'triangle':u<.41?'square':'circle'
 }
+let sweep=null,finishing=false;
 function clearSmall(){
  if(mode||score<nextClear)return;
- let points=0;
- for(const j of items){
-  if(j.v!==2&&j.v!==4)continue;
-  sync(j);j.gone=true;points+=j.v;
-  Composite.remove(eng.world,[...j.parts,j.hub,...j.cons]);
-  fx.push({k:2,x:j.x,y:j.y,r:j.r,c:pal(j.v).base,l:1},
-          {k:1,x:j.x,y:j.y,l:1,txt:'+'+j.v,s:1})
+ const limit=nextClear>=2*STEP?8:4;
+ nextClear+=STEP;
+ const queue=items.filter(j=>[2,4,8].includes(j.v)&&j.v<=limit);
+ queue.forEach(sync);queue.sort((a,b)=>b.y-a.y||a.x-b.x);
+ cancel();over=0;
+ sweep={queue,points:0,index:0,next:t+.14,delay:cl(2.4/queue.length,.055,.15),prize:grantTool()};
+ notice='Очистка · '+(limit===8?'2, 4, 8':'2, 4');noticeUntil=Infinity;
+ rewards.celebrate(180,490,55,limit===8?3:2);fxSound('new_best')
+}
+// Hold the pile during the wave so queued blobs cannot merge or trigger a loss.
+function advanceSweep(){
+ const s=sweep;
+ if(t<s.next)return;
+ if(s.index===s.queue.length){
+  notice=(s.points?'+'+s.points+' очков · ':'')+s.prize;
+  noticeUntil=t+2.5;sweep=null;wakePile();dirty=true;return
  }
- items=items.filter(j=>!j.gone);
- score+=points;hud();wakePile();dirty=true;
- const prizes=[];
- while(score>=nextClear){
-  nextClear+=STEP;
-  prizes.push(grantTool())
- }
- notice=(points?'+'+points+' очков · ':'')+prizes.join(' · ');
- noticeUntil=t+2.5;fxSound('new_best')
+ const j=s.queue[s.index++];
+ Composite.remove(eng.world,[...new Set([...j.parts,j.hub,...j.cons])]);
+ j.gone=true;items=items.filter(a=>a!==j);
+ score+=j.v;s.points+=j.v;hud();
+ rewards.burst(j.x,j.y,j.r,pal(j.v).base);
+ fx.push({k:1,x:j.x,y:j.y,l:1,txt:'+'+j.v,s:1.2});
+ fxSound('bubble_pop_'+(1+s.index%3),.65,false,.85+Math.min(1,s.index*.085));
+ s.next+=s.delay
 }
 // Normalized centers of the soft perimeter particles, in winding order.
 function profile(shape,v){
@@ -132,7 +141,7 @@ function build(){
 }
 function reset(){
  mixedShapes=mode===0&&Math.random()<.25;
- nextClear=STEP;noticeUntil=0;nj=null;elapsed=0;bubble=null;nextBubble=7+Math.random()*2;bonus=false;shots=0;rightNext=rv();wildNext=false;twin=null;impactTime=-10;won=false;fanAt=1000;gust=0;nextHard=mode===4;recorded=false;warning=-10;
+ sweep=null;finishing=false;rewards.reset();nextClear=STEP;noticeUntil=0;nj=null;elapsed=0;bubble=null;nextBubble=7+Math.random()*2;bonus=false;shots=0;rightNext=rv();wildNext=false;twin=null;impactTime=-10;won=false;fanAt=1000;gust=0;nextHard=mode===4;recorded=false;warning=-10;
  eng=null;eng=build();items=[];wakePile();mq=[];fx=[];score=shots=combo=over=cool=shake=0;lastM=-9;dead=paused=false;px=180;cancel();
  Events.on(eng,'collisionStart',e=>{for(const p of e.pairs){touch(p);landSfx(p)}});
  Events.on(eng,'collisionActive',e=>{for(const p of e.pairs)touch(p)});
@@ -158,7 +167,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))fxSound('ui_
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!dead&&!screenMode)show(false)});
 function touch(p){contact(p);if(mode===20)sticky(p);
   const a=p.bodyA.owner,b=p.bodyB.owner;
-  if(a&&b&&!a.gray&&!b.gray&&!a.ice&&!b.ice&&!(a.splitFrom&&a.splitFrom===b.splitFrom&&Math.min(a.age,b.age)<70)&&a!==b&&(mode!==16||a.side===b.side)&&(a.v===b.v||a.wild||b.wild)&&Math.max(a.v,b.v)<16384&&!a.gone&&!b.gone&&a.age>1&&b.age>1){a.gone=b.gone=true;mq.push([a,b])}
+  if(a&&b&&!a.gray&&!b.gray&&!a.ice&&!b.ice&&!(a.splitFrom&&a.splitFrom===b.splitFrom&&Math.min(a.age,b.age)<110)&&a!==b&&(mode!==16||a.side===b.side)&&(a.v===b.v||a.wild||b.wild)&&Math.max(a.v,b.v)<16384&&!a.gone&&!b.gone&&a.age>1&&b.age>1){a.gone=b.gone=true;mq.push([a,b])}
 }
 function doMerges(){
   for(const [a,b] of mq){
@@ -170,13 +179,13 @@ function doMerges(){
     thaw(n);score+=v;hud();
     const P=pal(mode===18?'red':v);
     combo=t-lastM<1.6?combo+1:1;lastM=t;                      // [эффекты] комбо: слияния подряд за 1.6 с
-    sfxMerge(v,combo);
+    sfxMerge(v,combo);rewards.merge(x,y,n.r,v,combo);
     fx.push({k:2,x,y,l:1,r:n.r,c:P.base});
     for(let k=0,N=12+Math.min(combo*3,12);k<N;k++){const an=Math.random()*6.28,sp=1+Math.random()*2.6;
       fx.push({k:0,x:x+Math.cos(an)*n.r*.6,y:y+Math.sin(an)*n.r*.6,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-1.2,l:1,r:2+Math.random()*3.2,c:P.base})}
     fx.push({k:1,x,y:y-n.r,l:1,txt:'+'+v,s:1+Math.min(combo-1,4)*.15});
     if(combo>1)fx.push({k:1,x,y:y-n.r-22,l:1,txt:'комбо x'+combo,s:.8,c:P.base});
-    try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
+    if(combo===1&&v<256)try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   }
   mq=[];
 }
@@ -240,7 +249,7 @@ function move(e){if(cut?.id===e.pointerId){[cut.u,cut.v]=pos(e);return}
  drag.level=level
 }
 cv.onpointerdown=e=>{
- if(screenMode||cut||dead||paused||drag||e.button!==0)return;
+ if(sweep||finishing||screenMode||cut||dead||paused||drag||e.button!==0)return;
  audioInit();const [x,y]=pos(e);if(beginTool(e,x,y)||!pj)return;
  if(items.some(j=>Math.hypot(j.x-x,j.y-y)<j.r))layer('squish',4);else layer('smack',6);drag={id:e.pointerId,x,y,level:0};aim=true;cv.setPointerCapture(e.pointerId);
  if(mode!==16){
@@ -317,7 +326,10 @@ function softenPile(){
  }
 }
 function tick(){
- t+=1/60;updateMotion();
+ t+=1/60;
+ if(finishing){if(!rewards.active())win();else ageEffects();return}
+ if(sweep){advanceSweep();ageEffects();return}
+ updateMotion();
  if(!resting)for(let s=0;s<2;s++){
  releaseTrapped();
  if(!s)softenPile();
@@ -327,7 +339,7 @@ function tick(){
  clearSmall();
  let danger=false;
  for(const j of items){if(!resting)sync(j);anim(j);smoothSkin(j);if(unsafe(j))danger=true}
- if(mode&&score>=goal(mode)){win();return}
+ if(mode&&score>=goal(mode)){if(rewards.active()){cancel();finishing=true}else win();return}
  spin+=(gust?.44:.044);if(gust&&!--gust&&fanLevel())JellyAudio.fanSpeed(.1);
  if(mode===11&&score>=fanAt&&!gust)pulse();
  if(fanLevel()&&score>=fanAt&&!gust)fan();
@@ -335,6 +347,9 @@ function tick(){
  over=danger?over+1:Math.max(0,over-3);
  if(over>5&&t-warning>1.5){warning=t;fxSound('danger')}if(over>=150)show(true);
  if(cool>0&&!--cool)spawn();
+ ageEffects()
+}
+function ageEffects(){
  for(const p of fx){p.l-=p.k===1?.018:p.k===2?.045:.03;if(p.k===0){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.98}else if(p.k===1)p.y-=.7}
  fx=fx.filter(p=>p.l>0)
 }
@@ -482,7 +497,7 @@ function panel(){
  if(wv){C.save();C.translate(0,55);box(25,75,97,28,14,'#112d646e');label('ВЕТЕР',51,89,10,'#c1f3ff');
  label(!wv?'–':wv>0?'→':'←',85,88,19,'#fff');label(Math.abs(wv),108,89,15);C.restore()}
  if(!jellyImage('next',234,90,104,33))box(238,92,97,28,14,'#112d646e');label('ДАЛЕЕ',mode===16?261:269,106,mode===16?8:10,'#c1f3ff');draw(nj,12/nj.r);if(mode===16)draw(previewB,11/previewB.r);
- if(tool>=0)label(tool?'Коснись блоба, чтобы разбить':'Проведи линию через блобы',180,686,14);
+ if(tool>=0)label(tool?'Удар по области · выбери точку':'Проведи линию через блобы',180,686,14);
  else if(aim){
  jellyBar(61,678,188,15,power,'power');
  label(Math.round(power*100)+'%',278,686,14)
@@ -519,7 +534,7 @@ function render(){
  if(pj&&!dead&&tool<0){if(dirty){guide=predict(pj);if(twin)secondGuide=predict(twin);dirty=false}trajectory(pj,guide);draw(pj);if(twin){trajectory(twin,secondGuide);draw(twin)}}
  C.save();C.beginPath();C.roundRect(L-1,82,W-2*L+2,582,26);C.clip();
 
- terrain();motionArt();decor();for(const j of items){draw(j);if(j.ice)ice(j)}C.restore();if(tool<0)tutorial();buttons();lossClock();
+ terrain();motionArt();decor();rewards.field();for(const j of items){draw(j);if(j.ice)ice(j)}C.restore();if(tool<0)tutorial();buttons();lossClock();
   // капли и очки
   for(const p of fx){
     ctx.globalAlpha=Math.max(0,p.l);
@@ -527,7 +542,7 @@ function render(){
     else if(p.k===2){ctx.strokeStyle=p.c;ctx.lineWidth=4*p.l;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1+(1-p.l)*1.2),0,7);ctx.stroke()}
     else{ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.l+.5,0,7);ctx.fill()}
   }
-  ctx.globalAlpha=1;
+  ctx.globalAlpha=1;rewards.overlay();
 }
 
 page('home');requestAnimationFrame(loop);
