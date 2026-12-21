@@ -1,0 +1,119 @@
+import { Mode, SPLIT_DELAY } from './modes.js';
+import { screen, session } from './state.js';
+import { FLOOR, L, W } from './viewport.js';
+
+const ledges = [
+  [L, 345, 76, 23],
+  [W - L - 76, 464, 76, 23],
+];
+const places = [
+  [152, 265],
+  [206, 265],
+  [206, 317],
+  [206, 369],
+  [152, 369],
+  [98, 369],
+  [44, 369],
+  [44, 317],
+  [44, 265],
+  [44, 213],
+  [44, 161],
+  [98, 161],
+  [152, 161],
+  [206, 161],
+  [260, 161],
+  [314, 161],
+  [314, 213],
+  [314, 265],
+  [314, 317],
+  [314, 369],
+  [314, 421],
+  [314, 473],
+  [260, 473],
+  [206, 473],
+  [152, 473],
+  [98, 473],
+  [44, 473],
+].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
+const goal = (n) => (n === Mode.RED ? 14000 : 10000);
+
+const targetText = (n) => String(goal(n)).replace(/(\d)(\d{3})$/, '$1 $2');
+const jungleFirst = places.length + 1;
+const inJungle = () => !screen.page && session.mode >= jungleFirst;
+
+const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
+const movingLevel = () =>
+  [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.PULSE].includes(session.mode);
+const insetAt = (s) => (session.mode === Mode.PULSE ? 27 * (1 - Math.cos(s * 0.66)) : 0);
+function platforms(s) {
+  const x = ((W - 2 * L - 76) / 2) * (1 - Math.cos(s * 0.62));
+  return [
+    [L + x, 345, 76, 23],
+    [W - L - 76 - x, 464, 76, 23],
+  ];
+}
+
+function floorY() {
+  return session.mode === Mode.TRAMPOLINE ? 644 : fanLevel() ? 625 : FLOOR;
+}
+
+function ground(x) {
+  return session.mode === Mode.SLOPE ? FLOOR - 0.31 * (W - L - x) : floorY();
+}
+
+function gravityFor(n) {
+  const d = Math.floor(n / 5) % 3;
+  return { x: [0, -1, 1][d], y: d ? 0 : 1 };
+}
+function switchGravity(world, n) {
+  Object.assign(world.gravity, gravityFor(n));
+}
+
+const radiusFor = (v) =>
+  (15 + 6.6 * Math.log2(v)) *
+  (!screen.page && session.mode === Mode.ROW
+    ? 0.565
+    : !screen.page && session.mode === Mode.DIVIDER
+      ? 0.69
+      : !screen.page && session.mode === Mode.TOWER
+        ? 0.625
+        : 1);
+
+function randomShape() {
+  if (inJungle()) return Math.random() < 0.5 ? 'circle' : 'square';
+  if (!session.mixedShapes || session.mode) return 'circle';
+  const u = Math.random();
+  return u < 0.03 ? 'star' : u < 0.21 ? 'triangle' : u < 0.41 ? 'square' : 'circle';
+}
+
+function canMerge(a, b) {
+  if (!a || !b || a === b || a.gone || b.gone || a.age <= 1 || b.age <= 1) return false;
+  if (a.ice || b.ice || a.gray || b.gray || Math.max(a.v, b.v) >= 16384) return false;
+  if (session.mode === Mode.DIVIDER && a.side !== b.side) return false;
+  if (a.splitFrom && a.splitFrom === b.splitFrom && Math.min(a.age, b.age) < SPLIT_DELAY) return false;
+  return a.v === b.v || a.wild || b.wild;
+}
+function launchBound(j) {
+  // The mystery sprite has a fixed display radius, but its collider can be larger.
+  return L + insetAt(session.elapsed) + Math.max(j.r, radiusFor(j.v)) + 3;
+}
+
+export {
+  canMerge,
+  fanLevel,
+  floorY,
+  goal,
+  ground,
+  inJungle,
+  insetAt,
+  jungleFirst,
+  launchBound,
+  ledges,
+  movingLevel,
+  places,
+  platforms,
+  radiusFor,
+  randomShape,
+  switchGravity,
+  targetText,
+};

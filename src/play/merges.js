@@ -1,0 +1,100 @@
+import { Mode } from '../core/modes.js';
+import { canMerge, randomShape } from '../core/rules.js';
+import { session, time } from '../core/state.js';
+import { addScore } from '../core/storage.js';
+import { addBody, createBlob, pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
+import { sticky, thaw } from '../physics/challenges.js';
+import { contact } from './shots.js';
+import { pal } from '../render/palette.js';
+import { rewards } from '../render/rewards.js';
+import { sfxMerge } from '../sound/audio.js';
+
+function touch(p) {
+  contact(p);
+  if (session.mode === Mode.STICKY) sticky(p);
+  const a = p.bodyA.owner,
+    b = p.bodyB.owner;
+
+  if (canMerge(a, b)) {
+    a.gone = b.gone = true;
+    session.merges.push([a, b]);
+  }
+}
+function mergeEffects(n) {
+  const { x, y, v } = n;
+  const P = pal(session.mode === Mode.RED ? 'red' : v);
+
+  sfxMerge(v, session.combo);
+  rewards.merge(x, y, n.r, v, session.combo);
+  session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
+  for (let k = 0, N = 12 + Math.min(session.combo * 3, 12); k < N; k++) {
+    const an = Math.random() * 6.28,
+      sp = 1 + Math.random() * 2.6;
+    session.effects.push({
+      k: 0,
+      x: x + Math.cos(an) * n.r * 0.6,
+      y: y + Math.sin(an) * n.r * 0.6,
+      vx: Math.cos(an) * sp,
+      vy: Math.sin(an) * sp - 1.2,
+      l: 1,
+      r: 2 + Math.random() * 3.2,
+      c: P.base,
+    });
+  }
+  session.effects.push({
+    k: 1,
+    x,
+    y: y - n.r,
+    l: 1,
+    txt: '+' + v,
+    s: 1 + Math.min(session.combo - 1, 4) * 0.15,
+  });
+  if (session.combo > 1)
+    session.effects.push({
+      k: 1,
+      x,
+      y: y - n.r - 22,
+      l: 1,
+      txt: 'комбо x' + session.combo,
+      s: 0.8,
+      c: P.base,
+    });
+  if (session.combo === 1 && v < 256)
+    try {
+      navigator.vibrate && navigator.vibrate(8);
+    } catch (e) {}
+}
+function doMerges() {
+  if (!session.merges.length) return;
+  for (const [a, b] of session.merges) {
+    sync(a);
+    sync(b);
+    const ma = a.r * a.r,
+      mb = b.r * b.r,
+      m = ma + mb,
+      x = (a.x * ma + b.x * mb) / m,
+      y = (a.y * ma + b.y * mb) / m,
+      v = (a.wild ? b.v : a.v) * 2;
+    const vx = (a.vx * ma + b.vx * mb) / m,
+      vy = (a.vy * ma + b.vy * mb) / m - 0.8; // средневзвешенная скорость, лёгкий подброс вверх
+
+    removeBlob(a);
+    removeBlob(b);
+    const n = createBlob(x, y, v, true, randomShape());
+    n.hard = session.mode === Mode.DENSE && Math.random() < 0.42;
+    n.sc = 0.5;
+    n.sv = 0;
+    addBody(n, vx, vy); // всплеск при слиянии
+    thaw(n);
+    addScore(v);
+
+    session.combo = time.now - session.lastMerge < 1.6 ? session.combo + 1 : 1;
+    session.lastMerge = time.now; // [эффекты] комбо: слияния подряд за 1.6 с
+
+    mergeEffects(n);
+  }
+  session.merges.length = 0;
+  pruneRemoved();
+}
+
+export { doMerges, touch };

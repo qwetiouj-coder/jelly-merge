@@ -1,0 +1,109 @@
+import { Mode } from '../core/modes.js';
+import { fanLevel, goal, movingLevel } from '../core/rules.js';
+import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
+import { anim, sync } from '../physics/blobs.js';
+import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
+import { Composite, Engine, Events } from '../physics/matter.js';
+import { releaseTrapped, settle, softenPile } from '../physics/pile.js';
+import { build, stepWorld, updateMotion } from '../physics/world.js';
+import { advanceSweep, clearSmall } from './endless.js';
+import { cancel } from './input.js';
+import { doMerges, touch } from './merges.js';
+import { blow, spawn } from './shots.js';
+import { smoothSkin } from '../render/blobs.js';
+import { rewards } from '../render/rewards.js';
+import { fxSound, landSfx, soundScene } from '../sound/audio.js';
+import { JellyAudio } from '../sound/synth.js';
+
+function reset() {
+  cancel();
+  if (session.engine) {
+    Events.off(session.engine);
+    Composite.clear(session.engine.world, false, true);
+    Engine.clear(session.engine);
+  }
+  Object.assign(session, createSession(session.mode));
+  rewards.reset();
+  session.engine = build();
+  Events.on(session.engine, 'collisionStart', (e) => {
+    for (const p of e.pairs) {
+      touch(p);
+      landSfx(p);
+    }
+  });
+  Events.on(session.engine, 'collisionActive', (e) => {
+    for (const p of e.pairs) touch(p);
+  });
+
+  Events.on(session.engine, 'collisionStart', spring);
+  seedLevel();
+  spawn();
+  soundScene();
+}
+function stepPhysics() {
+  updateMotion();
+  if (session.resting) return;
+  for (let s = 0; s < SUBSTEPS; s++) {
+    releaseTrapped();
+    if (!s) softenPile();
+    for (const j of session.items) blow(j);
+    stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
+    bounce();
+    if (session.mode === Mode.STICKY) glue();
+    if (session.mode === Mode.DIVIDER) session.items.forEach(keepSide);
+    doMerges();
+  }
+}
+function tick() {
+  if (screen.page || session.paused || session.dead) return;
+  time.now += 1 / FPS;
+  ageEffects();
+  if (session.finishing) return rewards.active() ? undefined : 'win';
+  if (session.sweep) {
+    advanceSweep();
+    return;
+  }
+  stepPhysics();
+  clearSmall();
+  if (session.sweep) return;
+  let danger = false;
+  for (const j of session.items) {
+    if (!session.resting) sync(j);
+    anim(j);
+    smoothSkin(j);
+    if (unsafe(j)) danger = true;
+  }
+
+  if (session.mode && session.score >= goal(session.mode)) {
+    cancel();
+    session.finishing = true;
+    return rewards.active() ? undefined : 'win';
+  }
+  session.spin += session.gust ? 0.44 : 0.044;
+  if (session.gust && !--session.gust && fanLevel()) JellyAudio.fanSpeed(0.1);
+  if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt && !session.gust) pulse();
+  if (fanLevel() && session.score >= session.fanAt && !session.gust) fan();
+  if (!movingLevel()) settle();
+  else if (Math.round(session.elapsed * FPS) % 5 === 0) session.dirty = true;
+  session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
+  if (session.danger > 5 && time.now - session.warning > 1.5) {
+    session.warning = time.now;
+    fxSound('danger');
+  }
+  if (session.danger >= LOSS_TICKS) return 'loss';
+  if (session.cooldown > 0 && !--session.cooldown) spawn();
+}
+function ageEffects() {
+  for (const p of session.effects) {
+    p.l -= p.k === 1 ? 0.018 : p.k === 2 ? 0.045 : 0.03;
+    if (p.k === 0) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.12;
+      p.vx *= 0.98;
+    } else if (p.k === 1) p.y -= 0.7;
+  }
+  if (session.effects.length) session.effects = session.effects.filter((p) => p.l > 0);
+}
+
+export { reset, stepPhysics, tick };

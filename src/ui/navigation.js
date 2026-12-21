@@ -1,0 +1,227 @@
+import { inJungle, jungleFirst, places, targetText } from '../core/rules.js';
+import { screen, session } from '../core/state.js';
+import { completeLevel, grantTool, player } from '../core/storage.js';
+import { $, S, main } from '../core/viewport.js';
+import { cancel } from '../play/input.js';
+import { reset } from '../play/session.js';
+import { audioInit, fxSound, sfxOver, soundScene } from '../sound/audio.js';
+
+const testMap = new URLSearchParams(location.search).get('unlock') === 'all';
+
+const unlocked = (n) =>
+  Number.isInteger(n) && n >= 1 && n <= jungleFirst && (testMap || n <= player.completed + 1);
+function choose(n) {
+  if (!unlocked(n)) return;
+  screen.selected = n;
+  $('goal').textContent = targetText(n);
+  $('goal').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
+  $('start').textContent = 'Уровень ' + n;
+  $('progress').textContent = 'Пройдено ' + player.completed + ' из ' + places.length;
+  [...$('nodes').children].forEach((b, i) => {
+    b.disabled = !unlocked(i + 1);
+    b.className = i + 1 === n ? 'sel' : i < player.completed ? 'done' : '';
+    b.setAttribute(
+      'aria-label',
+      'Уровень ' + (i + 1) + (b.disabled ? ', закрыт' : i < player.completed ? ', пройден' : ''),
+    );
+  });
+}
+places.forEach(([x, y], i) => {
+  const b = document.createElement('button');
+  if (i === places.length - 1) b.innerHTML = '<img src="assets/key.webp" alt="">';
+  else b.textContent = i + 1;
+  b.disabled = !unlocked(i + 1);
+  b.style.left = (x - 21.6) / 3.6 + '%';
+  b.style.top = (y - 21.6) / 7.1 + '%';
+  b.onclick = () => choose(i + 1);
+  $('nodes').append(b);
+  const node = b.cloneNode(true);
+  node.disabled = i !== 0;
+  node.setAttribute('aria-label', 'Джунгли, уровень ' + (i + 1) + (i ? ', пока недоступен' : ''));
+  if (i === 0) {
+    node.id = 'jungleNode';
+    node.onclick = () => play(jungleFirst);
+  }
+  $('jungleNodes').append(node);
+});
+function closeDialog() {
+  main.inert = false;
+  $('over').style.display = 'none';
+}
+function page(name) {
+  screen.page = name;
+  main.classList.toggle('forestGame', inJungle());
+  cancel();
+  closeDialog();
+  $('menu').hidden = !name;
+  $('home').hidden = name !== 'home';
+  $('map').hidden = name !== 'map';
+  $('pause').hidden = !!name;
+  soundScene();
+  if (name === 'map') {
+    choose(Math.min(player.completed + 1, places.length));
+    setChapter(session.mode >= jungleFirst);
+  } else main.classList.remove('upper', 'browsing');
+}
+
+function restart() {
+  reset();
+  closeDialog();
+}
+function play(n) {
+  if (n !== 0 && !unlocked(n)) return;
+  audioInit();
+  session.mode = n;
+  page('');
+  restart();
+}
+$('levels').onclick = () => {
+  audioInit();
+  page('map');
+};
+$('infinite').onclick = () => play(0);
+$('start').onclick = () => play(screen.selected);
+$('back').onclick = () => (main.classList.contains('upper') ? setChapter(false) : page('home'));
+$('mainMenu').onclick = () => page(session.mode ? 'map' : 'home');
+$('advance').onclick = () => {
+  if (session.won && session.mode) {
+    if (session.mode >= places.length) {
+      page('map');
+      setChapter(true);
+    } else play(session.mode + 1);
+  }
+};
+
+function show(end) {
+  if (session.dead || screen.page) return;
+  $('prize').textContent = '';
+  $('advance').hidden = true;
+  $('over').dataset.state = end ? (session.won ? 'win' : 'loss') : 'pause';
+  cancel();
+  session.dead = end;
+  session.paused = !end;
+  soundScene();
+  $('fs').textContent = session.score;
+  $('record').textContent = player.best;
+  document.querySelector('h2').textContent = end ? 'Банка полна!' : 'Пауза';
+  main.inert = true;
+  $('over').style.display = 'flex';
+  $('resume').style.display = end ? 'none' : 'grid';
+  $('rb').classList.toggle('primary', end);
+  $(end ? 'rb' : 'resume').focus({ preventScroll: true });
+  if (end) {
+    if (session.won) fxSound('new_best');
+    else sfxOver();
+  }
+}
+$('pause').onclick = () => {
+  audioInit();
+  fxSound('ui_pause');
+  show(false);
+};
+$('resume').onclick = () => {
+  audioInit();
+  fxSound('ui_resume');
+  session.paused = false;
+  soundScene();
+  closeDialog();
+};
+$('rb').onclick = () => {
+  audioInit();
+  fxSound('ui_restart');
+  restart();
+};
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button')) fxSound('ui_click', 0.22);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !session.dead && !screen.page) show(false);
+});
+
+function finish(result) {
+  if (session.dead || screen.page) return;
+  session.won = result === 'win';
+  if (session.won) completeLevel(session.mode);
+  show(true);
+  if (!session.won) return;
+  $('prize').textContent = grantTool();
+  $('rb').before($('advance'));
+  $('advance').hidden = false;
+  $('advance').textContent =
+    session.mode === jungleFirst ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
+  document.querySelector('h2').textContent = 'Уровень пройден!';
+}
+
+const route = $('route').getContext('2d');
+route.scale(2, 2);
+route.strokeStyle = '#e3ffbfa8';
+route.lineWidth = 4;
+route.setLineDash([3, 7]);
+route.beginPath();
+for (const point of places) route.lineTo(...point);
+route.stroke();
+function setChapter(upper) {
+  const locked = !unlocked(jungleFirst);
+  main.classList.add('browsing');
+  main.classList.toggle('upper', upper);
+  $('water').inert = upper;
+  $('chapterUp').hidden = upper;
+  $('jungle').inert = !upper;
+  $('jungle').setAttribute('aria-hidden', String(!upper));
+  $('jungle').classList.toggle('locked', locked);
+  $('back').setAttribute('aria-label', upper ? 'К первой главе' : 'Назад в меню');
+  $('jungleStart').hidden = locked;
+  $('trail').inert = locked;
+  $('jungleNode').disabled = locked;
+  $('jungleNode').className = player.jungleWon ? 'done' : 'sel';
+  $('jungleProgress').textContent = locked
+    ? 'Глава 2'
+    : 'Пройдено ' + Number(player.jungleWon) + ' из ' + places.length;
+  $('chapterStatus').textContent = locked ? 'Пройди уровень с ключом' : targetText(jungleFirst);
+}
+$('jungleStart').onclick = () => play(jungleFirst);
+$('chapterUp').onclick = () => setChapter(true);
+$('chapterDown').onclick = () => setChapter(false);
+let chapterDrag = null,
+  suppressTap = false;
+addEventListener('pointerdown', (e) => {
+  suppressTap = false;
+  if (screen.page === 'map' && e.isPrimary && e.button === 0)
+    chapterDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+addEventListener('pointercancel', () => (chapterDrag = null));
+addEventListener(
+  'pointerup',
+  (e) => {
+    const d = chapterDrag;
+    if (!d || d.id !== e.pointerId) return;
+    chapterDrag = null;
+    const dy = e.clientY - d.y;
+    if (screen.page !== 'map' || Math.abs(dy) < 40 * S || Math.abs(dy) < Math.abs(e.clientX - d.x))
+      return;
+    suppressTap = true;
+    setChapter(!main.classList.contains('upper'));
+  },
+  true,
+);
+addEventListener(
+  'click',
+  (e) => {
+    if (suppressTap && e.detail) {
+      suppressTap = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },
+  true,
+);
+addEventListener('wheel', (e) => {
+  if (screen.page === 'map' && Math.abs(e.deltaY) > 3) setChapter(e.deltaY < 0);
+});
+addEventListener('keydown', (e) => {
+  if (screen.page !== 'map') return;
+  if (['ArrowUp', 'PageUp'].includes(e.key)) setChapter(true);
+  if (['ArrowDown', 'PageDown', 'Escape'].includes(e.key)) setChapter(false);
+});
+
+export { finish, page, play, show };

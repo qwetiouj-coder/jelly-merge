@@ -1,0 +1,235 @@
+import { Mode } from '../core/modes.js';
+import { clamp, screen, session, time } from '../core/state.js';
+import { H, ctx, cv, extra, viewWidth } from '../core/viewport.js';
+import { bead, profile } from '../physics/blobs.js';
+import { C, dot, grad, star } from './drawing.js';
+import { pal } from './palette.js';
+
+// Filter only the displayed surface. Fast throws still follow the simulation.
+function smoothSkin(j) {
+  if (!j.skin) j.skin = j.parts.map((p) => ({ ...p.position }));
+  const moving = Math.hypot(j.vx, j.vy);
+  for (let i = 0; i < j.parts.length; i++) {
+    const p = j.parts[i].position,
+      q = j.skin[i],
+      u = p.x - q.x,
+      v = p.y - q.y,
+      d = Math.hypot(u, v);
+    if (d < 0.32 && moving < 0.65) continue;
+    const gain = clamp(0.14 + Math.max(0, d - 1.6) * 0.17 + Math.max(0, moving - 0.7) * 0.22, 0.14, 1);
+    j.displayOutline = null;
+    q.x += gain * u;
+    q.y += gain * v;
+  }
+}
+
+function hull(P) {
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [];
+  for (const p of P) {
+    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  const up = [];
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+    up.push(p);
+  }
+  up.pop();
+  lo.pop();
+  return lo.concat(up);
+}
+// контур тела: по 8 точек на окружности каждой частицы → оболочка → sc-масштаб → pad (метаболы)
+// у «призрака» (без частиц) — круг с лёгкой волной и растяжением по горизонтали от скорости прицела
+function outline(j, k = 1, pad = 1.5) {
+  if (j.hard)
+    return Array.from({ length: 48 }, (_, i) => [
+      j.x + j.r * k * Math.cos((i * Math.PI) / 24),
+      j.y + j.r * k * Math.sin((i * Math.PI) / 24),
+    ]);
+  let h, cx, cy;
+  if (j.shape !== 'circle') {
+    cx = j.x;
+    cy = j.y;
+    const points =
+      j.skin ||
+      (j.hub
+        ? j.parts.map((p) => p.position)
+        : profile(j.shape, j.v).map(([u, v]) => ({ x: cx + u * j.r * k, y: cy + v * j.r * k })));
+    const rr = j.r * k * bead(j.shape);
+    if (j.shape === 'star') {
+      h = [];
+      points.forEach(({ x, y }, i) => {
+        const a = Math.atan2(y - cy, x - cx);
+        for (const offset of i % 2 ? [0] : [-0.92, 0, 0.92]) {
+          h.push([x + rr * Math.cos(a + offset), y + rr * Math.sin(a + offset)]);
+        }
+      });
+    } else {
+      h = hull(
+        points.flatMap(({ x, y }) =>
+          Array.from({ length: 12 }, (_, i) => [
+            x + rr * Math.cos((i * Math.PI) / 6),
+            y + rr * Math.sin((i * Math.PI) / 6),
+          ]),
+        ),
+      );
+    }
+  } else if (j.hub) {
+    const P = [];
+    for (const p of j.skin || j.parts.map((q) => q.position)) {
+      const rr = j.parts[0].circleRadius;
+      for (let m = 0; m < 8; m++) {
+        const a = (m * Math.PI) / 4;
+        P.push([p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr]);
+      }
+    }
+    h = hull(P);
+    cx = j.x;
+    cy = j.y;
+  } else {
+    const r = j.r * k,
+      s = clamp(Math.abs(j.gv) * 0.03, 0, 0.2);
+    h = [];
+    cx = j.x;
+    cy = j.y;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2,
+        q = r * (1 + 0.045 * Math.sin(3 * a + time.now * 5));
+      h.push([cx + Math.cos(a) * q * (1 + s), cy + Math.sin(a) * q * (1 - s * 0.6)]);
+    }
+  }
+  return h.map(([x, y]) => {
+    const dx = (x - cx) * j.sc,
+      dy = (y - cy) * j.sc,
+      m = Math.hypot(dx, dy) || 1;
+    return [cx + dx + (dx / m) * pad, cy + dy + (dy / m) * pad];
+  });
+}
+// сглаживание: quadraticCurveTo через середины рёбер оболочки
+function path(h) {
+  const n = h.length;
+  ctx.beginPath();
+  ctx.moveTo((h[n - 1][0] + h[0][0]) / 2, (h[n - 1][1] + h[0][1]) / 2);
+  for (let i = 0; i < n; i++) {
+    const q = h[(i + 1) % n];
+    ctx.quadraticCurveTo(h[i][0], h[i][1], (h[i][0] + q[0]) / 2, (h[i][1] + q[1]) / 2);
+  }
+  ctx.closePath();
+}
+
+function draw(j, k = 1) {
+  const h =
+      j.hub && session.resting && j.sc === 1
+        ? (j.displayOutline ??= outline(j, 1, 1.2))
+        : outline(j, k, k === 1 ? 1.2 : 0),
+    P = j.masked
+      ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
+      : pal(j.gray ? 0 : session.mode === Mode.RED && !screen.page ? 'red' : j.v);
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bot = -Infinity;
+  for (const [x, y] of h) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bot = Math.max(bot, y);
+  }
+  const w = right - left,
+    b = bot - top,
+    x = (left + right) / 2,
+    y = (top + bot) / 2;
+  C.save();
+  path(h);
+  C.fillStyle = j.wild
+    ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
+    : grad(top, b, P.lo, P.base, P.base, P.hi);
+  C.fill();
+  C.strokeStyle = P.hi;
+  C.lineWidth = 2;
+  C.stroke();
+  C.clip();
+  if (j.hard) {
+    C.strokeStyle = '#32547d';
+    C.lineWidth = 9 * k;
+    C.stroke();
+  }
+  C.strokeStyle = '#ffffff65';
+  C.lineWidth = 4;
+  C.stroke();
+  C.beginPath();
+  C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
+  C.fillStyle = '#fffe';
+  C.fill();
+  dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
+  C.beginPath();
+  C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
+  C.fillStyle = '#ffffff59';
+  C.fill();
+  // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
+  if (j.wild) {
+    star(x, y, w * 0.31, '#633693');
+    star(x, y, w * 0.24, 'white');
+    C.restore();
+    return;
+  }
+  if (j.gray) {
+    C.restore();
+    return;
+  }
+  const str = j.masked ? '?' : String(j.v);
+  C.font = '600 40px Fredoka,Nunito,sans-serif';
+  C.textBaseline = 'alphabetic';
+  const m = C.measureText(str);
+  let sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40),
+    sy = Math.min((b * 0.54) / 40, sx * 1.14);
+  sx = Math.min(sx, sy * 1.16);
+  const cy = y + b * 0.038;
+  path(h);
+  for (let i = 0; i < 9; i++) {
+    const a = m.width * sx * 0.52,
+      d = sy * 16;
+    if (
+      [-a, a].every((u) =>
+        [-d, d].every((v) =>
+          C.isPointInPath(((x + u + extra) * cv.width) / viewWidth, ((cy + v) * cv.height) / H),
+        ),
+      )
+    )
+      break;
+    sx *= 0.92;
+    sy *= 0.92;
+  }
+  if (j.hub) {
+    if (!j.textPose) j.textPose = { x, y: cy, sx, sy };
+    const q = j.textPose,
+      d = Math.hypot(x - q.x, cy - q.y);
+    if (d > 0.45) {
+      const f = clamp(0.22 + (d - 1) * 0.26, 0.22, 1);
+      q.x += (x - q.x) * f;
+      q.y += (cy - q.y) * f;
+    }
+    for (const k of ['sx', 'sy']) {
+      const diff = (k === 'sx' ? sx : sy) - q[k];
+      if (Math.abs(diff) > 0.009) q[k] += diff * (diff < -0.08 ? 0.8 : 0.21);
+    }
+    C.translate(q.x, q.y);
+    C.scale(q.sx, q.sy);
+  } else {
+    C.translate(x, cy);
+    C.scale(sx, sy);
+  }
+  C.textAlign = 'center';
+  C.textBaseline = 'alphabetic';
+  const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  C.fillStyle = '#ffffff68';
+  C.fillText(str, 0, offset + 2);
+  C.fillStyle = P.tx;
+  C.fillText(str, 0, offset);
+  C.restore();
+}
+
+export { draw, outline, path, smoothSkin };

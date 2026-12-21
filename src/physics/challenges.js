@@ -1,0 +1,207 @@
+import { Mode } from '../core/modes.js';
+import { ground, radiusFor, randomShape } from '../core/rules.js';
+import { FPS, session, time } from '../core/state.js';
+import { FLOOR, LINE, W } from '../core/viewport.js';
+import { addBody, createBlob } from './blobs.js';
+import { Body } from './matter.js';
+import { wakePile } from './pile.js';
+import { AC, fxSound } from '../sound/audio.js';
+import { JellyAudio } from '../sound/synth.js';
+
+function seedChallenge() {
+  if (session.mode === Mode.TOWER) {
+    let y = FLOOR;
+    for (let v = 256; v >= 2; v /= 2) {
+      const r = radiusFor(v);
+      addBody(createBlob(180, y - r, v));
+      y -= 2 * r;
+    }
+  }
+  if (session.mode === Mode.BLOCKERS)
+    for (const [x, y, v] of [
+      [76, 598, 128],
+      [205, 598, 128],
+      [301, 530, 64],
+      [48, 455, 8],
+      [143, 465, 4],
+      [223, 470, 2],
+    ]) {
+      const j = createBlob(x, y, v);
+      j.gray = true;
+      addBody(j);
+    }
+  if (session.mode === Mode.ICE)
+    for (const [x, y, v] of [
+      [66, 500, 8],
+      [180, 470, 16],
+      [288, 537, 4],
+      [84, 333, 64],
+      [265, 316, 128],
+    ]) {
+      const j = createBlob(x, y, v);
+      j.ice = true;
+      addBody(j);
+      for (const p of [...j.parts, j.hub]) Body.setStatic(p, true);
+    }
+}
+function thaw(n) {
+  for (const j of session.items)
+    if (j.ice && Math.hypot(j.x - n.x, j.y - n.y) < j.r + n.r + 50) {
+      for (const p of [...j.parts, j.hub]) Body.setStatic(p, false);
+      j.ice = false;
+      if (AC) JellyAudio.ice();
+      session.effects.push({ k: 2, x: j.x, y: j.y, l: 1, r: j.r, c: '#9effff' });
+    }
+}
+
+// Apply one impulse per impact, not one per perimeter particle.
+function spring(e) {
+  if (session.mode !== Mode.TRAMPOLINE) return;
+  for (const p of e.pairs) {
+    const a = p.bodyA,
+      b = p.bodyB,
+      j = a.mat ? b.owner : b.mat ? a.owner : null;
+    if (!j || j.vy < 2 || time.now - (j.lastJump ?? -1) < 0.25) continue;
+    session.impactX = j.x;
+    session.impactTime = time.now;
+    j.lastJump = time.now;
+    const speed = Math.min(
+      19,
+      j.vy * 0.94,
+      j.previousBounce == null ? Infinity : j.previousBounce * 0.84,
+    );
+    j.previousBounce = speed;
+    j.jump = speed > 1.3 ? -speed : 0;
+  }
+}
+function bounce() {
+  for (const j of session.items)
+    if (j.jump) {
+      for (const p of [...j.parts, j.hub]) Body.setVelocity(p, { x: p.velocity.x, y: j.jump });
+      if (AC) JellyAudio.trampoline(1.2 + Math.max(-0.55, j.jump * 0.03));
+      j.jump = 0;
+    }
+}
+
+function pulse() {
+  session.fanAt += 1000;
+  session.gust = 45;
+  wakePile();
+  session.impactX = 180;
+  session.impactTime = time.now;
+  for (const j of session.items) {
+    j.previousBounce = null;
+    const v = Math.min(17, Math.sqrt(Math.max(0, j.y - 205) * 0.68));
+    if (!v) continue;
+    for (const p of [...j.parts, j.hub]) Body.setVelocity(p, { x: p.velocity.x * 0.6, y: -v });
+  }
+  if (AC) JellyAudio.trampoline(0.78);
+}
+function sticky(pair) {
+  const { bodyA: a, bodyB: b } = pair;
+  const wall = a.isStatic && !a.owner ? a : b.isStatic && !b.owner ? b : null;
+  const j = a.owner || b.owner;
+  if (!wall || !j || j.stuck || (wall.position.x >= 0 && wall.position.x <= W)) return false;
+  const hit = a.owner ? a : b;
+  if (hit.position.y < LINE) return false;
+  j.glue = true;
+  return true;
+}
+function glue() {
+  for (const j of session.items)
+    if (j.glue && !j.gone) {
+      j.glue = false;
+      j.stuck = true;
+      for (const p of [...j.parts, j.hub]) {
+        Body.setVelocity(p, { x: 0, y: 0 });
+        Body.setStatic(p, true);
+      }
+      if (AC) JellyAudio.stick();
+    }
+}
+function keepSide(j) {
+  for (const p of [...j.parts, j.hub]) {
+    const edge = j.side < 0 ? 175 - p.circleRadius : 185 + p.circleRadius;
+    if ((p.position.x - edge) * j.side < 0) {
+      Body.setPosition(p, { x: edge, y: p.position.y });
+      Body.setVelocity(p, { x: j.side * Math.abs(p.velocity.x) * 0.3, y: p.velocity.y });
+    }
+  }
+}
+
+function fan() {
+  session.fanAt += 1000;
+  session.gust = 48;
+  JellyAudio.fanSpeed(1);
+  wakePile();
+  fxSound('release_hard');
+  for (const j of session.items) {
+    const vy =
+        (session.mode === Mode.MOON_FAN ? -0.47 : -1) *
+        Math.min(14, Math.sqrt(Math.max(0, j.y - 235) * 0.44)),
+      vx = (180 - j.x) * 0.052 + (j.id % 2 ? 2 : -2);
+    for (const p of new Set([...j.parts, j.hub])) Body.setVelocity(p, { x: vx, y: vy });
+  }
+}
+
+function row() {
+  const values = [2, 4, 8, 16, 32, 64, 128];
+  let x = 180 - values.reduce((a, v) => a + radiusFor(v), 0) - 6;
+  return values.map((v) => {
+    const c = x + radiusFor(v);
+    x += radiusFor(v) * 2 + 2;
+    return [c, v];
+  });
+}
+
+function lossBoundary() {
+  const dir = session.mode === Mode.GRAVITY ? session.engine.gravity.x : 0;
+  const x = dir < 0 ? W - 58 : 58;
+  return { dir, x };
+}
+function unsafe(j) {
+  if (j.age <= FPS || Math.hypot(j.vx, j.vy) >= 0.7) return false;
+  const { dir, x } = lossBoundary();
+  if (!dir) return j.top < LINE;
+  return j.parts.some((p) => (x - p.position.x) * dir + p.circleRadius > 0);
+}
+
+function startingRow(mode) {
+  switch (mode) {
+    case Mode.ONES:
+    case Mode.BLOCKERS:
+    case Mode.ICE:
+    case Mode.TOWER:
+      return [];
+    case Mode.DIVIDER:
+      return [
+        [55, 4],
+        [130, 8],
+        [230, 2],
+        [305, 16],
+      ];
+    case Mode.ROW:
+      return row();
+    case Mode.GIANT:
+      return [[180, 2048]];
+    default:
+      return [
+        [45, 4],
+        [97, 2],
+        [156, 8],
+        [232, 16],
+        [300, 4],
+      ];
+  }
+}
+function seedLevel() {
+  seedChallenge();
+  for (const [x, v] of startingRow(session.mode)) {
+    const j = createBlob(x, ground(x) - radiusFor(v), v, false, randomShape());
+    addBody(j);
+  }
+
+  if (session.mode === Mode.TOWER) session.resting = true;
+}
+
+export { bounce, fan, glue, keepSide, lossBoundary, pulse, seedLevel, spring, sticky, thaw, unsafe };

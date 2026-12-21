@@ -1,0 +1,44 @@
+const W = 360,
+  H = 710,
+  TOP = 163,
+  LINE = 215,
+  FLOOR = 663,
+  DPR = Math.min(devicePixelRatio || 1, 3);
+const $ = (id) => document.getElementById(id),
+  cv = $('c'),
+  ctx = cv.getContext('2d'),
+  main = cv.parentElement;
+// Keep square pixels and a centered HUD on shorter portrait screens.
+// Freeze world bounds during a run so browser chrome cannot move the walls.
+function availableHeight() {
+  const css = getComputedStyle(document.body);
+  return innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+}
+const extra = Math.max(0, Math.min(60, (((innerWidth - 8) * H) / availableHeight() - (W - 8)) / 2));
+const viewWidth = W + 2 * extra,
+  L = 6 - extra;
+let S;
+function fit() {
+  S = Math.min((innerWidth - 8) / (viewWidth - 8), availableHeight() / H);
+  document.documentElement.style.setProperty('--game-width', W * S + 'px');
+  main.style.setProperty('--field-width', (viewWidth - 8) * S + 'px');
+  main.style.width = W * S + 'px';
+  main.style.height = H * S + 'px';
+  cv.style.width = viewWidth * S + 'px';
+  cv.style.left = -extra * S + 'px';
+  cv.width = Math.round(viewWidth * S * DPR);
+  cv.height = Math.round(H * S * DPR);
+}
+function beginFrame() {
+  ctx.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, (extra * cv.width) / viewWidth, 0);
+  ctx.clearRect(-extra, 0, viewWidth, H);
+}
+fit();
+addEventListener('resize', fit);
+
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return [((e.clientX - r.left) * viewWidth) / r.width - extra, ((e.clientY - r.top) * H) / r.height];
+}
+
+export { $, FLOOR, H, L, LINE, S, TOP, W, beginFrame, ctx, cv, extra, main, pos, viewWidth };
