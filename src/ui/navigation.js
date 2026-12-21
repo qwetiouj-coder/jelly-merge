@@ -4,6 +4,7 @@ import { completeLevel, grantTool, player } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { reset } from '../play/session.js';
+import { releaseHome } from './home.js';
 import { audioInit, fxSound, sfxOver, soundScene } from '../sound/audio.js';
 
 const testMap = new URLSearchParams(location.search).get('unlock') === 'all';
@@ -49,6 +50,7 @@ function closeDialog() {
   $('over').style.display = 'none';
 }
 function page(name) {
+  releaseHome();
   screen.page = name;
   main.classList.toggle('forestGame', inJungle());
   cancel();
@@ -180,6 +182,19 @@ function setChapter(upper) {
   $('chapterStatus').textContent = locked ? 'Пройди уровень с ключом' : targetText(jungleFirst);
 }
 $('jungleStart').onclick = () => play(jungleFirst);
+const lock = $('chapterLock');
+let shake;
+lock.onclick = () => {
+  audioInit();
+  shake?.cancel();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  shake = lock.animate(
+    reduced ? [{ opacity: 0.65 }, { opacity: 1 }] :
+      [0, -9, 8, -6, 4, -2, 0].map((deg) => ({ transform: 'rotate(' + deg + 'deg)' })),
+    { duration: reduced ? 140 : 360, easing: 'ease-out' },
+  );
+  fxSound('ui_pause', 0.45, false, 1.5);
+};
 $('chapterUp').onclick = () => setChapter(true);
 $('chapterDown').onclick = () => setChapter(false);
 let chapterDrag = null,

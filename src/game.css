@@ -65,7 +65,8 @@ body{font-weight:550}
 .locked .chains{display:grid;place-items:center}
 .chains:before,.chains:after{content:"";position:absolute;width:135%;height:22cqw;background:url(../assets/chain.webp) center/66cqw 22cqw repeat-x;transform:rotate(24deg)}
 .chains:after{transform:rotate(-24deg)}
-.chains img{width:32cqw;z-index:1;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
+#chapterLock{width:32cqw;z-index:1;border:0;background:none;transform-origin:50% 24%}
+#chapterLock img{display:block;width:100%;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
 #jungle h3,#jungle p{position:relative;text-shadow:0 .6cqw 1cqw #093626}
 #map #jungle p{color:#edffd2}
 #jungle h3{color:#fff4af}

@@ -114,7 +114,7 @@ function predict(pj) {
 }
 
 function updateGuide() {
-  if (!session.current || input.tool >= 0 || !session.dirty) return;
+  if (session.sweep || !session.current || input.tool >= 0 || !session.dirty) return;
   session.guide = predict(session.current);
   if (session.twin) session.secondGuide = predict(session.twin);
   session.dirty = false;

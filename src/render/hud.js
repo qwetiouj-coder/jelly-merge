@@ -89,7 +89,7 @@ function panel() {
     'left',
   );
   if (!session.mode) {
-    const progress = 1 - (session.nextClear - session.score) / STEP;
+    const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / STEP;
     jellyBar(20, 54, 320, 18, progress);
   }
   if (session.wind) {
@@ -125,9 +125,9 @@ function panel() {
       '#ffafb8',
     );
   else if (!session.mode && time.now < session.noticeUntil)
-    label(session.notice, 180, 686, 14, '#89ffde');
+    label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots)
-    label('До чистки и бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
+    label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
   else if (session.mode === Mode.DIVIDER) label('Один жест — два броска', 180, 686, 13);
   else if (session.mode === Mode.GRAVITY) {
     const arrow = (n) => ['↓', '←', '→'][Math.floor(n / 5) % 3];
@@ -149,7 +149,7 @@ function panel() {
   else if (fanLevel()) label('До порыва · ' + Math.max(0, session.fanAt - session.score), 180, 687, 13);
   else
     label(
-      session.shots ? 'Касание — сброс   ·   Потяни — бросок' : 'Тяни в сторону броска и отпусти',
+      session.shots ? 'Коснись пустого места или потяни' : 'Тяни в сторону броска и отпусти',
       180,
       686,
       13,

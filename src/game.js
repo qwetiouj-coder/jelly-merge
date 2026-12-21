@@ -4,6 +4,7 @@ import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
 import { render, scenery } from './render/scene.js';
 import { finish, page } from './ui/navigation.js';
+import { bindHome } from './ui/home.js';
 
 let prev = 0,
   acc = 0;
@@ -35,5 +36,6 @@ addEventListener('resize', () => {
   if (!screen.page && (session.paused || session.dead)) render();
 });
 bindInput();
+bindHome();
 page('home');
 requestAnimationFrame(loop);

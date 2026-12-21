@@ -1,8 +1,8 @@
 import { goal, inJungle, places } from '../core/rules.js';
-import { input, screen, session, time } from '../core/state.js';
+import { input, screen, session } from '../core/state.js';
 import { player } from '../core/storage.js';
 import { L, W, beginFrame, ctx } from '../core/viewport.js';
-import { createBlob } from '../physics/blobs.js';
+import { drawHome } from '../ui/home.js';
 import { ice, jellyBar } from './art.js';
 import { draw } from './blobs.js';
 import { C, label } from './drawing.js';
@@ -22,16 +22,7 @@ function scenery() {
     C.stroke();
     C.setLineDash([]);
   } else {
-    for (const [x, y, v, k] of [
-      [121, 334, 2, 1.44],
-      [238, 331, 4, 1.23],
-      [180, 307, 8, 1.24],
-      [54, 554, 16, 0.67],
-      [295, 584, 32, 0.65],
-    ]) {
-      const a = createBlob(x, y + 5 * Math.sin(time.now * 2 + x), v);
-      draw(a, k);
-    }
+    drawHome();
     label('Рекорд  ' + player.best, 180, 591, 16, '#fff');
   }
 }
@@ -44,7 +35,7 @@ function render() {
     label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, 180, 106, 13);
     jellyBar(20, 54, 320, 18, session.score / goal(session.mode));
   }
-  if (session.current && !session.dead && input.tool < 0) {
+  if (session.current && !session.sweep && !session.dead && input.tool < 0) {
     trajectory(session.current, session.guide);
     draw(session.current);
     if (session.twin) {
@@ -93,6 +84,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
   rewards.overlay();
+  if (session.sweep?.index) rewards.bonus(session.sweep);
 }
 
 export { render, scenery };

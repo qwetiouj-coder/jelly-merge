@@ -1,6 +1,7 @@
+import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
-import { C } from './drawing.js';
+import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
 const rewards = (() => {
@@ -162,6 +163,43 @@ const rewards = (() => {
     }
     C.restore();
   }
+  function bonus({ index, award, lastPop }) {
+    const t = time.now - lastPop;
+    const power = Math.min(1, (index - 1) / 8);
+    const color = colors[Math.min(index - 1, 3)];
+    C.save();
+    C.translate(W / 2, 163);
+    C.globalAlpha = clamp((BONUS_INTERVAL - t) / 0.13, 0, 1);
+    if (!reduced.matches) {
+      // Add more glints with each pop, keeping the center clear for the award.
+      const count = 4 + Math.min(index, 20) * 2;
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.4 + t * 0.65;
+        const d = 0.85 + (i % 5) * 0.05 + t * 0.33;
+        const r = (4 + power * 5) * (0.7 + 0.3 * Math.cos(i + t * 13));
+        star(Math.cos(a) * 113 * d, Math.sin(a) * 40 * d, r, i % 2 ? color : '#ffe965');
+      }
+      const k = 1 - 0.34 * Math.exp(-13 * t) * Math.cos(24 * t);
+      C.scale(k, k);
+    }
+    C.lineJoin = 'round';
+    C.textAlign = 'center';
+    C.textBaseline = 'middle';
+    function title(text, y, size, fill) {
+      C.font = '800 ' + size + 'px Fredoka,Nunito,system-ui';
+      C.lineWidth = 7;
+      C.strokeStyle = '#281956';
+      C.strokeText(text, 0, y + 2);
+      C.lineWidth = 4;
+      C.strokeStyle = '#623193';
+      C.strokeText(text, 0, y);
+      C.fillStyle = fill;
+      C.fillText(text, 0, y);
+    }
+    title('БОНУС ×' + (index + 1), -10, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
+    title('+' + award, 20, 24, '#ffffff');
+    C.restore();
+  }
   function overlay() {
     C.save();
     C.beginPath();
@@ -202,6 +240,7 @@ const rewards = (() => {
   return {
     reset,
     burst,
+    bonus,
     celebrate,
     merge,
     field,

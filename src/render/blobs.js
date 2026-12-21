@@ -120,11 +120,63 @@ function path(h) {
   ctx.closePath();
 }
 
+function inside(h, x, y) {
+  C.save();
+  C.resetTransform();
+  path(h);
+  const hit = C.isPointInPath(x, y);
+  C.restore();
+  return hit;
+}
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Distort only the visible skin. Cached hulls, contacts and the aim prediction stay intact.
+function poke(j, x, y) {
+  const dx = x - j.x, dy = y - j.y;
+  j.poke = { start: time.now, angle: Math.hypot(dx, dy) < 5 ? -Math.PI / 2 : Math.atan2(dy, dx) };
+}
+function deform(j, hull) {
+  let h = hull;
+  if (j.poke) {
+    const t = time.now - j.poke.start;
+    if (t >= 0.68) j.poke = null;
+    else {
+      const a = j.poke.angle, u = Math.cos(a), v = Math.sin(a);
+      const pulse = (reduced.matches ? 0.08 : 0.32) * Math.exp(-6 * t) * Math.cos(26 * t);
+      h = h.map(([x, y]) => {
+        const dx = x - j.x, dy = y - j.y;
+        const along = dx * u + dy * v, across = dy * u - dx * v;
+        const dent = pulse * (along + 0.27 * Math.abs(along));
+        return [x - u * dent - v * across * pulse * 0.64, y - v * dent + u * across * pulse * 0.64];
+      });
+    }
+  }
+  if (!j.pull) return h;
+  const { dx, dy, end } = j.pull;
+  const t = end == null ? 0 : time.now - end;
+  if (t > 0.65) {
+    j.pull = null;
+    return h;
+  }
+  const d = Math.hypot(dx, dy);
+  if (!d) return h;
+  const u = dx / d, v = dy / d;
+  const stretch = d * Math.exp(-8 * t) * Math.cos(21 * t);
+  return h.map(([x, y]) => {
+    const a = x - j.x, b = y - j.y;
+    const f = (a * u + b * v) / j.r;
+    const drag = stretch * (0.44 + 0.43 * f + 0.1 * f * f);
+    const pinch = (b * u - a * v) * stretch * 0.004;
+    return [x + u * drag + v * pinch, y + v * drag - u * pinch];
+  });
+}
 function draw(j, k = 1) {
-  const h =
+  const base =
       j.hub && session.resting && j.sc === 1
         ? (j.displayOutline ??= outline(j, 1, 1.2))
         : outline(j, k, k === 1 ? 1.2 : 0),
+    h = j.poke || j.pull ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
       : pal(j.gray ? 0 : session.mode === Mode.RED && !screen.page ? 'red' : j.v);
@@ -232,4 +284,4 @@ function draw(j, k = 1) {
   C.restore();
 }
 
-export { draw, outline, path, smoothSkin };
+export { draw, inside, outline, path, poke, smoothSkin };

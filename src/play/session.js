@@ -59,13 +59,12 @@ function tick() {
   time.now += 1 / FPS;
   ageEffects();
   if (session.finishing) return rewards.active() ? undefined : 'win';
-  if (session.sweep) {
+  if (session.sweep?.queue) {
     advanceSweep();
     return;
   }
   stepPhysics();
   clearSmall();
-  if (session.sweep) return;
   let danger = false;
   for (const j of session.items) {
     if (!session.resting) sync(j);
@@ -74,6 +73,10 @@ function tick() {
     if (unsafe(j)) danger = true;
   }
 
+  if (session.sweep) {
+    advanceSweep();
+    return;
+  }
   if (session.mode && session.score >= goal(session.mode)) {
     cancel();
     session.finishing = true;

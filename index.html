@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <title>Jelly Merge</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="stylesheet" href="src/game.css?v=20" />
+    <link rel="stylesheet" href="src/game.css?v=22" />
   </head>
   <body>
     <main>
       <canvas
         id="c"
-        aria-label="Jelly Merge. Коснитесь поля для сброса или тяните в сторону броска."
+        aria-label="Jelly Merge. Коснитесь свободного места для броска или потяните для прицеливания. Нажмите на лежащее желе, чтобы оно покачалось."
       ></canvas>
 
       <div id="menu">
@@ -38,7 +38,11 @@
               <canvas id="route" width="720" height="1420" aria-hidden="true"></canvas>
               <div class="nodes" id="jungleNodes"></div>
             </div>
-            <div class="chains" aria-hidden="true"><img src="assets/lock.webp" alt="" /></div>
+            <div class="chains">
+              <button id="chapterLock" aria-label="Джунгли закрыты. Пройди уровень с ключом">
+                <img src="assets/lock.webp" alt="" draggable="false" />
+              </button>
+            </div>
             <div id="chapterStatus" class="goal"></div>
             <button id="jungleStart" class="pill mint" hidden>Уровень 1</button>
             <button id="chapterDown">Океан ↓</button>
@@ -87,6 +91,6 @@
       </div>
     </div>
     <script src="vendor/matter.min.js"></script>
-    <script type="module" src="src/game.js?v=21"></script>
+    <script type="module" src="src/game.js?v=22"></script>
   </body>
 </html>

@@ -30,3 +30,4 @@ export const Mode = Object.freeze({
   PULSE: 27,
 });
 export const SPLIT_DELAY = 110;
+export const BONUS_INTERVAL = 0.8;

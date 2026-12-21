@@ -5,8 +5,7 @@ import { player, saveStock } from '../core/storage.js';
 import { L, TOP, W, cv, pos } from '../core/viewport.js';
 import { addBody, createBlob, pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { wakePile } from '../physics/pile.js';
-import { outline, path } from '../render/blobs.js';
-import { C } from '../render/drawing.js';
+import { inside, outline } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 import { AC, fxSound } from '../sound/audio.js';
 import { JellyAudio } from '../sound/synth.js';
@@ -22,14 +21,6 @@ function beginTool(e, x, y) {
   input.cut = { x, y, u: x, v: y, id: e.pointerId };
   cv.setPointerCapture(e.pointerId);
   return true;
-}
-function inside(h, x, y) {
-  C.save();
-  C.resetTransform();
-  path(h);
-  const hit = C.isPointInPath(x, y);
-  C.restore();
-  return hit;
 }
 function finishTool(e) {
   const [u, v] = pos(e),

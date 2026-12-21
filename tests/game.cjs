@@ -5,13 +5,17 @@ const storage = new Map([
   ['jtools', '[0,2]'],
 ]);
 const noop = () => {};
+let hitPath = false;
+let printed = null;
 const drawing = new Proxy(() => drawing, {
   get: (_, key) =>
     key === 'isPointInPath'
-      ? () => false
-      : ['width', 'height', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent'].includes(key)
-        ? 42
-        : drawing,
+      ? () => hitPath
+      : key === 'fillText'
+        ? (text) => printed?.push(text)
+        : ['width', 'height', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent'].includes(key)
+          ? 42
+          : drawing,
 });
 const nodes = new Map();
 function element() {
@@ -35,7 +39,15 @@ function element() {
     cloneNode: element,
     focus: noop,
     before: noop,
-    addEventListener: noop,
+    events: {},
+    addEventListener(name, fn) {
+      this.events[name] = fn;
+    },
+    setPointerCapture: noop,
+    animate(frames, opts) {
+      this.animation = { frames, opts, cancel: noop };
+      return this.animation;
+    },
     setAttribute: noop,
     getContext: () => drawing,
     getBoundingClientRect: () => ({
@@ -82,19 +94,19 @@ async function run() {
   let seed = 812;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   await import('../src/game.js');
-  const { session: s, screen, input } = await import('../src/core/state.js');
+  const { session: s, screen, input, time } = await import('../src/core/state.js');
   const { player } = await import('../src/core/storage.js');
   const { play, page, finish, show } = await import('../src/ui/navigation.js');
   const { tick, reset } = await import('../src/play/session.js');
   const { spawn, launch, predict } = await import('../src/play/shots.js');
   const { W, L, S, extra } = await import('../src/core/viewport.js');
   const { goal, canMerge, launchBound, radiusFor } = await import('../src/core/rules.js');
-  const { addBody, createBlob } = await import('../src/physics/blobs.js');
+  const { addBody, createBlob, removeBlob, pruneRemoved } = await import('../src/physics/blobs.js');
   const { build } = await import('../src/physics/world.js');
   const { wakePile } = await import('../src/physics/pile.js');
   const { touch, doMerges } = await import('../src/play/merges.js');
   const { finishTool } = await import('../src/play/boosters.js');
-  const { render } = await import('../src/render/scene.js');
+  const { render, scenery } = await import('../src/render/scene.js');
   const { rewards } = await import('../src/render/rewards.js');
   const step = (n = 1) => {
     for (let i = 0; i < n; i++) {
@@ -112,9 +124,46 @@ async function run() {
   assert.equal(player.best, 10482);
   assert.deepEqual(player.stock, [0, 2]);
   assert.ok(Math.abs((innerWidth - (W - 2 * (L - 2)) * S) / 2 - 4) < 0.001);
+  const canvas = get('c');
+  function pointer(name, x, y) {
+    const e = { pointerId: 7, button: 0, clientX: (x + extra) * S, clientY: y * S };
+    canvas['onpointer' + name](e);
+    canvas.events['pointer' + name](e);
+  }
+  // Home uses a real-time clock for each toy, independently of paused game time.
+  const realClock = globalThis.performance;
+  let ms = 0;
+  globalThis.performance = { now: () => ms };
+  function homeLabels() {
+    printed = [];
+    scenery();
+    const labels = printed;
+    printed = null;
+    return labels;
+  }
+  pointer('down', 180, 307);
+  pointer('move', 260, 355);
+  assert.ok(homeLabels().includes('8'));
+  pointer('cancel', 260, 355);
+  time.now += 1;
+  pointer('down', 54, 554);
+  ms = 1000;
+  pointer('down', 295, 584);
+  ms = 4999;
+  assert.ok(!homeLabels().includes('16'));
+  ms = 5100;
+  assert.ok(homeLabels().includes('16'));
+  assert.ok(!homeLabels().includes('32'));
+  ms = 6600;
+  assert.ok(homeLabels().includes('32'));
+  globalThis.performance = realClock;
   page('map');
   assert.equal(available(), 1);
   get('chapterUp').onclick();
+  assert.ok(get('jungle').classList.locked);
+  get('chapterLock').onclick();
+  get('chapterLock').onclick();
+  assert.ok(get('chapterLock').animation.frames.length > 2);
   assert.ok(get('jungle').classList.locked);
   get('chapterDown').onclick();
   get('nodes').children[18].onclick();
@@ -174,25 +223,69 @@ async function run() {
   step(100);
   assert.equal(s.items.length, 5);
   get('resume').onclick();
-  for (let i = 0; i < 80; i++) {
+  const pops = [];
+  for (let i = 0; i < 420 && s.sweep; i++) {
     const count = s.items.length;
     step();
-    assert.ok(count - s.items.length <= 1);
+    if (count === s.items.length) continue;
+    assert.equal(count - s.items.length, 1);
+    pops.push([i, s.score, s.sweep.award]);
+    printed = [];
+    render();
+    assert.ok(printed.includes('БОНУС ×' + (s.sweep.index + 1)));
+    assert.ok(printed.includes('+' + s.sweep.award));
+    assert.ok(printed.includes('За серию  +' + s.sweep.points));
+    printed = null;
+    show(false);
+    step(100);
+    assert.equal(s.score, pops.at(-1)[1]);
+    get('resume').onclick();
   }
-  assert.equal(s.score, 10010);
+  assert.equal(s.sweep, null);
+  const first = pops[0][0];
+  assert.deepEqual(pops, [[first, 10004, 4], [first + 48, 10016, 12], [first + 96, 10032, 16]]);
+  assert.equal(s.score, 10032);
   assert.deepEqual(
     s.items.map((j) => j.v),
     [8, 16],
   );
   s.score = 30000;
-  step(100);
+  step(420);
   assert.equal(s.nextClear, 40000);
   assert.equal(total(), before + 3);
   assert.deepEqual(
     s.items.map((j) => j.v),
     [16],
   );
-  assert.equal(s.score, 30008);
+  assert.equal(s.score, 30016);
+  // Cross the threshold with a merge, then let its new 4 meet another 4.
+  reset();
+  s.items.forEach(removeBlob);
+  pruneRemoved();
+  s.mixedShapes = false;
+  const placeBlob = (x, y, v) => {
+    const body = createBlob(x, y, v);
+    addBody(body);
+    body.age = 20;
+    return body;
+  };
+  placeBlob(180, 635, 4);
+  placeBlob(180, 340, 2);
+  placeBlob(180, 305, 2);
+  placeBlob(65, 640, 2);
+  s.score = 9996;
+  s.danger = 149;
+  step();
+  assert.equal(s.score, 10000);
+  assert.equal(s.sweep.queue, null);
+  assert.equal(s.danger, 0);
+  step(10);
+  assert.equal(s.items.length, 3);
+  assert.equal(s.sweep.index, 0);
+  step(360);
+  assert.deepEqual(s.items.map((j) => j.v), [8]);
+  assert.equal(s.score, 10012);
+  assert.equal(s.sweep, null);
   reset();
   assert.equal(s.nextClear, 10000);
   assert.equal(s.sweep, null);
@@ -324,6 +417,31 @@ async function run() {
   s.score = 14000;
   step();
   assert.equal(s.won, true);
+  play(0);
+  step(120);
+  const target = s.items.at(-1);
+  const origin = [target.x, target.y, s.current.x];
+  hitPath = true;
+  pointer('down', target.x, target.y);
+  pointer('up', target.x + 2, target.y + 1);
+  assert.ok(target.poke);
+  render();
+  assert.deepEqual([target.x, target.y, s.current.x], origin);
+  assert.equal(s.shots, 0);
+  assert.equal(input.drag, null);
+  pointer('down', target.x, target.y);
+  pointer('move', target.x - 25, target.y + 20);
+  assert.ok(input.aim && input.power > 0);
+  pointer('up', target.x - 25, target.y + 20);
+  assert.equal(s.shots, 1);
+  pointer('down', target.x, target.y);
+  pointer('up', target.x, target.y);
+  assert.equal(s.shots, 1);
+  hitPath = false;
+  step(60);
+  pointer('down', 150, 360);
+  pointer('up', 150, 360);
+  assert.equal(s.shots, 2);
   const previous = localStorage.getItem;
   localStorage.getItem = (key) =>
     ({ jtools: '{}', jbest: '"Infinity"', 'jelly.campaign.v1': '65535' })[key];

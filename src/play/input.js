@@ -3,6 +3,7 @@ import { insetAt, launchBound, switchGravity } from '../core/rules.js';
 import { clamp, input, screen, session } from '../core/state.js';
 import { L, TOP, W, cv, pos } from '../core/viewport.js';
 import { wakePile } from '../physics/pile.js';
+import { inside, outline, poke } from '../render/blobs.js';
 import { beginTool, finishTool } from './boosters.js';
 import { launch } from './shots.js';
 import { AC, audioInit, fxSound, layer, stopPull, updatePull } from '../sound/audio.js';
@@ -20,14 +21,30 @@ function cancel() {
   session.dirty = true;
 }
 
+function startAim(id, x, y) {
+  input.drag = { id, x, y, level: 0 };
+  input.aim = true;
+  if (session.mode !== Mode.DIVIDER) {
+    const bound = launchBound(session.current);
+    session.current.x = clamp(x, bound, W - bound);
+    if (session.bonus)
+      session.twin.x = session.current.x < 180 ? W - L - session.twin.r - 5 : L + session.twin.r + 5;
+  }
+  session.dirty = true;
+}
 function move(e) {
   if (input.cut?.id === e.pointerId) {
     [input.cut.u, input.cut.v] = pos(e);
     return;
   }
   if (!input.drag || input.drag.id !== e.pointerId) return;
-  const [x, y] = pos(e),
-    u = x - input.drag.x,
+  const [x, y] = pos(e);
+  if (input.drag.poke) {
+    const d = input.drag;
+    if (!session.current || Math.hypot(x - d.x, y - d.y) < 8) return;
+    startAim(d.id, d.x, d.y);
+  }
+  const u = x - input.drag.x,
     v = Math.max(0, y - input.drag.y),
     d = Math.hypot(u, v);
   input.power = clamp((d - 5) / 115, 0, 1);
@@ -64,19 +81,24 @@ function bindInput() {
       return;
     audioInit();
     const [x, y] = pos(e);
-    if (beginTool(e, x, y) || !session.current) return;
-    if (session.items.some((j) => Math.hypot(j.x - x, j.y - y) < j.r)) layer('squish', 4);
-    else layer('smack', 6);
-    input.drag = { id: e.pointerId, x, y, level: 0 };
-    input.aim = true;
-    cv.setPointerCapture(e.pointerId);
-    if (session.mode !== Mode.DIVIDER) {
-      const bound = launchBound(session.current);
-      session.current.x = clamp(x, bound, W - bound);
-      if (session.bonus)
-        session.twin.x = session.current.x < 180 ? W - L - session.twin.r - 5 : L + session.twin.r + 5;
+    if (beginTool(e, x, y)) return;
+    const hit = session.items.findLast(
+      (j) =>
+        !j.ice &&
+        Math.hypot(j.vx, j.vy) < 1.15 &&
+        Math.hypot(j.x - x, j.y - y) < j.r * 2 &&
+        inside(j.displayOutline ?? outline(j), x, y),
+    );
+    if (hit) {
+      poke(hit, x, y);
+      layer('squish', 4);
+      input.drag = { id: e.pointerId, x, y, poke: true };
+    } else {
+      if (!session.current) return;
+      layer('smack', 6);
+      startAim(e.pointerId, x, y);
     }
-    session.dirty = true;
+    cv.setPointerCapture(e.pointerId);
   };
   cv.onpointermove = move;
   cv.onpointerup = (e) => {
@@ -86,6 +108,10 @@ function bindInput() {
     }
     if (!input.drag || input.drag.id !== e.pointerId) return;
     move(e);
+    if (input.drag.poke) {
+      input.drag = null;
+      return;
+    }
     wakePile();
     if (session.mode === Mode.GRAVITY) {
       switchGravity(session.engine, session.shots + 1);
