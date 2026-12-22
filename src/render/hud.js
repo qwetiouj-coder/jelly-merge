@@ -6,6 +6,7 @@ import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
+import { scoreLabel } from './sparkles.js';
 import { jungleHint } from './wild.js';
 
 function buttons() {
@@ -79,7 +80,7 @@ function panel() {
   if (!jellyImage('star', 9, 15, 32, 32)) goldStar(25, 31, 15);
   const limited = session.mode === Mode.TARGET;
   label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
-  label(session.score, 45, 40, session.score > 99999 ? 16 : 21, 'white', 'left');
+  scoreLabel(session.score);
   if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
   label(limited ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(

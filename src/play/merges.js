@@ -6,6 +6,7 @@ import { addBody, createBlob, pruneRemoved, removeBlob, sync } from '../physics/
 import { damageStones, hang, rainBlob } from '../physics/obstacles.js';
 import { sticky, thaw } from '../physics/challenges.js';
 import { contact } from './shots.js';
+import { rememberPair } from '../render/sparkles.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
 
@@ -56,16 +57,6 @@ function mergeEffects(n) {
     txt: '+' + v,
     s: 1 + Math.min(session.combo - 1, 4) * 0.15,
   });
-  if (session.combo > 1)
-    session.effects.push({
-      k: 1,
-      x,
-      y: y - n.r - 22,
-      l: 1,
-      txt: 'комбо x' + session.combo,
-      s: 0.8,
-      c: P.base,
-    });
   if (session.combo === 1 && v < 256)
     try {
       navigator.vibrate && navigator.vibrate(8);
@@ -85,6 +76,7 @@ function doMerges() {
     const vx = (a.vx * ma + b.vx * mb) / m,
       vy = (a.vy * ma + b.vy * mb) / m - 0.8; // средневзвешенная скорость, лёгкий подброс вверх
 
+    rememberPair(a, b);
     removeBlob(a);
     removeBlob(b);
     if (a.rain && b.rain) {

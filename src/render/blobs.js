@@ -265,7 +265,7 @@ function draw(j, k = 1) {
     return;
   }
   const str = j.masked ? '?' : String(j.v);
-  C.font = '600 40px Fredoka,Nunito,sans-serif';
+  C.font = '700 40px Oswald,sans-serif';
   C.textBaseline = 'alphabetic';
   let m = metrics.get(str);
   if (!m) {

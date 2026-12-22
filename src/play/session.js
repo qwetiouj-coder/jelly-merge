@@ -13,6 +13,7 @@ import { advanceSweep, clearSmall } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
 import { applyForces, spawn, syncOnesStage } from './shots.js';
+import { trackFall } from '../render/sparkles.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 
@@ -85,6 +86,7 @@ function tick() {
     if (!session.resting) sync(j);
     anim(j);
     smoothSkin(j);
+    if (!session.resting) trackFall(j);
     if (unsafe(j)) danger = true;
   }
 

@@ -29,7 +29,7 @@ function dot(x, y, r, c) {
   C.fill();
 }
 function label(s, x, y, size, c = '#fff', align = 'center', weight = 700) {
-  C.font = weight + ' ' + size + 'px Fredoka,Nunito,system-ui';
+  C.font = weight + ' ' + size + 'px Oswald,system-ui';
   C.textAlign = align;
   C.textBaseline = 'middle';
   C.fillStyle = c;

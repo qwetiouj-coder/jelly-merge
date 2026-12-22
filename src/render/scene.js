@@ -11,6 +11,7 @@ import { draw } from './blobs.js';
 import { C, label, withContext } from './drawing.js';
 import { decor, lossClock, motionArt, sea, terrain } from './field.js';
 import { buttons, panel, trajectory, tutorial } from './hud.js';
+import { trails, afterglow, drawHeart } from './sparkles.js';
 import { rewards } from './rewards.js';
 
 function scenery() {
@@ -99,7 +100,10 @@ function render() {
   motionArt();
   decor();
   rewards.field();
+  trails();
+  afterglow();
   drawPile();
+  drawHeart();
   if (session.engine.wild) wildOverlay();
   if (session.mode === Mode.WATER) reflections();
   C.restore();
@@ -111,7 +115,7 @@ function render() {
     ctx.globalAlpha = Math.max(0, p.l);
     if (p.k === 1) {
       ctx.fillStyle = p.c || '#fff';
-      ctx.font = '700 ' + 18 * (p.s || 1) + 'px Fredoka,Nunito,system-ui';
+      ctx.font = '700 ' + 18 * (p.s || 1) + 'px Oswald,system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.fillText(p.txt, p.x, p.y);
@@ -129,7 +133,7 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
-  rewards.overlay();
+  rewards.overlay(!!session.sweep?.index);
   if (session.sweep?.index) rewards.bonus(session.sweep);
 }
 

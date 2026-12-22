@@ -1,6 +1,7 @@
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
+import { resetSparkles, badge, fiesta } from './sparkles.js';
 import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
@@ -15,6 +16,7 @@ const rewards = (() => {
   let bursts = [],
     banner = null;
   function reset() {
+    resetSparkles();
     bursts = [];
     banner = null;
   }
@@ -30,10 +32,14 @@ const rewards = (() => {
     });
     if (bursts.length > 16) bursts.shift();
   }
-  function celebrate(x, y, r, rank) {
+  function celebrate(x, y, r, rank, chain = 1) {
     burst(x, y, r, colors[rank], rank);
-    if (banner && time.now - banner.start < 0.68 && rank <= banner.rank) return;
-    banner = { rank, start: time.now, x, y };
+    if (banner && time.now - banner.start < 0.68 && rank <= banner.rank && chain <= banner.chain) return;
+    const recent = banner && time.now - banner.start < 0.68;
+    banner = {
+      rank: recent ? Math.max(rank, banner.rank) : rank, start: time.now, x, y, chain,
+      baseY: recent ? banner.baseY : y < 325 ? 424 : 269,
+    };
     if (!reduced.matches)
       try {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
@@ -41,7 +47,7 @@ const rewards = (() => {
   }
   function merge(x, y, r, v, chain) {
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
-    if (rank >= 0) celebrate(x, y, r, rank);
+    if (rank >= 0) celebrate(x, y, r, rank, chain);
   }
   function star(x, y, r, color) {
     C.save();
@@ -168,6 +174,7 @@ const rewards = (() => {
     const power = Math.min(1, (index - 1) / 8);
     const color = colors[Math.min(index - 1, 3)];
     C.save();
+    fiesta(t, 164, Math.min(3, index - 1));
     C.translate(W / 2, 163);
     C.globalAlpha = clamp((BONUS_INTERVAL - t) / 0.13, 0, 1);
     if (!reduced.matches) {
@@ -186,7 +193,7 @@ const rewards = (() => {
     C.textAlign = 'center';
     C.textBaseline = 'middle';
     function title(text, y, size, fill) {
-      C.font = '800 ' + size + 'px Fredoka,Nunito,system-ui';
+      C.font = '700 ' + size + 'px Oswald,system-ui';
       C.lineWidth = 7;
       C.strokeStyle = '#281956';
       C.strokeText(text, 0, y + 2);
@@ -196,11 +203,12 @@ const rewards = (() => {
       C.fillStyle = fill;
       C.fillText(text, 0, y);
     }
-    title('БОНУС ×' + (index + 1), -10, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
-    title('+' + award, 20, 24, '#ffffff');
+    title('БОНУС', -6, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
+    badge(index + 1, 53, t, 0.9);
+    title('+' + award, 106, 23, '#ffffff');
     C.restore();
   }
-  function overlay() {
+  function overlay(hideBanner = false) {
     if (!banner && !bursts.length) return;
     C.save();
     C.beginPath();
@@ -225,19 +233,31 @@ const rewards = (() => {
     }
     bursts.length = count;
     C.restore();
-    if (!banner) return;
-    const { rank, start, y } = banner,
+    if (!banner || hideBanner) return;
+    const { rank, start, baseY, chain } = banner,
       u = time.now - start,
       img = art[rank];
-    if (!img.naturalWidth) return;
+    fiesta(u, baseY, rank);
     const fade = clamp((1.24 - u) / 0.32, 0, 1);
     const scale = reduced.matches ? 1 : 1 - Math.exp(-13 * u) * Math.cos(19 * u) * 0.8;
     const w = (174 + rank * 37) * scale,
-      h = (w * img.naturalHeight) / img.naturalWidth;
+      h = img.naturalWidth ? (w * img.naturalHeight) / img.naturalWidth : 48 * scale;
     C.save();
     C.globalAlpha = fade * Math.min(1, u * 14);
-    C.translate(180, (y < 325 ? 435 : 278) - (reduced.matches ? 0 : 22 * u));
-    C.drawImage(img, -w / 2, -h / 2, w, h);
+    C.translate(180, baseY - (reduced.matches ? 0 : 22 * u));
+    if (img.naturalWidth) C.drawImage(img, -w / 2, -h / 2, w, h);
+    else {
+      const title = ['GREAT!', 'PERFECT!', 'AWESOME!', 'LEGENDARY!'][rank];
+      C.font = '700 ' + 40 * scale + 'px Oswald,sans-serif';
+      C.textAlign = 'center';
+      C.textBaseline = 'middle';
+      C.strokeStyle = '#35205f';
+      C.lineWidth = 6;
+      C.strokeText(title, 0, 0);
+      C.fillStyle = colors[rank];
+      C.fillText(title, 0, 0);
+    }
+    if (chain > 1) badge(chain, h / 2 + 35, u);
     C.restore();
   }
   return {

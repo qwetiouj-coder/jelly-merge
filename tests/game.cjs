@@ -594,7 +594,8 @@ async function run() {
     pops.push([i, s.score, s.sweep.award]);
     printed = [];
     render();
-    assert.ok(printed.includes('БОНУС ×' + (s.sweep.index + 1)));
+    assert.ok(printed.includes('БОНУС'));
+    assert.ok(printed.includes('×' + (s.sweep.index + 1)));
     assert.ok(printed.includes('+' + s.sweep.award));
     assert.ok(printed.includes('За серию  +' + s.sweep.points));
     printed = null;
@@ -878,6 +879,23 @@ async function run() {
   tool(1, 145, 520, 145, 520);
   assert.equal(s.items.length, 0);
   assert.equal(total(), inventory - 2);
+  // A fast chain keeps incrementing the badge even at the highest banner rank.
+  rewards.reset();
+  for (const chain of [2, 3, 4, 5, 6, 12]) {
+    rewards.merge(180, 400, 30, 16, chain);
+    printed = [];
+    rewards.overlay();
+    assert.ok(printed.includes('×' + chain));
+    printed = null;
+  }
+  rewards.reset();
+  const { trackFall } = await import('../src/render/sparkles.js');
+  const falling = { x: 180, y: 380, v: 4, vy: 5 };
+  trackFall(falling);
+  assert.ok(!falling.trail);
+  falling.v = 8;
+  trackFall(falling);
+  assert.equal(falling.trail[1], 380);
   for (const value of [512, 1024, 2048]) {
     play(1);
     empty();

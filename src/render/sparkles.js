@@ -1,0 +1,244 @@
+import { Mode } from '../core/modes.js';
+import { clamp, session, time } from '../core/state.js';
+import { L, W } from '../core/viewport.js';
+import { C, dot, grad, label } from './drawing.js';
+import { outline, path } from './blobs.js';
+import { pal } from './palette.js';
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const hues = ['#67fff6', '#ffd753', '#ff73c0', '#a8ff63', '#b592ff', '#67bcff'];
+let ghosts = [], heart, nextHeart, lastScore, scoreTime, tint;
+let seed = 173;
+function random() {
+  // Cosmetic decisions never advance the throw sequence.
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+
+export function resetSparkles() {
+  ghosts.length = 0;
+  heart = null;
+  nextHeart = 0;
+  scoreTime = -1;
+  lastScore = 0;
+  tint = 0;
+}
+
+export function rememberPair(a, b) {
+  if (reduced.matches) return;
+  for (const j of [a, b]) {
+    const color = j.rain ? '#88efff' : pal(session.mode === Mode.RED ? 'red' : j.v).base;
+    ghosts.push({ hull: j.displayOutline || outline(j), color, start: time.now });
+  }
+  if (ghosts.length > 10) ghosts.splice(0, ghosts.length - 10);
+  if (!a.rain && time.now >= nextHeart && random() < 0.095) {
+    heart = {
+      start: time.now, x: clamp((a.x + b.x) / 2 + (a.x < 180 ? 31 : -31), L + 20, W - L - 20),
+      y: Math.max(211, Math.min(a.y, b.y) - Math.max(a.r, b.r) - 8),
+    };
+    nextHeart = time.now + 3;
+  }
+}
+
+export function afterglow() {
+  let alive = 0;
+  for (const ghost of ghosts) {
+    const age = (time.now - ghost.start) / 0.31;
+    if (age >= 1) continue;
+    ghosts[alive++] = ghost;
+    C.save();
+    C.globalCompositeOperation = 'lighter';
+    path(ghost.hull);
+    C.strokeStyle = ghost.color;
+    const alpha = (1 - age) ** 1.4;
+    for (const width of [14, 7, 3]) {
+      C.globalAlpha = alpha * 1.65 / width;
+      C.lineWidth = width;
+      C.stroke();
+    }
+    C.globalAlpha = alpha;
+    C.lineWidth = 1.6;
+    C.strokeStyle = '#fff';
+    C.stroke();
+    C.restore();
+  }
+  ghosts.length = alive;
+}
+
+export function drawHeart() {
+  if (!heart) return;
+  const t = (time.now - heart.start) / 0.62;
+  if (t >= 1) { heart = null; return; }
+  C.save();
+  C.translate(heart.x + Math.sin(t * 5) * 6, heart.y - 58 * t);
+  C.rotate(-0.15 + 0.25 * t);
+  C.globalAlpha = Math.min(1, (1 - t) * 3);
+  const pop = 1 - Math.exp(-7 * t) * Math.cos(16 * t);
+  C.scale(pop, pop);
+  C.beginPath();
+  C.moveTo(0, 13);
+  C.bezierCurveTo(-26, -3, -9, -21, 0, -9);
+  C.bezierCurveTo(9, -21, 26, -3, 0, 13);
+  C.strokeStyle = '#fff6ff';
+  C.lineWidth = 3;
+  C.stroke();
+  C.fillStyle = grad(-12, 24, '#ffb1df', '#ff3878', '#d22455');
+  C.fill();
+  dot(-6, -7, 2.4, '#ffffffdc');
+  C.restore();
+}
+
+// Sample positions on simulation ticks so the ribbon follows curved flights
+// consistently at 30, 60 and 120 Hz. Idle blobs allocate nothing.
+export function trackFall(j) {
+  if (j.v < 8 || j.rain || reduced.matches || j.vy < 2.3) return;
+  const h = j.trail ??= new Float32Array(24);
+  if (!h[2] || time.now - h[2] > 0.05 || Math.abs(j.x - h[0]) + Math.abs(j.y - h[1]) > 50) h.fill(-10);
+  h.copyWithin(3, 0, 21);
+  h[0] = j.x;
+  h[1] = j.y;
+  h[2] = time.now;
+}
+
+export function trails() {
+  if (reduced.matches) return;
+  let count = 0;
+  for (let k = session.items.length - 1; k >= 0 && count < 10; k--) {
+    const j = session.items[k], h = j.trail;
+    if (!h || time.now - h[2] > 0.14 || h[5] < 0) continue;
+    count++;
+    const color = pal(session.mode === Mode.RED ? 'red' : j.v);
+    C.save();
+    C.globalCompositeOperation = 'lighter';
+    for (let i = 21; i >= 3; i -= 3) {
+      const strength = 1 - (time.now - h[i + 2]) / 0.16;
+      if (strength <= 0) continue;
+      const r = j.r * (0.25 + 0.68 * strength);
+      C.globalAlpha = strength * 0.15;
+      dot(h[i], h[i + 1], r, color.base);
+      C.globalAlpha = strength * 0.42;
+      dot(h[i] - r * 0.63, h[i + 1], 1.7 + strength, color.lo);
+      dot(h[i] + r * 0.62, h[i + 1], 1.3, '#fff');
+    }
+    C.restore();
+  }
+}
+
+export function scoreLabel(value) {
+  if (value !== lastScore) {
+    lastScore = value;
+    scoreTime = time.now;
+    tint = (tint + 1) % hues.length;
+  }
+  const t = clamp((time.now - scoreTime) / 0.42, 0, 1);
+  const bounce = reduced.matches ? 0 : 2.5 * Math.sin(Math.PI * t) * (1 - t);
+  const size = value > 99999 ? 15 : value > 9999 ? 18 : 21;
+  label(value, 45, 40 - bounce, size + bounce, t < 1 ? hues[tint] : '#fff', 'left');
+}
+
+const points = Array.from({ length: 10 }, (_, i) => {
+  const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 22 : 39;
+  return [r * Math.cos(a), r * Math.sin(a)];
+});
+function starPath() {
+  C.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const [x, y] = points[i], [u, v] = points[(i + 1) % 10], [a, b] = points[(i + 9) % 10];
+    const f = i % 2 ? 0.16 : 0.32;
+    const px = x + (a - x) * f, py = y + (b - y) * f;
+    if (i) C.lineTo(px, py);
+    else C.moveTo(px, py);
+    C.quadraticCurveTo(x, y, x + (u - x) * f, y + (v - y) * f);
+  }
+  C.closePath();
+}
+
+export function badge(multiplier, y, age, size = 1) {
+  C.save();
+  C.translate(0, y);
+  const bounce = reduced.matches ? 1 : 1 - 0.86 * Math.exp(-12 * age) * Math.cos(23 * age);
+  C.scale(bounce * size, bounce * size);
+  C.save();
+  if (!reduced.matches) C.rotate(Math.sin(14 * age) * 0.24 * Math.exp(-4 * age));
+  C.lineJoin = 'round';
+  C.translate(0, 3);
+  starPath();
+  C.strokeStyle = '#532069';
+  C.lineWidth = 9;
+  C.stroke();
+  C.fillStyle = '#f27118';
+  C.fill();
+  C.translate(0, -3);
+  starPath();
+  C.strokeStyle = '#f39010';
+  C.lineWidth = 5;
+  C.stroke();
+  C.strokeStyle = '#fff6ae';
+  C.lineWidth = 2.5;
+  C.stroke();
+  C.fillStyle = grad(-27, 55, '#fffac1', '#ffeb4b', '#ffb118');
+  C.fill();
+  C.restore();
+  C.font = '700 ' + (multiplier < 10 ? 25 : multiplier < 100 ? 20 : 16) + 'px Oswald,sans-serif';
+  C.textBaseline = 'middle';
+  C.textAlign = 'center';
+  C.strokeStyle = '#fff5a8';
+  C.lineWidth = 3;
+  C.strokeText('×' + multiplier, 0, 1);
+  C.fillStyle = '#672357';
+  C.fillText('×' + multiplier, 0, 1);
+  C.restore();
+}
+
+export function fiesta(age, y, rank) {
+  if (reduced.matches || age > 1.15 || rank < 2) return;
+  C.save();
+  C.beginPath();
+  C.roundRect(L, 83, W - L * 2, 579, 25);
+  C.clip();
+  const g = C.createLinearGradient(0, 80 + age * 280, 360, 515 - age * 290);
+  for (let i = 0; i <= 4; i++) g.addColorStop(i / 4, hues[(i + rank) % hues.length]);
+  C.strokeStyle = g;
+  const fade = Math.min(1, age * 11) * Math.max(0, 1 - age / 1.15);
+  for (const width of [30, 14, 6]) {
+    C.globalAlpha = fade * 4 / width;
+    C.lineWidth = width;
+    C.stroke();
+  }
+  for (let i = 0; i < 24 + 6 * rank; i++) {
+    const t = age - i % 6 * 0.024;
+    if (t < 0) continue;
+    const dx = (i % 2 ? 1 : -1) * (45 + (i * 37) % 195);
+    const dy = 60 - (i * 71) % 351;
+    C.save();
+    C.translate(180 + dx * (t + 0.2) + 9 * Math.sin(i + t * 9), y + dy * t + 370 * t * t);
+    C.rotate(i * 3 + t * (4 + i % 10));
+    C.globalAlpha = Math.min(1, (1.15 - age) * 3.2);
+    C.fillStyle = hues[(i * 5 + rank) % hues.length];
+    C.fillRect(-3, -5, 6 * Math.cos(10 * t + i), 7 + i % 6);
+    C.restore();
+  }
+  C.restore();
+}
+
+// A tap can land on DOM controls above the canvas, including the pause dialog.
+export function bindSparkles() {
+  document.addEventListener('pointerdown', e => {
+    if (reduced.matches || e.button !== 0 || !e.isPrimary) return;
+    const group = document.createElement('span');
+    group.className = 'tap-light';
+    group.setAttribute('aria-hidden', 'true');
+    group.style.left = e.clientX + 'px';
+    group.style.top = e.clientY + 'px';
+    for (let i = 0; i < 7; i++) {
+      const part = document.createElement('i');
+      const a = (i + random() * 0.5) * 2 * Math.PI / 7, r = 23 + random() * 26;
+      part.style.setProperty('--dx', Math.cos(a) * r + 'px');
+      part.style.setProperty('--dy', Math.sin(a) * r + 'px');
+      part.style.color = hues[(i + tint) % hues.length];
+      group.append(part);
+    }
+    document.body.append(group);
+    setTimeout(() => group.remove(), 500);
+  }, true);
+}
