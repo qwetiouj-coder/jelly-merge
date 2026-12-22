@@ -22,7 +22,7 @@ function chooseJungle(n) {
   if (!unlocked(n)) return;
   jungleSelected = n;
   $('jungleStart').textContent = 'Уровень ' + (n - jungleFirst + 1);
-  const target = n === Mode.TARGET ? '1024 за ' + MOVE_LIMIT + ' ходов' : targetText(n);
+  const target = n === Mode.TARGET ? '2048 за ' + MOVE_LIMIT + ' ходов' : targetText(n);
   $('chapterStatus').textContent = target;
   $('chapterStatus').setAttribute('aria-label', n === Mode.TARGET ? 'Собери ' + target : 'Цель ' + target + ' очков');
   [...$('jungleNodes').children].forEach((node, i) => {
@@ -197,7 +197,7 @@ function setChapter(upper) {
   $('trail').inert = locked;
   $('jungleProgress').textContent = locked
     ? 'Глава 2'
-    : 'Пройдено ' + player.jungleCompleted + ' из ' + places.length;
+    : 'Пройдено ' + player.jungleCompleted + ' из ' + (jungleLast - jungleFirst + 1);
   if (locked) $('chapterStatus').textContent = 'Пройди уровень с ключом';
   else chooseJungle(jungleSelected);
 }

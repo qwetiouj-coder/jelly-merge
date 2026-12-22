@@ -222,6 +222,7 @@ function draw(j, k = 1) {
     x = (left + right) / 2,
     y = (top + bot) / 2;
   C.save();
+  if (j.rain) C.globalAlpha *= 0.48;
   path(h);
   C.fillStyle = j.wild
     ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
@@ -250,15 +251,6 @@ function draw(j, k = 1) {
   C.fill();
   // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
   if (j.rain) {
-    C.translate(x, y);
-    C.scale(w / 40, b / 40);
-    C.beginPath();
-    C.moveTo(0, -11);
-    C.bezierCurveTo(2, -6, 8, 0, 8, 4);
-    C.bezierCurveTo(8, 14, -8, 14, -8, 4);
-    C.bezierCurveTo(-8, 0, -2, -6, 0, -11);
-    C.fillStyle = '#eaffff';
-    C.fill();
     C.restore();
     return;
   }

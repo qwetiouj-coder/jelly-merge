@@ -38,7 +38,7 @@ function sea() {
     C.fillRect(L - 1.25, top, width, depth);
     if (session.mode === Mode.WATER) lagoon();
     if (session.mode === Mode.HOVER) hangingVines();
-    lossLine();
+    if (session.mode !== Mode.TARGET) lossLine();
     C.restore();
     return;
   }
@@ -271,6 +271,7 @@ function lossLine() {
   C.restore();
 }
 function lossClock() {
+  if (session.mode === Mode.TARGET) return;
   const { dir, x } = lossBoundary();
   const a = dir ? x + 21 : W - L - insetAt(session.elapsed) - 22,
     b = dir ? 132 : LINE - 15;

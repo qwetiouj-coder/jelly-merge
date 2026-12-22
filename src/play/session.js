@@ -4,6 +4,7 @@ import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from 
 import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
 import { crossNearPile, rotateCross } from '../physics/cross.js';
+import { wildTick, startWild } from '../physics/wild.js';
 import { rainFall, updateStructure } from '../physics/obstacles.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
@@ -39,11 +40,13 @@ function reset() {
 
   Events.on(session.engine, 'collisionStart', spring);
   seedLevel();
+  if (session.engine.wild) startWild();
   spawn();
   soundScene();
 }
 function stepPhysics() {
   updateMotion();
+  if (session.engine.wild) wildTick();
   if (session.rainDelay > 0 && !--session.rainDelay) {
     wakePile();
     rainFall();

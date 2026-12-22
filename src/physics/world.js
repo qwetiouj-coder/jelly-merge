@@ -11,6 +11,7 @@ import {
 import { FPS, SUBSTEPS, clamp, session } from '../core/state.js';
 import { FLOOR, H, L, W, viewWidth } from '../core/viewport.js';
 import { Bodies, Body, Composite, Engine, optimizeContacts } from './matter.js';
+import { installWild } from './wild.js';
 import { installJungle } from './obstacles.js';
 import { createCross, rotateCross } from './cross.js';
 import { wakePile } from './pile.js';
@@ -55,6 +56,7 @@ function build(preview = false) {
     Composite.add(e.world, e.rotor);
   }
   if (session.mode >= Mode.HOURGLASS) installJungle(e, o, preview);
+  if (session.mode >= Mode.GEYSER) installWild(e, o, preview);
   installMotion(e, o, preview);
   if (
     [

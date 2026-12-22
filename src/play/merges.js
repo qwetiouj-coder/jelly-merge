@@ -93,6 +93,7 @@ function doMerges() {
     }
     const vine = a.suspended || b.suspended;
     const n = createBlob(x, y, v, true, randomShape());
+    if (session.mode === Mode.DARK) n.lit = Math.random() < 0.35 || !!((a.lit || b.lit) && Math.random() < 0.55);
     n.hard = session.mode === Mode.DENSE && Math.random() < 0.42;
     n.sc = 0.5;
     n.sv = 0;

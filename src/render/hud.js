@@ -6,6 +6,7 @@ import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
+import { jungleHint } from './wild.js';
 
 function buttons() {
   for (let i = 0; i < 2; i++) {
@@ -77,12 +78,12 @@ function tutorial() {
 function panel() {
   if (!jellyImage('star', 9, 15, 32, 32)) goldStar(25, 31, 15);
   const limited = session.mode === Mode.TARGET;
-  label(limited ? 'ХОДЫ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
-  label(limited ? MOVE_LIMIT - session.shots : session.score, 45, 40, session.score > 99999 ? 16 : 21, 'white', 'left');
+  label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  label(session.score, 45, 40, session.score > 99999 ? 16 : 21, 'white', 'left');
   if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
   label(limited ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    limited ? 1024 : session.mode ? targetText(session.mode) : player.best,
+    limited ? 2048 : session.mode ? targetText(session.mode) : player.best,
     151,
     40,
     player.best > 99999 ? 16 : 21,
@@ -102,6 +103,7 @@ function panel() {
     label(Math.abs(session.wind), 108, 89, 15);
     C.restore();
   }
+  if (limited) label('Ходы: ' + (MOVE_LIMIT - session.shots), 286, 138, 15, '#fff3ab');
   if (!limited || session.shots < MOVE_LIMIT - 1) {
     if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
     label(
@@ -138,7 +140,7 @@ function panel() {
   else if (session.mode === Mode.HOURGLASS)
     label('Направляй блобы в горлышко', 180, 686, 13);
   else if (limited)
-    label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собери 1024 за 40 ходов', 180, 686, 13);
+    label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собери 2048 за 20 ходов', 180, 686, 13);
   else if (session.mode === Mode.RUINS && session.engine.stones.length)
     label('5 слияний рядом разбивают камень', 180, 686, 13);
   else if (session.mode === Mode.PYRAMID && session.engine.stones.length)
@@ -147,6 +149,7 @@ function panel() {
     label('Собери 256 на лиане, чтобы порвать её', 180, 686, 13);
   else if (session.mode === Mode.RAIN)
     label('Ходов до капли · ' + (5 - session.shots % 5) + '     Капли без очков', 180, 686, 13);
+  else if (session.mode >= Mode.GEYSER) label(jungleHint(), 180, 686, 13);
   else if (session.mode === Mode.ONES) {
     const next = nextOnesStage();
     const hint = next

@@ -18,13 +18,13 @@ function seedChallenge() {
     }
   }
   if (session.mode === Mode.TARGET) {
-    // Every ten throws supply 320 total value. Shuffle without replacement.
+    // Every ten throws supply 1152 total value. Shuffle without replacement.
     while (session.deck.length < MOVE_LIMIT) {
-      const bag = [16, 16, 16, 16, 32, 32, 32, 32, 64, 64];
+      const bag = [32, 32, 64, 64, 64, 128, 128, 128, 256, 256];
       while (bag.length) session.deck.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
     }
     session.nextValue = session.deck[0];
-    session.bestBlob = 128;
+    session.bestBlob = 512;
   }
   if (session.mode === Mode.TOWER) {
     let y = FLOOR;
@@ -177,6 +177,7 @@ function lossBoundary() {
   return { dir, x };
 }
 function unsafe(j) {
+  if (session.mode === Mode.TARGET) return false;
   if (j.age <= FPS || Math.hypot(j.vx, j.vy) >= 0.7) return false;
   const { dir, x } = lossBoundary();
   if (!dir) return j.top < LINE;
@@ -186,7 +187,13 @@ function unsafe(j) {
 function startingRow(mode) {
   switch (mode) {
     case Mode.TARGET:
-      return [[72, 128], [186, 64], [292, 32]];
+      return [[70, 512], [186, 256], [292, 128]];
+    case Mode.BUTTON:
+      return [[36, 4], [91, 2], [270, 8], [324, 4]];
+    case Mode.MAGNET:
+      return [[90, 8], [166, 16], [245, 2], [306, 4]];
+    case Mode.BOWL:
+      return [[90, 2, 500], [180, 8, 560], [270, 4, 500]];
     case Mode.BRIDGE:
       return [[62, 256], [180, 256], [298, 256]];
     case Mode.PYRAMID:

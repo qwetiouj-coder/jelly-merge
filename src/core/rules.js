@@ -36,7 +36,7 @@ const places = [
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
 function goal(n) {
-  if (n === Mode.TARGET) return 1024;
+  if (n === Mode.TARGET) return 2048;
   if (n === Mode.ONES) return 16000;
   return n === Mode.RED ? 14000 : 10000;
 }
@@ -57,7 +57,7 @@ function nextOnesStage() {
 const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 const targetText = (n) => formatPoints(goal(n));
 const jungleFirst = Mode.JUNGLE;
-const jungleLast = Mode.RAIN;
+const jungleLast = Mode.BOWL;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
 const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
@@ -93,7 +93,12 @@ const sizes = {
   [Mode.DIVIDER]: 0.69,
   [Mode.TOWER]: 0.625,
   [Mode.HOURGLASS]: 0.78,
-  [Mode.TARGET]: 0.82,
+  [Mode.TARGET]: 0.66,
+  [Mode.BUTTON]: 0.77,
+  [Mode.BOWL]: 0.83,
+  [Mode.MARK]: 0.84,
+  [Mode.RESIN]: 0.87,
+  [Mode.SPROUT]: 0.88,
   [Mode.RUINS]: 0.85,
   [Mode.PYRAMID]: 0.85,
   [Mode.BRIDGE]: 0.76,
@@ -118,7 +123,7 @@ function canMerge(a, b) {
 }
 function launchBound(j) {
   // The mystery sprite has a fixed display radius, but its collider can be larger.
-  return L + insetAt(session.elapsed) + Math.max(j.r, radiusFor(j.v)) + 3;
+  return L + (session.mode === Mode.BOWL ? (177 - L) * (1 - Math.sin(25 * Math.PI / 32)) + 4 : 0) + insetAt(session.elapsed) + Math.max(j.r, radiusFor(j.v)) + 3;
 }
 
 export {

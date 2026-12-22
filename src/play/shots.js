@@ -10,6 +10,8 @@ import { buoyancy } from '../physics/water.js';
 import { build, stepWorld } from '../physics/world.js';
 import { fxSound } from '../sound/audio.js';
 
+import { wildForce } from '../physics/wild.js';
+
 const SHOT_SPEED = 11;
 
 function nextShotValue() {
@@ -84,6 +86,8 @@ function spawn() {
 }
 function launch(world, pj) {
   const j = createBlob(pj.x, TOP, pj.v, false, pj.shape);
+  if (session.mode === Mode.DARK && world === session.engine.world)
+    j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
   j.wild = pj.wild;
   j.wind = session.wind;
   j.hard = pj.hard;
@@ -97,6 +101,7 @@ function launch(world, pj) {
 }
 function applyForces(j, preview = false) {
   if (session.mode === Mode.WATER) return buoyancy(j, preview);
+  if (session.mode === Mode.MAGNET || session.mode === Mode.RESIN) wildForce(j);
   if (!j.wind) return;
   const force = j.wind * 0.000055 * (1.17 - j.r * 0.007);
   for (const p of j.parts) {
@@ -133,6 +138,7 @@ function* forecast(pj, batch) {
     applyForces(j, true);
     stepWorld(sim, start + (i + 1) / (FPS * SUBSTEPS));
     if (session.mode === Mode.WATER && j.hub.velocity.y < 0) stop = true;
+    if (j.caught || j.rope) stop = true;
     if (i % SUBSTEPS === 0 || stop) {
       sync(j);
       points.push([j.x, j.y]);

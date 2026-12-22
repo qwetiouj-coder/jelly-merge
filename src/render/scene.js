@@ -1,4 +1,5 @@
 import { Mode } from '../core/modes.js';
+import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
 import { goal, inJungle, places } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
@@ -94,10 +95,12 @@ function render() {
   C.clip();
 
   terrain();
+  if (session.engine.wild) drawWild();
   motionArt();
   decor();
   rewards.field();
   drawPile();
+  if (session.engine.wild) wildOverlay();
   if (session.mode === Mode.WATER) reflections();
   C.restore();
   if (input.tool < 0 && !session.finishing && !rewards.active()) tutorial();

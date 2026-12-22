@@ -37,7 +37,17 @@ export const Mode = Object.freeze({
   PYRAMID: 34,
   BRIDGE: 35,
   RAIN: 36,
+  GEYSER: 37,
+  MAGNET: 38,
+  BUTTON: 39,
+  DARK: 40,
+  MARK: 41,
+  SWAP: 42,
+  RESIN: 43,
+  PIPES: 44,
+  SPROUT: 45,
+  BOWL: 46,
 });
-export const MOVE_LIMIT = 40;
+export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;
 export const BONUS_INTERVAL = 0.8;

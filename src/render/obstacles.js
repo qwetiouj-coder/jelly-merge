@@ -93,7 +93,7 @@ function rock(s, pyramid, index) {
   C.strokeStyle = '#465760';
   C.lineWidth = 2.2;
   C.lineJoin = 'round';
-  for (let i = 0; i <= s.hits; i++) {
+  for (let i = 0; i < (pyramid ? 1 : s.hits); i++) {
     C.beginPath();
     const a = i % 2 ? 0 : w, b = i % 2 ? 1 : -1;
     const q = h * [0.34, 0.57, 0.68, 0.27, 0.87][i];
@@ -101,6 +101,13 @@ function rock(s, pyramid, index) {
     C.lineTo(a + b * 10, q - 5);
     C.lineTo(a + b * 15, q + 2);
     C.lineTo(a + b * (22 + i * 3), q - 9);
+    if (!pyramid) {
+      C.lineTo(w / 2, h / 2);
+      C.moveTo(a + b * 15, q + 2);
+      C.lineTo(a + b * 19, q + 11);
+      C.lineWidth = 2 + s.hits * 0.4;
+      C.strokeStyle = '#26333e';
+    }
     C.stroke();
   }
   for (let i = 0; i < w / 23; i++) {
@@ -121,11 +128,6 @@ function rock(s, pyramid, index) {
     stem(4);
     leaf(8, 39, 2.54);
     leaf(10, 57, 0.71);
-    for (let i = 0; i < 5; i++) {
-      const u = 18 + i * 10;
-      dot(u, 44, 4.5, '#32454a');
-      dot(u, 43.5, 3.2, i < s.hits ? '#b5ff69' : '#687878');
-    }
     if (time.now - s.flash < 0.2) box(0, 0, w, h, 8, '#ffffbb5e');
   } else {
     box(w / 2 - 28, 12, 56, 22, 8, '#25393ccc');
@@ -166,3 +168,5 @@ export function jungleObstacles() {
   if (e.stones) e.stones.forEach((s, i) => rock(s, session.mode === Mode.PYRAMID, 5 - e.stones.length + i));
   if (session.mode === Mode.BRIDGE) bridge(e);
 }
+
+export { leaf, stem };
