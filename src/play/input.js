@@ -8,7 +8,10 @@ import { inside, outline, poke } from '../render/blobs.js';
 import { beginTool, finishTool } from './boosters.js';
 import { launch } from './shots.js';
 
+import { launchSound, release, stretch } from '../sound/effects.js';
+
 function cancel() {
+  release();
   input.cut = null;
   input.tool = -1;
   input.drag = null;
@@ -51,6 +54,7 @@ function move(e) {
   const angle = clamp(Math.atan2(u, v), -limit, limit);
   const dx = Math.sin(angle), dy = Math.cos(angle);
   if (power === input.power && dx === input.dx && dy === input.dy) return;
+  if (power !== input.power) stretch(power);
   input.power = power;
   input.dx = dx;
   input.dy = dy;
@@ -114,6 +118,7 @@ function bindInput() {
     }
     launch(session.engine.world, session.current);
     if (session.twin) launch(session.engine.world, session.twin);
+    launchSound(input.power);
     session.shots++;
     if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;
     session.effects.push({

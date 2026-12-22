@@ -24,6 +24,7 @@ const jungleKey = 'jelly.jungle.completed';
 const savedJungle = readValue(jungleKey, 0);
 const firstWon = readValue('jelly.jungle.1', 0) === 1;
 const player = {
+  muted: readValue('jmute', 0) === 1,
   best: validCount(savedRecord) ? savedRecord : 0,
   stock:
     Array.isArray(savedTools) && savedTools.length === 2 && savedTools.every(validCount)

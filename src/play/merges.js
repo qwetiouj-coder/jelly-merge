@@ -9,6 +9,8 @@ import { contact } from './shots.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
 
+import { mergeSound } from '../sound/effects.js';
+
 function touch(p) {
   contact(p);
   if (session.mode === Mode.STICKY) sticky(p);
@@ -29,6 +31,7 @@ function mergeEffects(n) {
   const { x, y, v } = n;
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
+  mergeSound(v, session.combo);
   rewards.merge(x, y, n.r, v, session.combo);
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   for (let k = 0, N = 12 + Math.min(session.combo * 3, 12); k < N; k++) {
@@ -85,6 +88,7 @@ function doMerges() {
     removeBlob(a);
     removeBlob(b);
     if (a.rain && b.rain) {
+      mergeSound(1, 1);
       addBody(rainBlob(x, y, a.rain + b.rain), vx, vy);
       session.effects.push({ k: 2, x, y, l: 1, r: 12, c: '#9feaff' });
       continue;

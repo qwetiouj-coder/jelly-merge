@@ -102,6 +102,8 @@ nav button,#back,#menu .pill,section button,.nodes button{
  clip-path:none;
 }
 nav button svg,#back svg{filter:drop-shadow(0 .45cqw 0 #35164e80)}
+#mu[aria-pressed=true] .cross,#mu[aria-pressed=false] .waves{display:none}
+#mu[aria-pressed=false]{--jelly-idle:var(--gray-square);--jelly-down:var(--gray-square)}
 #pause{--jelly-idle:var(--mango-square);--jelly-down:var(--mango-square-down)}
 #back{--jelly-idle:var(--grape-square);--jelly-down:var(--grape-square-down)}
 #menu .pill,section button{--jelly-idle:var(--mango-wide);--jelly-down:var(--mango-wide-down);background:var(--jelly-idle) center/100% 100% no-repeat;border:0;box-shadow:none;color:white;border-radius:0;padding:0 2cqw 1cqw}

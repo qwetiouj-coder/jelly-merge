@@ -8,9 +8,12 @@ import { wakePile } from '../physics/pile.js';
 import { inside, outline } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 
+import { tap } from '../sound/effects.js';
+
 function beginTool(e, x, y) {
   for (let i = 0; i < 2; i++)
     if (Math.hypot(x - 47 - 51 * i, y - 108) < 24) {
+      tap();
       input.tool = input.tool === i || !player.stock[i] ? -1 : i;
       return true;
     }

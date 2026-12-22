@@ -6,6 +6,8 @@ import { render, scenery } from './render/scene.js';
 import { finish, page } from './ui/navigation.js';
 import { bindHome } from './ui/home.js';
 
+import { bindSound } from './sound/effects.js';
+
 const stepMs = 1000 / FPS;
 let prev = 0,
   acc = 0;
@@ -48,6 +50,7 @@ function loop(now) {
 addEventListener('resize', () => {
   if (!screen.page && (session.paused || session.dead)) render();
 });
+bindSound();
 bindInput();
 bindHome();
 page('home');
