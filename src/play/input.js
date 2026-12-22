@@ -7,14 +7,10 @@ import { wakePile } from '../physics/pile.js';
 import { inside, outline, poke } from '../render/blobs.js';
 import { beginTool, finishTool } from './boosters.js';
 import { launch } from './shots.js';
-import { AC, audioInit, fxSound, layer, stopPull, updatePull } from '../sound/audio.js';
-import { JellyAudio } from '../sound/synth.js';
 
 function cancel() {
-  JellyAudio.stretchRelease();
   input.cut = null;
   input.tool = -1;
-  stopPull();
   input.drag = null;
   session.forecast = session.twinForecast = null;
   input.aim = false;
@@ -24,7 +20,7 @@ function cancel() {
 }
 
 function startAim(id, x, y) {
-  input.drag = { id, x, y, level: 0 };
+  input.drag = { id, x, y };
   input.aim = true;
   if (session.mode !== Mode.DIVIDER) {
     const bound = launchBound(session.current);
@@ -59,17 +55,6 @@ function move(e) {
   input.dx = dx;
   input.dy = dy;
   session.dirty = true;
-  const level = Math.floor(input.power * 4);
-  if (session.mode % 2 === 0 && AC) {
-    if (input.power > 0.05) {
-      JellyAudio.stretchStart();
-      JellyAudio.stretchSet(input.power);
-    } else JellyAudio.stretchRelease();
-  } else {
-    if (level > input.drag.level) fxSound('stretch_' + level);
-    updatePull(input.power);
-  }
-  input.drag.level = level;
 }
 function bindInput() {
   cv.onpointerdown = (e) => {
@@ -85,7 +70,6 @@ function bindInput() {
       e.button !== 0
     )
       return;
-    audioInit();
     const [x, y] = pos(e);
     if (beginTool(e, x, y)) return;
     const hit = session.items.findLast(
@@ -104,11 +88,9 @@ function bindInput() {
           Body.setVelocity(p, { x: clamp(p.velocity.x + push, -4, 4), y: p.velocity.y });
         session.dirty = true;
       }
-      layer('squish', 4);
       input.drag = { id: e.pointerId, x, y, poke: true };
     } else {
       if (!session.current) return;
-      layer('smack', 6);
       startAim(e.pointerId, x, y);
     }
     cv.setPointerCapture(e.pointerId);
@@ -134,8 +116,6 @@ function bindInput() {
     if (session.twin) launch(session.engine.world, session.twin);
     session.shots++;
     if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;
-    if (session.mode % 2 || input.power <= 0.05)
-      fxSound('release_' + (input.power < 0.3 ? 'soft' : input.power < 0.7 ? 'mid' : 'hard'));
     session.effects.push({
       k: 2,
       x: session.current.x,

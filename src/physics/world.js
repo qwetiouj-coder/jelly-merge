@@ -15,7 +15,6 @@ import { installWild } from './wild.js';
 import { installJungle } from './obstacles.js';
 import { createCross, rotateCross } from './cross.js';
 import { wakePile } from './pile.js';
-import { fxSound } from '../sound/audio.js';
 
 function build(preview = false) {
   const e = Engine.create({
@@ -105,7 +104,6 @@ function motion(e, s) {
       e.float = null;
       if (e === session.engine) {
         session.bubble = null;
-        fxSound('bubble_pop_3');
       }
     }
   }
@@ -121,7 +119,6 @@ function updateMotion() {
     });
     Composite.add(session.engine.world, session.bubble);
     wakePile();
-    fxSound('bubble_pop_1');
   }
   if (session.mode === Mode.PULSE && session.current) {
     const bound = launchBound(session.current);

@@ -6,7 +6,6 @@ import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { reset } from '../play/session.js';
 import { releaseHome } from './home.js';
-import { audioInit, fxSound, sfxOver, soundScene } from '../sound/audio.js';
 
 const testMap = document.documentElement.dataset?.openLevels === 'all' ||
   new URLSearchParams(location.search).get('unlock') === 'all';
@@ -79,7 +78,6 @@ function page(name) {
   $('home').hidden = name !== 'home';
   $('map').hidden = name !== 'map';
   $('pause').hidden = !!name;
-  soundScene();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
     jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
@@ -93,13 +91,11 @@ function restart() {
 }
 function play(n) {
   if (n !== 0 && !unlocked(n)) return;
-  audioInit();
   session.mode = n;
   page('');
   restart();
 }
 $('levels').onclick = () => {
-  audioInit();
   page('map');
 };
 $('infinite').onclick = () => play(0);
@@ -123,7 +119,6 @@ function show(end) {
   cancel();
   session.dead = end;
   session.paused = !end;
-  soundScene();
   $('fs').textContent = session.score;
   $('record').textContent = player.best;
   document.querySelector('h2').textContent = !end ? 'Пауза' : session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
@@ -132,31 +127,17 @@ function show(end) {
   $('resume').style.display = end ? 'none' : 'grid';
   $('rb').classList.toggle('primary', end);
   $(end ? 'rb' : 'resume').focus({ preventScroll: true });
-  if (end) {
-    if (session.won) fxSound('new_best');
-    else sfxOver();
-  }
 }
 $('pause').onclick = () => {
-  audioInit();
-  fxSound('ui_pause');
   show(false);
 };
 $('resume').onclick = () => {
-  audioInit();
-  fxSound('ui_resume');
   session.paused = false;
-  soundScene();
   closeDialog();
 };
 $('rb').onclick = () => {
-  audioInit();
-  fxSound('ui_restart');
   restart();
 };
-document.addEventListener('click', (e) => {
-  if (e.target.closest('button')) fxSound('ui_click', 0.22);
-});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !session.dead && !screen.page) show(false);
 });
@@ -205,7 +186,6 @@ $('jungleStart').onclick = () => play(jungleSelected);
 const lock = $('chapterLock');
 let shake;
 lock.onclick = () => {
-  audioInit();
   shake?.cancel();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   shake = lock.animate(
@@ -213,7 +193,6 @@ lock.onclick = () => {
       [0, -9, 8, -6, 4, -2, 0].map((deg) => ({ transform: 'rotate(' + deg + 'deg)' })),
     { duration: reduced ? 140 : 360, easing: 'ease-out' },
   );
-  fxSound('ui_pause', 0.45, false, 1.5);
 };
 $('chapterUp').onclick = () => setChapter(true);
 $('chapterDown').onclick = () => setChapter(false);

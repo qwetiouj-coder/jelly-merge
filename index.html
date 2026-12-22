@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Jelly Merge</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="stylesheet" href="src/game.css?v=25" />
+    <link rel="stylesheet" href="src/game.css?v=33" />
   </head>
   <body>
     <main>
@@ -62,16 +62,7 @@
         </div>
       </div>
       <nav>
-        <button id="mu" aria-label="Звук">
-          <svg viewBox="0 0 24 24">
-            <polygon points="2,9 6,9 12,4 12,20 6,15 2,15" />
-            <g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
-              <path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" />
-              <line x1="16" y1="9" x2="22" y2="15" />
-              <line x1="16" y1="15" x2="22" y2="9" />
-            </g>
-          </svg></button
-        ><button id="pause" aria-label="Пауза">
+        <button id="pause" aria-label="Пауза">
           <svg viewBox="0 0 24 24">
             <rect x="5" y="4" width="5" height="16" rx="2" />
             <rect x="14" y="4" width="5" height="16" rx="2" />
@@ -95,45 +86,43 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/core/modes.js": "./src/core/modes.js?v=32",
-          "./src/core/rules.js": "./src/core/rules.js?v=32",
-          "./src/core/state.js": "./src/core/state.js?v=32",
-          "./src/core/storage.js": "./src/core/storage.js?v=32",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=32",
-          "./src/physics/blobs.js": "./src/physics/blobs.js?v=32",
-          "./src/physics/challenges.js": "./src/physics/challenges.js?v=32",
-          "./src/physics/cross.js": "./src/physics/cross.js?v=32",
-          "./src/physics/flight.js": "./src/physics/flight.js?v=32",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=32",
-          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=32",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=32",
-          "./src/physics/water.js": "./src/physics/water.js?v=32",
-          "./src/physics/world.js": "./src/physics/world.js?v=32",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=32",
-          "./src/play/endless.js": "./src/play/endless.js?v=32",
-          "./src/play/input.js": "./src/play/input.js?v=32",
-          "./src/play/merges.js": "./src/play/merges.js?v=32",
-          "./src/play/session.js": "./src/play/session.js?v=32",
-          "./src/play/shots.js": "./src/play/shots.js?v=32",
-          "./src/render/art.js": "./src/render/art.js?v=32",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=32",
-          "./src/render/drawing.js": "./src/render/drawing.js?v=32",
-          "./src/render/field.js": "./src/render/field.js?v=32",
-          "./src/render/hud.js": "./src/render/hud.js?v=32",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=32",
-          "./src/render/obstacles.js": "./src/render/obstacles.js?v=32",
-          "./src/render/palette.js": "./src/render/palette.js?v=32",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=32",
-          "./src/render/scene.js": "./src/render/scene.js?v=32",
-          "./src/sound/audio.js": "./src/sound/audio.js?v=32",
-          "./src/sound/synth.js": "./src/sound/synth.js?v=32",
-          "./src/ui/home.js": "./src/ui/home.js?v=32",
-          "./src/physics/wild.js": "./src/physics/wild.js?v=32",
-          "./src/render/wild.js": "./src/render/wild.js?v=32",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=32"
+          "./src/core/modes.js": "./src/core/modes.js?v=33",
+          "./src/core/rules.js": "./src/core/rules.js?v=33",
+          "./src/core/state.js": "./src/core/state.js?v=33",
+          "./src/core/storage.js": "./src/core/storage.js?v=33",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=33",
+          "./src/physics/blobs.js": "./src/physics/blobs.js?v=33",
+          "./src/physics/challenges.js": "./src/physics/challenges.js?v=33",
+          "./src/physics/cross.js": "./src/physics/cross.js?v=33",
+          "./src/physics/flight.js": "./src/physics/flight.js?v=33",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=33",
+          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=33",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=33",
+          "./src/physics/water.js": "./src/physics/water.js?v=33",
+          "./src/physics/world.js": "./src/physics/world.js?v=33",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=33",
+          "./src/play/endless.js": "./src/play/endless.js?v=33",
+          "./src/play/input.js": "./src/play/input.js?v=33",
+          "./src/play/merges.js": "./src/play/merges.js?v=33",
+          "./src/play/session.js": "./src/play/session.js?v=33",
+          "./src/play/shots.js": "./src/play/shots.js?v=33",
+          "./src/render/art.js": "./src/render/art.js?v=33",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=33",
+          "./src/render/drawing.js": "./src/render/drawing.js?v=33",
+          "./src/render/field.js": "./src/render/field.js?v=33",
+          "./src/render/hud.js": "./src/render/hud.js?v=33",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=33",
+          "./src/render/obstacles.js": "./src/render/obstacles.js?v=33",
+          "./src/render/palette.js": "./src/render/palette.js?v=33",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=33",
+          "./src/render/scene.js": "./src/render/scene.js?v=33",
+          "./src/ui/home.js": "./src/ui/home.js?v=33",
+          "./src/physics/wild.js": "./src/physics/wild.js?v=33",
+          "./src/render/wild.js": "./src/render/wild.js?v=33",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=33"
         }
       }
     </script>
-    <script type="module" src="src/game.js?v=32"></script>
+    <script type="module" src="src/game.js?v=33"></script>
   </body>
 </html>

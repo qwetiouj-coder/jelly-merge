@@ -8,7 +8,6 @@ import { sticky, thaw } from '../physics/challenges.js';
 import { contact } from './shots.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
-import { sfxMerge } from '../sound/audio.js';
 
 function touch(p) {
   contact(p);
@@ -30,7 +29,6 @@ function mergeEffects(n) {
   const { x, y, v } = n;
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
-  sfxMerge(v, session.combo);
   rewards.merge(x, y, n.r, v, session.combo);
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   for (let k = 0, N = 12 + Math.min(session.combo * 3, 12); k < N; k++) {

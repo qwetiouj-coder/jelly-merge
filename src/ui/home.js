@@ -4,7 +4,6 @@ import { createBlob } from '../physics/blobs.js';
 import { draw, poke } from '../render/blobs.js';
 import { C, dot, star } from '../render/drawing.js';
 import { pal } from '../render/palette.js';
-import { audioInit, fxSound, layer } from '../sound/audio.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const toys = [
@@ -73,7 +72,6 @@ function releaseHome(e) {
   held = null;
   if (j.pull) {
     j.pull.end = time.now;
-    if (e) layer('wobble', 2);
   }
 }
 function bindHome() {
@@ -85,16 +83,13 @@ function bindHome() {
       (b) => (!b.pop || now - b.pop.start >= 5000) && Math.hypot(b.x - x, b.y - y) < b.r + 4,
     );
     if (!j) return;
-    audioInit();
     if (j.v >= 16) {
       j.pop = { start: now, y: j.y };
-      layer('bubble_pop', 3);
       return;
     }
     held = { j, id: e.pointerId, x, y };
     j.pull = null;
     poke(j, x, y);
-    layer('squish', 4);
     cv.setPointerCapture(e.pointerId);
   });
   cv.addEventListener('pointermove', (e) => {
@@ -102,7 +97,6 @@ function bindHome() {
     const [x, y] = pos(e);
     const dx = x - held.x, dy = y - held.y, d = Math.hypot(dx, dy);
     if (!held.j.pull && d < 5) return;
-    if (!held.j.pull) fxSound('stretch_1', 0.55);
     const limit = reduced.matches ? 30 : 83;
     const k = limit * Math.tanh(d / limit) / Math.max(1, d);
     held.j.pull = { dx: dx * k, dy: dy * k };

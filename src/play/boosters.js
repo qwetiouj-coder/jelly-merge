@@ -7,14 +7,11 @@ import { addBody, createBlob, pruneRemoved, removeBlob } from '../physics/blobs.
 import { wakePile } from '../physics/pile.js';
 import { inside, outline } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
-import { AC, fxSound } from '../sound/audio.js';
-import { JellyAudio } from '../sound/synth.js';
 
 function beginTool(e, x, y) {
   for (let i = 0; i < 2; i++)
     if (Math.hypot(x - 47 - 51 * i, y - 108) < 24) {
       input.tool = input.tool === i || !player.stock[i] ? -1 : i;
-      fxSound('ui_click');
       return true;
     }
   if (input.tool < 0) return false;
@@ -81,7 +78,6 @@ function finishTool(e) {
   pruneRemoved();
   wakePile();
   session.dirty = true;
-  if (AC) input.tool ? JellyAudio.hammer() : JellyAudio.cut();
   player.stock[input.tool]--;
   saveStock();
   input.tool = -1;

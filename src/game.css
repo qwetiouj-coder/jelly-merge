@@ -8,8 +8,6 @@ button:active{transform:scale(.94)}
 nav{position:absolute;right:3.6%;top:1.55%;display:flex;gap:2cqw}
 nav button,#back{width:11.5cqw;height:11.5cqw}
 svg{width:53%;fill:currentColor}
-#mu.off path{display:none}
-#mu:not(.off) line{display:none}
 #over{position:fixed;inset:0;display:none;z-index:5;background:#080e32b8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center}
 .dialog-frame{width:var(--game-width);container-type:inline-size}
 section{margin:auto;text-align:center;width:78%;padding:7cqw;background:linear-gradient(#364f96,#202e68);border:1px solid #ffffff55;box-shadow:0 6cqw 14cqw #080d3699;border-radius:8cqw;font-size:4.5cqw}
@@ -104,7 +102,6 @@ nav button,#back,#menu .pill,section button,.nodes button{
  clip-path:none;
 }
 nav button svg,#back svg{filter:drop-shadow(0 .45cqw 0 #35164e80)}
-#mu.off{--jelly-idle:var(--gray-square);--jelly-down:var(--gray-square)}
 #pause{--jelly-idle:var(--mango-square);--jelly-down:var(--mango-square-down)}
 #back{--jelly-idle:var(--grape-square);--jelly-down:var(--grape-square-down)}
 #menu .pill,section button{--jelly-idle:var(--mango-wide);--jelly-down:var(--mango-wide-down);background:var(--jelly-idle) center/100% 100% no-repeat;border:0;box-shadow:none;color:white;border-radius:0;padding:0 2cqw 1cqw}

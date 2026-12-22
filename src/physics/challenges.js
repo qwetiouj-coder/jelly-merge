@@ -6,8 +6,6 @@ import { addBody, createBlob } from './blobs.js';
 import { hang } from './obstacles.js';
 import { Body } from './matter.js';
 import { wakePile } from './pile.js';
-import { AC, fxSound } from '../sound/audio.js';
-import { JellyAudio } from '../sound/synth.js';
 
 function seedChallenge() {
   if (session.mode === Mode.HOVER) {
@@ -66,7 +64,6 @@ function thaw(n) {
     if (j.ice && Math.hypot(j.x - n.x, j.y - n.y) < j.r + n.r + 50) {
       for (const p of [...j.parts, j.hub]) Body.setStatic(p, false);
       j.ice = false;
-      if (AC) JellyAudio.ice();
       session.effects.push({ k: 2, x: j.x, y: j.y, l: 1, r: j.r, c: '#9effff' });
     }
 }
@@ -95,7 +92,6 @@ function bounce() {
   for (const j of session.items)
     if (j.jump) {
       for (const p of [...j.parts, j.hub]) Body.setVelocity(p, { x: p.velocity.x, y: j.jump });
-      if (AC) JellyAudio.trampoline(1.2 + Math.max(-0.55, j.jump * 0.03));
       j.jump = 0;
     }
 }
@@ -112,7 +108,6 @@ function pulse() {
     if (!v) continue;
     for (const p of [...j.parts, j.hub]) Body.setVelocity(p, { x: p.velocity.x * 0.6, y: -v });
   }
-  if (AC) JellyAudio.trampoline(0.78);
 }
 function sticky(pair) {
   const { bodyA: a, bodyB: b } = pair;
@@ -133,7 +128,6 @@ function glue() {
         Body.setVelocity(p, { x: 0, y: 0 });
         Body.setStatic(p, true);
       }
-      if (AC) JellyAudio.stick();
     }
 }
 function keepSide(j) {
@@ -149,9 +143,7 @@ function keepSide(j) {
 function fan() {
   session.fanAt += 1000;
   session.gust = 48;
-  JellyAudio.fanSpeed(1);
   wakePile();
-  fxSound('release_hard');
   for (const j of session.items) {
     const vy =
         (session.mode === Mode.MOON_FAN ? -0.47 : -1) *

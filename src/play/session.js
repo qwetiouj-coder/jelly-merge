@@ -15,8 +15,6 @@ import { doMerges, touch } from './merges.js';
 import { applyForces, spawn, syncOnesStage } from './shots.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
-import { fxSound, landSfx, soundScene } from '../sound/audio.js';
-import { JellyAudio } from '../sound/synth.js';
 
 function reset() {
   cancel();
@@ -31,7 +29,6 @@ function reset() {
   Events.on(session.engine, 'collisionStart', (e) => {
     for (const p of e.pairs) {
       touch(p);
-      landSfx(p);
     }
   });
   Events.on(session.engine, 'collisionActive', (e) => {
@@ -42,7 +39,6 @@ function reset() {
   seedLevel();
   if (session.engine.wild) startWild();
   spawn();
-  soundScene();
 }
 function stepPhysics() {
   updateMotion();
@@ -103,7 +99,7 @@ function tick() {
     return rewards.active() ? undefined : 'win';
   }
   session.spin += session.gust ? 0.44 : 0.044;
-  if (session.gust && !--session.gust && fanLevel()) JellyAudio.fanSpeed(0.1);
+  if (session.gust) session.gust--;
   if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt && !session.gust) pulse();
   if (fanLevel() && session.score >= session.fanAt && !session.gust) fan();
   if (session.mode === Mode.CROSS) {
@@ -112,10 +108,6 @@ function tick() {
   } else if (!movingLevel()) settle();
   else if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
-  if (session.danger > 5 && time.now - session.warning > 1.5) {
-    session.warning = time.now;
-    fxSound('danger');
-  }
   if (session.danger >= LOSS_TICKS) return 'loss';
   if (limited && session.shots >= MOVE_LIMIT) {
     // The last throw and all resulting chain merges still count.

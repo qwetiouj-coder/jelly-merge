@@ -6,7 +6,6 @@ import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
-import { fxSound } from '../sound/audio.js';
 
 const popTicks = Math.round(BONUS_INTERVAL * FPS);
 
@@ -44,7 +43,6 @@ function advanceSweep() {
     s.queue = session.items
       .filter((j) => [2, 4, 8].includes(j.v) && j.v <= s.limit)
       .sort((a, b) => b.y - a.y || a.x - b.x);
-    fxSound('new_best', 0.6);
   }
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
@@ -65,8 +63,6 @@ function advanceSweep() {
   s.ticks = popTicks;
   session.notice = 'За серию  +' + s.points;
   rewards.burst(j.x, j.y, j.r, pal(j.v).base, Math.min(3, s.index - 1));
-  fxSound('bubble_pop_' + (1 + (s.index % 3)), 0.8, false, 0.9 + Math.min(0.9, s.index * 0.085));
-  fxSound('combo_' + Math.min(5, s.index + 1), 0.32, false, 1 + Math.min(0.45, s.index * 0.035));
 }
 
 export { advanceSweep, clearSmall };

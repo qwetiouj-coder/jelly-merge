@@ -32,7 +32,6 @@ const player = {
   completed: validCount(savedLevels) && savedLevels <= places.length ? savedLevels : 0,
   jungleCompleted: validCount(savedJungle) && savedJungle > 0 && savedJungle <= jungleLast - jungleFirst + 1
     ? savedJungle : Number(firstWon),
-  muted: readValue('jmute', 0) === 1,
 };
 function addScore(points) {
   session.score += points;

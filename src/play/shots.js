@@ -8,7 +8,6 @@ import { sticky } from '../physics/challenges.js';
 import { Body, Engine, Events } from '../physics/matter.js';
 import { buoyancy } from '../physics/water.js';
 import { build, stepWorld } from '../physics/world.js';
-import { fxSound } from '../sound/audio.js';
 
 import { wildForce } from '../physics/wild.js';
 
@@ -43,7 +42,6 @@ function syncOnesStage() {
 }
 function spawn() {
   if (session.mode === Mode.ONES) session.nextValue = onesStage().value ?? session.nextValue;
-  if (session.shots) fxSound('spawn', 0.55);
   session.wind =
     session.mode === Mode.WIND
       ? (Math.random() < 0.5 ? -1 : 1) * (10 + Math.floor(Math.random() * 6))
