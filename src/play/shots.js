@@ -6,6 +6,7 @@ import { addBody, createBlob, sync } from '../physics/blobs.js';
 import { freeFlight } from '../physics/flight.js';
 import { sticky } from '../physics/challenges.js';
 import { Body, Engine, Events } from '../physics/matter.js';
+import { buoyancy } from '../physics/water.js';
 import { build, stepWorld } from '../physics/world.js';
 import { fxSound } from '../sound/audio.js';
 
@@ -91,7 +92,8 @@ function launch(world, pj) {
   );
   return j;
 }
-function blow(j) {
+function applyForces(j, preview = false) {
+  if (session.mode === Mode.WATER) return buoyancy(j, preview);
   if (!j.wind) return;
   const force = j.wind * 0.000055 * (1.17 - j.r * 0.007);
   for (const p of j.parts) {
@@ -125,8 +127,9 @@ function* forecast(pj, batch) {
     for (const p of e.pairs) if (contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
   for (let i = 0; i < limit && !stop; i++) {
-    blow(j);
+    applyForces(j, true);
     stepWorld(sim, start + (i + 1) / (FPS * SUBSTEPS));
+    if (session.mode === Mode.WATER && j.hub.velocity.y < 0) stop = true;
     if (i % SUBSTEPS === 0 || stop) {
       sync(j);
       points.push([j.x, j.y]);
@@ -164,4 +167,4 @@ function updateGuide() {
   }
 }
 
-export { blow, contact, launch, predict, spawn, syncOnesStage, updateGuide };
+export { applyForces, contact, launch, predict, spawn, syncOnesStage, updateGuide };

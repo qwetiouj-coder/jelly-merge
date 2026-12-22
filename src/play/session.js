@@ -10,7 +10,7 @@ import { build, stepWorld, updateMotion } from '../physics/world.js';
 import { advanceSweep, clearSmall } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
-import { blow, spawn, syncOnesStage } from './shots.js';
+import { applyForces, spawn, syncOnesStage } from './shots.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 import { fxSound, landSfx, soundScene } from '../sound/audio.js';
@@ -54,7 +54,7 @@ function stepPhysics() {
   for (let s = 0; s < SUBSTEPS; s++) {
     releaseTrapped();
     if (!s) softenPile();
-    for (const j of session.items) blow(j);
+    for (const j of session.items) applyForces(j);
     stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
     bounce();
     if (session.mode === Mode.STICKY) glue();

@@ -55,7 +55,7 @@ function releaseTrapped() {
   // No possible containment if all radii are similar.
   if (!session.items.some((j) => j.r < largest * 0.82)) return;
   for (const small of session.items) {
-    if (small.ice || small.stuck || small.r >= largest * 0.82) continue;
+    if (small.ice || small.suspended || small.stuck || small.r >= largest * 0.82) continue;
     for (const big of session.items) {
       if (small.r >= big.r * 0.82 || (session.mode === Mode.DIVIDER && small.side !== big.side))
         continue;
@@ -102,7 +102,7 @@ function releaseTrapped() {
 // relax the mesh back to its original shape when the load is removed.
 function softenPile() {
   for (const j of session.items) {
-    if (j.hard || j.ice || j.stuck || j.age < 6) continue;
+    if (j.hard || j.ice || j.suspended || j.stuck || j.age < 6) continue;
     const { x, y } = j.hub.position;
     let squeeze = 0;
     for (const c of j.spokes) {

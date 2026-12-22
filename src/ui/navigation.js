@@ -1,4 +1,4 @@
-import { inJungle, jungleFirst, places, targetText } from '../core/rules.js';
+import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { screen, session } from '../core/state.js';
 import { completeLevel, grantTool, player } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
@@ -9,8 +9,28 @@ import { audioInit, fxSound, sfxOver, soundScene } from '../sound/audio.js';
 
 const testMap = new URLSearchParams(location.search).get('unlock') === 'all';
 
-const unlocked = (n) =>
-  Number.isInteger(n) && n >= 1 && n <= jungleFirst && (testMap || n <= player.completed + 1);
+function unlocked(n) {
+  if (!Number.isInteger(n) || n < 1 || n > jungleLast) return false;
+  if (testMap) return true;
+  if (n < jungleFirst) return n <= player.completed + 1;
+  return player.completed === places.length && n <= jungleFirst + player.jungleCompleted;
+}
+let jungleSelected = jungleFirst;
+function chooseJungle(n) {
+  if (!unlocked(n)) return;
+  jungleSelected = n;
+  $('jungleStart').textContent = 'Уровень ' + (n - jungleFirst + 1);
+  $('chapterStatus').textContent = targetText(n);
+  $('chapterStatus').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
+  [...$('jungleNodes').children].forEach((node, i) => {
+    const id = jungleFirst + i;
+    const done = i < player.jungleCompleted;
+    node.disabled = !unlocked(id);
+    node.className = id === n ? 'sel' : done ? 'done' : '';
+    node.setAttribute('aria-label', 'Джунгли, уровень ' + (i + 1) +
+      (node.disabled ? ', закрыт' : done ? ', пройден' : ''));
+  });
+}
 function choose(n) {
   if (!unlocked(n)) return;
   screen.selected = n;
@@ -37,12 +57,8 @@ places.forEach(([x, y], i) => {
   b.onclick = () => choose(i + 1);
   $('nodes').append(b);
   const node = b.cloneNode(true);
-  node.disabled = i !== 0;
-  node.setAttribute('aria-label', 'Джунгли, уровень ' + (i + 1) + (i ? ', пока недоступен' : ''));
-  if (i === 0) {
-    node.id = 'jungleNode';
-    node.onclick = () => play(jungleFirst);
-  }
+  node.disabled = !unlocked(jungleFirst + i);
+  node.onclick = () => chooseJungle(jungleFirst + i);
   $('jungleNodes').append(node);
 });
 function closeDialog() {
@@ -63,6 +79,7 @@ function page(name) {
   soundScene();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
+    jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
     setChapter(session.mode >= jungleFirst);
   } else main.classList.remove('upper', 'browsing');
 }
@@ -88,7 +105,7 @@ $('back').onclick = () => (main.classList.contains('upper') ? setChapter(false) 
 $('mainMenu').onclick = () => page(session.mode ? 'map' : 'home');
 $('advance').onclick = () => {
   if (session.won && session.mode) {
-    if (session.mode >= places.length) {
+    if (session.mode === places.length || session.mode === jungleLast) {
       page('map');
       setChapter(true);
     } else play(session.mode + 1);
@@ -151,7 +168,7 @@ function finish(result) {
   $('rb').before($('advance'));
   $('advance').hidden = false;
   $('advance').textContent =
-    session.mode === jungleFirst ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
+    session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
   document.querySelector('h2').textContent = 'Уровень пройден!';
 }
 
@@ -175,14 +192,13 @@ function setChapter(upper) {
   $('back').setAttribute('aria-label', upper ? 'К первой главе' : 'Назад в меню');
   $('jungleStart').hidden = locked;
   $('trail').inert = locked;
-  $('jungleNode').disabled = locked;
-  $('jungleNode').className = player.jungleWon ? 'done' : 'sel';
   $('jungleProgress').textContent = locked
     ? 'Глава 2'
-    : 'Пройдено ' + Number(player.jungleWon) + ' из ' + places.length;
-  $('chapterStatus').textContent = locked ? 'Пройди уровень с ключом' : targetText(jungleFirst);
+    : 'Пройдено ' + player.jungleCompleted + ' из ' + places.length;
+  if (locked) $('chapterStatus').textContent = 'Пройди уровень с ключом';
+  else chooseJungle(jungleSelected);
 }
-$('jungleStart').onclick = () => play(jungleFirst);
+$('jungleStart').onclick = () => play(jungleSelected);
 const lock = $('chapterLock');
 let shake;
 lock.onclick = () => {

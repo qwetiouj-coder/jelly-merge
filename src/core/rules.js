@@ -55,7 +55,8 @@ function nextOnesStage() {
 
 const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 const targetText = (n) => formatPoints(goal(n));
-const jungleFirst = places.length + 1;
+const jungleFirst = Mode.JUNGLE;
+const jungleLast = Mode.HOVER;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
 const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
@@ -125,6 +126,7 @@ export {
   inJungle,
   insetAt,
   jungleFirst,
+  jungleLast,
   launchBound,
   ledges,
   movingLevel,

@@ -1,4 +1,4 @@
-import { jungleFirst, places } from './rules.js';
+import { jungleFirst, jungleLast, places } from './rules.js';
 import { session } from './state.js';
 
 function readValue(key, fallback) {
@@ -20,6 +20,9 @@ const savedTools = readValue('jtools', null);
 const savedRecord = readValue('jbest', 0);
 const progressKey = 'jelly.campaign.v1';
 const savedLevels = readValue(progressKey, 0);
+const jungleKey = 'jelly.jungle.completed';
+const savedJungle = readValue(jungleKey, 0);
+const firstWon = readValue('jelly.jungle.1', 0) === 1;
 const player = {
   best: validCount(savedRecord) ? savedRecord : 0,
   stock:
@@ -27,7 +30,8 @@ const player = {
       ? savedTools
       : [3, 3],
   completed: validCount(savedLevels) && savedLevels <= places.length ? savedLevels : 0,
-  jungleWon: readValue('jelly.jungle.1', 0) === 1,
+  jungleCompleted: validCount(savedJungle) && savedJungle > 0 && savedJungle <= jungleLast - jungleFirst + 1
+    ? savedJungle : Number(firstWon),
   muted: readValue('jmute', 0) === 1,
 };
 function addScore(points) {
@@ -49,9 +53,10 @@ function grantTool() {
 }
 
 function completeLevel(n) {
-  if (n === jungleFirst) {
-    player.jungleWon = true;
-    saveValue('jelly.jungle.1', 1);
+  if (n >= jungleFirst && n <= jungleLast && n === jungleFirst + player.jungleCompleted) {
+    player.jungleCompleted++;
+    saveValue(jungleKey, player.jungleCompleted);
+    if (n === jungleFirst) saveValue('jelly.jungle.1', 1);
   } else if (n === player.completed + 1 && n <= places.length) {
     player.completed = n;
     saveValue(progressKey, n);

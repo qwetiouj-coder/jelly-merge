@@ -28,6 +28,9 @@ export const Mode = Object.freeze({
   TOWER: 25,
   EXTRA_SHOT: 26,
   PULSE: 27,
+  JUNGLE: 28,
+  WATER: 29,
+  HOVER: 30,
 });
 export const SPLIT_DELAY = 110;
 export const BONUS_INTERVAL = 0.8;

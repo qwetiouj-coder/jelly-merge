@@ -3,6 +3,7 @@ import { floorY, insetAt, radiusFor } from '../core/rules.js';
 import { FPS, SUBSTEPS, input, session } from '../core/state.js';
 import { L, TOP, W } from '../core/viewport.js';
 import { AIR_DRAG, bead, profile } from './blobs.js';
+import { density, dragInWater, liftInWater, submerged } from './water.js';
 import { hitsCross } from './cross.js';
 
 // Without external contacts each particle experiences the same acceleration.
@@ -27,20 +28,23 @@ function freeFlight(pj, speed, limit) {
       width = Math.max(width, Math.abs(u) * r + pr);
     }
   }
+  const rho = mode === Mode.WATER ? density(r) : 0;
   const floor = floorY() - bottom;
   const left = mode === Mode.DIVIDER && pj.x > 180 ? 185 : L;
   const right = mode === Mode.DIVIDER && pj.x < 180 ? 175 : W - L;
   const points = [];
   let x = pj.x, y = TOP, vx = input.dx * speed * scale, vy = input.dy * speed * scale;
   for (let i = 0; i < limit; i++) {
-    vx *= drag;
-    vy = vy * drag + fall;
+    const depth = rho ? submerged(y, r) : 0;
+    const friction = depth ? dragInWater(depth) * dt * dt / scale : 0;
+    vx *= drag - friction;
+    vy = vy * (drag - friction) + fall * (depth ? 1 - liftInWater(depth, rho) : 1);
     x += vx;
     y += vy;
     const inset = engine.sides ? insetAt(elapsed + (i + 1) * dt / 1000) : 0;
     const wall = x <= left + width + inset || x >= right - width - inset;
     if (wall && !engine.rotor) return null;
-    const hit = wall || y >= floor || (engine.rotor && hitsCross(x, y, r, i + 1));
+    const hit = wall || y >= floor || (depth && vy <= 0) || (engine.rotor && hitsCross(x, y, r, i + 1));
     if (i % SUBSTEPS === 0 || hit) points.push([x, y]);
     if (hit) break;
   }

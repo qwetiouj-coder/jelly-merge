@@ -128,6 +128,10 @@ function panel() {
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots)
     label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
+  else if (session.mode === Mode.WATER)
+    label('Маленькие всплывают, большие тонут', 180, 686, 13);
+  else if (session.mode === Mode.HOVER && session.items.some((j) => j.suspended))
+    label('Попади двойкой в парящую двойку', 180, 686, 13);
   else if (session.mode === Mode.ONES) {
     const next = nextOnesStage();
     const hint = next
