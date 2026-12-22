@@ -1,11 +1,11 @@
 import { goal, inJungle, places } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
 import { player } from '../core/storage.js';
-import { L, W, beginFrame, ctx } from '../core/viewport.js';
+import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar } from './art.js';
 import { draw } from './blobs.js';
-import { C, label } from './drawing.js';
+import { C, label, withContext } from './drawing.js';
 import { decor, lossClock, motionArt, sea, terrain } from './field.js';
 import { buttons, panel, trajectory, tutorial } from './hud.js';
 import { rewards } from './rewards.js';
@@ -25,6 +25,44 @@ function scenery() {
     drawHome();
     label('Рекорд  ' + player.best, 180, 591, 16, '#fff');
   }
+}
+
+function paintPile() {
+  for (const j of session.items) {
+    draw(j);
+    if (j.ice) ice(j);
+  }
+}
+
+// One reusable transparent layer at the original pixel density. The animated
+// background, guide and rewards stay outside it. Let labels settle first.
+let layer, cachedItems, quietFrames = 0;
+document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
+function drawPile() {
+  const items = session.items;
+  if (!session.resting || items.length < 8 || session.sweep ||
+      items.some((j) => j.poke || !j.skinSettled || j.sc !== 1)) {
+    cachedItems = null;
+    quietFrames = 0;
+    paintPile();
+    return;
+  }
+  if (quietFrames < 24) {
+    quietFrames++;
+    paintPile();
+    return;
+  }
+  layer ??= document.createElement('canvas');
+  if (cachedItems !== items || layer.width !== cv.width || layer.height !== cv.height) {
+    layer.width = cv.width;
+    layer.height = cv.height;
+    const target = layer.getContext('2d');
+    if (!target) return paintPile();
+    target.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, extra * cv.width / viewWidth, 0);
+    withContext(target, paintPile);
+    cachedItems = items;
+  }
+  C.drawImage(layer, -extra, 0, viewWidth, H);
 }
 
 function render() {
@@ -52,10 +90,7 @@ function render() {
   motionArt();
   decor();
   rewards.field();
-  for (const j of session.items) {
-    draw(j);
-    if (j.ice) ice(j);
-  }
+  drawPile();
   C.restore();
   if (input.tool < 0 && !session.finishing && !rewards.active()) tutorial();
   buttons();

@@ -104,6 +104,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
   j.pressure = 0;
   j.compliance = clamp((j.r - 25) / 24, 0, 1.8);
   for (const c of j.cons) {
+    c.jellyLink = true;
     c.rest = c.length;
     c.base = c.stiffness;
   }
@@ -135,14 +136,23 @@ function anim(j) {
   j.sv += (1 - j.sc) * 0.2;
   j.sv *= 0.8;
   j.sc += j.sv;
+  if (Math.abs(j.sc - 1) + Math.abs(j.sv) < 0.00001) {
+    j.sc = 1;
+    j.sv = 0;
+  }
   j.age++;
 } // sc-всплеск при слиянии (только визуальный)
 
 function removeBlob(j) {
   j.gone = true;
-  Composite.remove(session.engine.world, j.hard ? j.parts : [...j.parts, j.hub, ...j.cons]);
 }
 function pruneRemoved() {
+  // Commit one batch between physics steps. Retain the order of survivors
+  // and all level geometry; Matter rebuilds its detector on the next update.
+  const world = session.engine.world;
+  world.bodies = world.bodies.filter((body) => !body.owner?.gone);
+  world.constraints = world.constraints.filter((link) => !link.bodyA?.owner?.gone);
+  Composite.setModified(world, true, true, false);
   session.items = session.items.filter((j) => !j.gone);
 }
 

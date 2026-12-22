@@ -109,6 +109,48 @@ async function run() {
   const { finishTool } = await import('../src/play/boosters.js');
   const { render, scenery } = await import('../src/render/scene.js');
   const { rewards } = await import('../src/render/rewards.js');
+  // node tests/game.cjs --bench. Measure active physics and geometry separately.
+  // Block merges to keep the workload constant. Canvas calls here are mocks.
+  if (process.argv.includes('--bench')) {
+    const { stepPhysics } = await import('../src/play/session.js');
+    const { sync } = await import('../src/physics/blobs.js');
+    const { outline, smoothSkin } = await import('../src/render/blobs.js');
+    const { Mode } = await import('../src/core/modes.js');
+    const median = (a) => a.sort((a, b) => a - b)[a.length >> 1].toFixed(3);
+    screen.page = null;
+    for (const count of [24, 60, 96]) {
+      s.mode = Mode.ROW;
+      reset();
+      for (const j of s.items) removeBlob(j);
+      pruneRemoved();
+      for (let i = 0; i < count; i++) {
+        const j = createBlob(26 + (i % 12) * 28, 578 - Math.floor(i / 12) * 29,
+          2, false, i % 2 ? 'circle' : 'square');
+        j.gray = true;
+        addBody(j);
+      }
+      const physics = [], geometry = [];
+      for (let frame = 0; frame < 160; frame++) {
+        const t = performance.now();
+        stepPhysics();
+        for (const j of s.items) { sync(j); smoothSkin(j); j.age++; }
+        const u = performance.now();
+        for (const j of s.items) outline(j);
+        const end = performance.now();
+        if (frame >= 40) { physics.push(u - t); geometry.push(end - u); }
+      }
+      assert.equal(s.items.length, count);
+      const checksum = s.items.reduce((v, j) => v + j.x + j.y, 0);
+      assert.ok(Number.isFinite(checksum));
+      if (process.env.JELLY_TRACE) {
+        const positions = s.items.flatMap((j) => [...j.parts, j.hub].map((p) =>
+          [p.position.x, p.position.y, p.velocity.x, p.velocity.y]));
+        require('node:fs').writeFileSync(process.env.JELLY_TRACE + count, JSON.stringify(positions));
+      }
+      console.log(count, 'physics ms', median(physics), 'outlines ms', median(geometry), 'positions', checksum);
+    }
+    return;
+  }
   const step = (n = 1) => {
     for (let i = 0; i < n; i++) {
       const result = tick();
@@ -462,6 +504,35 @@ async function run() {
   pointer('down', 150, 360);
   pointer('up', 150, 360);
   assert.equal(s.shots, 2);
+  // A settled pile should paint its numbers once. Touch and resize must
+  // invalidate the bitmap, and batch removal must clear the Matter cache.
+  play(1);
+  empty();
+  const { smoothSkin, poke } = await import('../src/render/blobs.js');
+  const { Composite } = globalThis.Matter;
+  for (let i = 0; i < 10; i++) smoothSkin(placeBlob(30 + i * 32, 500, 128));
+  s.resting = true;
+  for (let i = 0; i < 25; i++) render();
+  printed = [];
+  render();
+  assert.ok(!printed.includes('128'));
+  canvas.width += 1;
+  render();
+  assert.ok(printed.includes('128'));
+  canvas.width -= 1;
+  render();
+  printed = [];
+  poke(s.items[0], 30, 500);
+  render();
+  assert.ok(printed.includes('128'));
+  printed = null;
+  const world = s.engine.world;
+  Composite.allBodies(world);
+  Composite.allConstraints(world);
+  s.items.slice(1).forEach(removeBlob);
+  pruneRemoved();
+  assert.equal(Composite.allBodies(world).length, s.items[0].parts.length + 4);
+  assert.deepEqual(Composite.allConstraints(world), s.items[0].cons);
   const previous = localStorage.getItem;
   localStorage.getItem = (key) =>
     ({ jtools: '{}', jbest: '"Infinity"', 'jelly.campaign.v1': '65535' })[key];

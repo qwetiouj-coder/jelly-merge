@@ -1,6 +1,16 @@
 import { ctx } from '../core/viewport.js';
 
-const C = ctx;
+let C = ctx;
+// All drawing helpers use the same live binding, including gradients and paths.
+export function withContext(target, paint) {
+  const previous = C;
+  C = target;
+  try {
+    paint();
+  } finally {
+    C = previous;
+  }
+}
 function box(x, y, w, h, r, c, line) {
   C.beginPath();
   C.roundRect(x, y, w, h, r);

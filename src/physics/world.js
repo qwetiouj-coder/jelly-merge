@@ -10,7 +10,7 @@ import {
 } from '../core/rules.js';
 import { FPS, SUBSTEPS, clamp, session } from '../core/state.js';
 import { FLOOR, H, L, W, viewWidth } from '../core/viewport.js';
-import { Bodies, Body, Composite, Engine } from './matter.js';
+import { Bodies, Body, Composite, Engine, optimizeContacts } from './matter.js';
 import { wakePile } from './pile.js';
 import { fxSound } from '../sound/audio.js';
 
@@ -30,6 +30,7 @@ function build(preview = false) {
     velocityIterations: 6,
     constraintIterations: 3,
   });
+  if (!preview) optimizeContacts(e);
   const o = { isStatic: true, friction: 0, frictionStatic: 0, restitution: 0.18 };
   Composite.add(e.world, [
     session.mode === Mode.SLOPE

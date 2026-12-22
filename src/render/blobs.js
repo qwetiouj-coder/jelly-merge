@@ -1,6 +1,6 @@
 import { Mode } from '../core/modes.js';
 import { clamp, screen, session, time } from '../core/state.js';
-import { H, ctx, cv, extra, viewWidth } from '../core/viewport.js';
+import { H, cv, extra, viewWidth } from '../core/viewport.js';
 import { bead, profile } from '../physics/blobs.js';
 import { C, dot, grad, star } from './drawing.js';
 import { pal } from './palette.js';
@@ -8,6 +8,8 @@ import { pal } from './palette.js';
 // Filter only the displayed surface. Fast throws still follow the simulation.
 function smoothSkin(j) {
   if (!j.skin) j.skin = j.parts.map((p) => ({ ...p.position }));
+  if (session.resting && j.displayOutline && j.skinSettled) return;
+  j.skinSettled = true;
   const moving = Math.hypot(j.vx, j.vy);
   for (let i = 0; i < j.parts.length; i++) {
     const p = j.parts[i].position,
@@ -17,6 +19,7 @@ function smoothSkin(j) {
       d = Math.hypot(u, v);
     if (d < 0.32 && moving < 0.65) continue;
     const gain = clamp(0.14 + Math.max(0, d - 1.6) * 0.17 + Math.max(0, moving - 0.7) * 0.22, 0.14, 1);
+    j.skinSettled = false;
     j.displayOutline = null;
     q.x += gain * u;
     q.y += gain * v;
@@ -41,8 +44,32 @@ function hull(P) {
   lo.pop();
   return lo.concat(up);
 }
-// контур тела: по 8 точек на окружности каждой частицы → оболочка → sc-масштаб → pad (метаболы)
-// у «призрака» (без частиц) — круг с лёгкой волной и растяжением по горизонтали от скорости прицела
+// The hull of identical particle polygons is the Minkowski sum of the
+// centers' hull and one polygon. Merge their CCW edges from the leftmost
+// vertex instead of sorting up to 144 samples per blob.
+function ring(n) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (((i + n / 2) % n) * Math.PI) / (n / 2);
+    return [Math.cos(a), Math.sin(a)];
+  });
+}
+const octagon = ring(8), dodecagon = ring(12);
+function expandedHull(points, radius, rim) {
+  const centers = hull(points.map(({ x, y }) => [x, y]));
+  const n = centers.length, m = rim.length, result = [];
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    const p = centers[i % n], r = rim[j % m];
+    result.push([p[0] + r[0] * radius, p[1] + r[1] * radius]);
+    if (i === n) { j++; continue; }
+    if (j === m) { i++; continue; }
+    const q = centers[(i + 1) % n], s = rim[(j + 1) % m];
+    const cross = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]);
+    if (cross >= 0) i++;
+    if (cross <= 0) j++;
+  }
+  return result;
+}
 function outline(j, k = 1, pad = 1.5) {
   if (j.hard)
     return Array.from({ length: 48 }, (_, i) => [
@@ -68,25 +95,10 @@ function outline(j, k = 1, pad = 1.5) {
         }
       });
     } else {
-      h = hull(
-        points.flatMap(({ x, y }) =>
-          Array.from({ length: 12 }, (_, i) => [
-            x + rr * Math.cos((i * Math.PI) / 6),
-            y + rr * Math.sin((i * Math.PI) / 6),
-          ]),
-        ),
-      );
+      h = expandedHull(points, rr, dodecagon);
     }
   } else if (j.hub) {
-    const P = [];
-    for (const p of j.skin || j.parts.map((q) => q.position)) {
-      const rr = j.parts[0].circleRadius;
-      for (let m = 0; m < 8; m++) {
-        const a = (m * Math.PI) / 4;
-        P.push([p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr]);
-      }
-    }
-    h = hull(P);
+    h = expandedHull(j.skin || j.parts.map((p) => p.position), j.parts[0].circleRadius, octagon);
     cx = j.x;
     cy = j.y;
   } else {
@@ -111,13 +123,13 @@ function outline(j, k = 1, pad = 1.5) {
 // сглаживание: quadraticCurveTo через середины рёбер оболочки
 function path(h) {
   const n = h.length;
-  ctx.beginPath();
-  ctx.moveTo((h[n - 1][0] + h[0][0]) / 2, (h[n - 1][1] + h[0][1]) / 2);
+  C.beginPath();
+  C.moveTo((h[n - 1][0] + h[0][0]) / 2, (h[n - 1][1] + h[0][1]) / 2);
   for (let i = 0; i < n; i++) {
     const q = h[(i + 1) % n];
-    ctx.quadraticCurveTo(h[i][0], h[i][1], (h[i][0] + q[0]) / 2, (h[i][1] + q[1]) / 2);
+    C.quadraticCurveTo(h[i][0], h[i][1], (h[i][0] + q[0]) / 2, (h[i][1] + q[1]) / 2);
   }
-  ctx.closePath();
+  C.closePath();
 }
 
 function inside(h, x, y) {
@@ -171,6 +183,20 @@ function deform(j, hull) {
     return [x + u * drag + v * pinch, y + v * drag - u * pinch];
   });
 }
+function fits(h, x, y, w, b) {
+  const n = h.length;
+  for (let i = 0; i < n; i++) {
+    const p = h[i], q = h[(i + 1) % n], r = h[(i + 2) % n];
+    const dx = r[0] - p[0], dy = r[1] - p[1];
+    if (dx * (y - (p[1] + q[1]) / 2) - dy * (x - (p[0] + q[0]) / 2)
+        < Math.abs(dx) * b + Math.abs(dy) * w) return false;
+  }
+  return true;
+}
+
+const metrics = new Map();
+document.fonts?.addEventListener('loadingdone', () => metrics.clear());
+
 function draw(j, k = 1) {
   const base =
       j.hub && session.resting && j.sc === 1
@@ -235,25 +261,34 @@ function draw(j, k = 1) {
   const str = j.masked ? '?' : String(j.v);
   C.font = '600 40px Fredoka,Nunito,sans-serif';
   C.textBaseline = 'alphabetic';
-  const m = C.measureText(str);
+  let m = metrics.get(str);
+  if (!m) {
+    m = C.measureText(str);
+    metrics.set(str, m);
+  }
   let sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40),
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
   sx = Math.min(sx, sy * 1.16);
   const cy = y + b * 0.038;
-  path(h);
-  for (let i = 0; i < 9; i++) {
-    const a = m.width * sx * 0.52,
-      d = sy * 16;
-    if (
-      [-a, a].every((u) =>
-        [-d, d].every((v) =>
-          C.isPointInPath(((x + u + extra) * cv.width) / viewWidth, ((cy + v) * cv.height) / H),
-        ),
+  // For convex shapes, the polygon joining the curve endpoints is
+  // inside the quadratic path. Only borderline cases need Canvas hit tests.
+  const a = m.width * sx * 0.52, d = sy * 16;
+  if (j.shape === 'star' || j.pull || j.poke || !fits(h, x, cy, a, d)) {
+    path(h);
+    for (let i = 0; i < 9; i++) {
+      const a = m.width * sx * 0.52,
+        d = sy * 16;
+      if (
+        [-a, a].every((u) =>
+          [-d, d].every((v) =>
+            C.isPointInPath(((x + u + extra) * cv.width) / viewWidth, ((cy + v) * cv.height) / H),
+          ),
+        )
       )
-    )
-      break;
-    sx *= 0.92;
-    sy *= 0.92;
+        break;
+      sx *= 0.92;
+      sy *= 0.92;
+    }
   }
   if (j.hub) {
     if (!j.textPose) j.textPose = { x, y: cy, sx, sy };

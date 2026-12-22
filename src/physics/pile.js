@@ -45,9 +45,15 @@ function settle() {
 // A merge or split can create a small body entirely inside a larger one.
 // Move the whole particle mesh together, preserving its velocity and shape.
 function releaseTrapped() {
-  for (const j of session.items) sync(j);
+  let largest = 0;
+  for (const j of session.items) {
+    sync(j);
+    largest = Math.max(largest, j.r);
+  }
+  // No possible containment if all radii are similar.
+  if (!session.items.some((j) => j.r < largest * 0.82)) return;
   for (const small of session.items) {
-    if (small.ice || small.stuck) continue;
+    if (small.ice || small.stuck || small.r >= largest * 0.82) continue;
     for (const big of session.items) {
       if (small.r >= big.r * 0.82 || (session.mode === Mode.DIVIDER && small.side !== big.side))
         continue;
