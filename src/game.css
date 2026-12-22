@@ -54,18 +54,18 @@ body{font-weight:550}
 .nodes button:last-child:disabled:after{display:none}
 #water{position:absolute;inset:0}
 .chapterHandle{
-  position:absolute;left:25%;width:50%;height:14cqw;z-index:2;
+  position:absolute;left:16%;width:68%;height:15cqw;overflow:hidden;z-index:2;
   background:none;border:0;border-radius:0;cursor:grab;
 }
 .chapterHandle:active{cursor:grabbing;transform:none}
 .chapterHandle::before{
-  content:"";position:absolute;inset:0 0 auto;height:10cqw;
-  background:url(../assets/chapter-handles.webp) center top/100% 200% no-repeat;
+  content:"";position:absolute;inset:-3.2cqw 0 auto;height:16cqw;
+  background:url(../assets/chapter-handles.webp?v=2) center top/100% 200% no-repeat;
   filter:drop-shadow(0 .6cqw .6cqw #10213d66);
 }
 #chapterUp{top:0}
 #chapterDown{bottom:0}
-#chapterDown::before{top:auto;bottom:0;background-position:center bottom}
+#chapterDown::before{top:auto;bottom:-3.2cqw;background-position:center bottom}
 main.pulling #jungle{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
 main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;transition:none}
 #jungle{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
