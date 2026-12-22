@@ -1,21 +1,42 @@
 import { Mode } from '../core/modes.js';
-import { floorY, randomShape } from '../core/rules.js';
+import { floorY, launchBound, onesStage, randomShape } from '../core/rules.js';
 import { FPS, SUBSTEPS, clamp, input, randomValue, session } from '../core/state.js';
 import { L, TOP, W } from '../core/viewport.js';
 import { addBody, createBlob, sync } from '../physics/blobs.js';
+import { predictCross } from '../physics/cross.js';
 import { sticky } from '../physics/challenges.js';
 import { Body, Engine, Events } from '../physics/matter.js';
 import { build, stepWorld } from '../physics/world.js';
 import { fxSound } from '../sound/audio.js';
 
+const SHOT_SPEED = 11;
+
 function nextShotValue() {
-  if (session.mode === Mode.ONES) return Math.random() < 0.9 ? 1 : 2;
+  if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
   if (session.mode !== Mode.TUTORIAL) return randomValue();
   if (!session.shots) return 4;
   const values = [4, 8, 16, 32, 32, 64];
   return values[Math.floor(Math.random() * values.length)];
 }
+// A chain can change the stage while aiming or waiting for the next shot.
+// Only unlaunched blobs change. Keep the gesture and clamp the larger radius.
+function syncOnesStage() {
+  const value = onesStage().value;
+  if (!value) return;
+  if (session.nextValue !== value) {
+    session.nextValue = value;
+    session.preview = createBlob(314, 106, value);
+  }
+  if (session.current && session.current.v !== value) {
+    const j = createBlob(session.current.x, TOP, value);
+    const bound = launchBound(j);
+    j.x = clamp(j.x, bound, W - bound);
+    session.current = j;
+    session.dirty = true;
+  }
+}
 function spawn() {
+  if (session.mode === Mode.ONES) session.nextValue = onesStage().value ?? session.nextValue;
   if (session.shots) fxSound('spawn', 0.55);
   session.wind =
     session.mode === Mode.WIND
@@ -64,8 +85,8 @@ function launch(world, pj) {
   j.hard = pj.hard;
   addBody(
     j,
-    input.dx * input.power * 11,
-    input.dy * input.power * 11 + (session.mode === Mode.GRAVITY ? 2 : 0),
+    input.dx * input.power * SHOT_SPEED,
+    input.dy * input.power * SHOT_SPEED + (session.mode === Mode.GRAVITY ? 2 : 0),
     world,
   );
   return j;
@@ -91,8 +112,9 @@ function contact(pair) {
     return true;
   }
 }
-// Прогноз выполняется в отдельной банке с теми же стенами и шагом времени.
 function predict(pj) {
+  if (session.mode === Mode.CROSS) return predictCross(pj, input.power * SHOT_SPEED);
+  // Other modes use an isolated simulation with the same walls and timestep.
   const sim = build(true),
     j = launch(sim.world, pj),
     points = [];
@@ -120,4 +142,4 @@ function updateGuide() {
   session.dirty = false;
 }
 
-export { blow, contact, launch, predict, spawn, updateGuide };
+export { blow, contact, launch, predict, spawn, syncOnesStage, updateGuide };

@@ -1,5 +1,5 @@
 import { Mode } from '../core/modes.js';
-import { fanLevel, targetText } from '../core/rules.js';
+import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
 import { player } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
@@ -128,7 +128,13 @@ function panel() {
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots)
     label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
-  else if (session.mode === Mode.DIVIDER) label('Один жест — два броска', 180, 686, 13);
+  else if (session.mode === Mode.ONES) {
+    const next = nextOnesStage();
+    const hint = next
+      ? 'С ' + formatPoints(next.from) + ' очков — только ' + next.name
+      : 'До конца уровня — только восьмёрки';
+    label(hint, 180, 686, 13);
+  } else if (session.mode === Mode.DIVIDER) label('Один жест — два броска', 180, 686, 13);
   else if (session.mode === Mode.GRAVITY) {
     const arrow = (n) => ['↓', '←', '→'][Math.floor(n / 5) % 3];
     label(
@@ -158,12 +164,19 @@ function panel() {
       650,
     );
 }
+function hitsPile(x, y, radius) {
+  for (const j of session.items) {
+    const dx = x - j.x, dy = y - j.y, r = j.r + radius - 1;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
 function trajectory(pj, guide) {
   let last = pj,
     dist = 0,
     end = last;
   for (const [x, y] of guide) {
-    if (session.items.some((a) => Math.hypot(x - a.x, y - a.y) < a.r + pj.r - 1)) break;
+    if (hitsPile(x, y, pj.r)) break;
     const step = Math.hypot(x - last.x, y - last.y);
     if (dist + step >= 13) {
       const k = (13 - dist) / step;

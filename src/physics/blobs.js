@@ -2,6 +2,8 @@ import { radiusFor } from '../core/rules.js';
 import { clamp, session } from '../core/state.js';
 import { Bodies, Body, Composite, Constraint } from './matter.js';
 
+export const AIR_DRAG = 0.009;
+
 // Normalized centers of the soft perimeter particles, in winding order.
 function profile(shape, v) {
   const ring = (n, r, start = 0) =>
@@ -53,7 +55,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
       j.x,
       j.y,
       j.r,
-      { restitution: 0.52, friction: 0.08, frictionAir: 0.009, density: 0.0008 },
+      { restitution: 0.52, friction: 0.08, frictionAir: AIR_DRAG, density: 0.0008 },
       40,
     );
     p.owner = j;
@@ -72,7 +74,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
     restitution: 0.12 + 0.005 * j.r,
     friction: 0.025,
     frictionStatic: 0.02,
-    frictionAir: 0.009,
+    frictionAir: AIR_DRAG,
     density: 0.0006,
     slop: 0.5,
   };

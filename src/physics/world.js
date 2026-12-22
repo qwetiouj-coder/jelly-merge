@@ -11,6 +11,7 @@ import {
 import { FPS, SUBSTEPS, clamp, session } from '../core/state.js';
 import { FLOOR, H, L, W, viewWidth } from '../core/viewport.js';
 import { Bodies, Body, Composite, Engine, optimizeContacts } from './matter.js';
+import { createCross, rotateCross } from './cross.js';
 import { wakePile } from './pile.js';
 import { fxSound } from '../sound/audio.js';
 
@@ -49,9 +50,7 @@ function build(preview = false) {
       Composite.add(e.world, Bodies.rectangle(x + w / 2, y + h / 2, w, h, o));
   if (session.mode === Mode.CROSS) {
     const a = preview ? session.engine.rotor[0].angle : 0;
-    e.rotor = [0, Math.PI / 2].map((b) =>
-      Bodies.rectangle(180, 420, 230, 24, { ...o, angle: a + b, chamfer: { radius: 8 } }),
-    );
+    e.rotor = createCross(o, a);
     Composite.add(e.world, e.rotor);
   }
   installMotion(e, o, preview);
@@ -126,13 +125,9 @@ function updateMotion() {
   }
 }
 
-function rotateCross(e) {
-  if (e.rotor) for (const p of e.rotor) Body.setAngle(p, p.angle + 0.003, true);
-}
-
 function stepWorld(engine, seconds) {
   motion(engine, seconds);
-  rotateCross(engine);
+  if (engine.rotor) rotateCross(engine);
   Engine.update(engine, 1000 / (FPS * SUBSTEPS));
 }
 

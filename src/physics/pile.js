@@ -4,6 +4,7 @@ import { ground, insetAt } from '../core/rules.js';
 import { clamp, session } from '../core/state.js';
 import { L, W } from '../core/viewport.js';
 import { sync } from './blobs.js';
+import { crossNearPile } from './cross.js';
 import { Body } from './matter.js';
 
 function wakePile() {
@@ -30,6 +31,7 @@ function settle() {
     return;
   }
   if (++session.quiet >= 32) {
+    if (session.engine.rotor && crossNearPile()) return;
     session.resting = true;
     for (const j of session.items) {
       j.vx = j.vy = j.wind = 0;

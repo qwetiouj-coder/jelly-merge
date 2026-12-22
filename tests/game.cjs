@@ -149,6 +149,32 @@ async function run() {
       }
       console.log(count, 'physics ms', median(physics), 'outlines ms', median(geometry), 'positions', checksum);
     }
+    // Keep the rotor under load and vary aim every tick. Include the
+    // predictor in the measurement, but exclude canvas and initial warmup.
+    const { updateGuide } = await import('../src/play/shots.js');
+    s.mode = Mode.CROSS;
+    reset();
+    for (let i = 0; i < 18; i++) {
+      const j = createBlob(46 + (i % 6) * 53, 547 - Math.floor(i / 6) * 110, [2, 4, 8][i % 3]);
+      j.gray = true;
+      addBody(j);
+    }
+    const aiming = [];
+    input.aim = true;
+    input.power = 0.85;
+    for (let i = 0; i < 310; i++) {
+      const angle = 1.2 * Math.sin(i / 50);
+      input.dx = Math.sin(angle);
+      input.dy = Math.cos(angle);
+      s.dirty = true;
+      const t = performance.now();
+      tick();
+      updateGuide();
+      if (i >= 70) aiming.push(performance.now() - t);
+    }
+    assert.equal(s.items.length, 23);
+    assert.ok(s.guide.length && s.items.every((j) => Number.isFinite(j.x + j.y)));
+    console.log('Cross, 23 blobs, tick + aim ms', median(aiming), 'p95', aiming[228].toFixed(3));
     return;
   }
   const step = (n = 1) => {
@@ -392,6 +418,102 @@ async function run() {
     step();
     assert.equal(s.nextClear, 10000);
   }
+  // Level 7 keeps rotating while the pile sleeps. Predicting a shot should
+  // never create a second Matter world or change the real one.
+  play(7);
+  step(150);
+  assert.ok(s.resting);
+  const rotor = s.engine.rotor[0];
+  const angle = rotor.angle;
+  const timestamp = s.engine.timing.timestamp;
+  step(60);
+  assert.ok(Math.abs(rotor.angle - angle - 0.36) < 1e-10);
+  assert.equal(s.engine.timing.timestamp, timestamp);
+  const { Engine } = globalThis.Matter;
+  const update = Engine.update;
+  let guide;
+  try {
+    Engine.update = () => assert.fail('Unexpected simulation in cross preview');
+    guide = predict(s.current);
+  } finally {
+    Engine.update = update;
+  }
+  assert.ok(guide.length > 10 && guide.at(-1)[1] < 420);
+  pointer('down', 180, 240);
+  pointer('up', 180, 240);
+  assert.ok(!s.resting);
+  const flying = s.items.at(-1);
+  step(10);
+  // Guide samples odd substeps. Compare the next sample with real free flight.
+  const { stepWorld } = await import('../src/physics/world.js');
+  const { sync } = await import('../src/physics/blobs.js');
+  stepWorld(s.engine, s.elapsed);
+  sync(flying);
+  assert.ok(Math.hypot(flying.x - guide[10][0], flying.y - guide[10][1]) < 0.01);
+  step(100);
+  assert.ok(s.items.every((j) => Number.isFinite(j.x + j.y)));
+
+  // A motionless blob in the swept area must wake before the blade arrives.
+  play(7);
+  empty();
+  const waiting = createBlob(255, 495, 2);
+  addBody(waiting);
+  s.resting = true;
+  step(20);
+  assert.ok(s.resting);
+  step(60);
+  assert.ok(!s.resting && s.engine.timing.timestamp > 0);
+
+  page('map');
+  get('nodes').children[8].onclick();
+  assert.equal(get('goal').textContent, '16 000');
+  get('start').onclick();
+  assert.equal(s.mode, 9);
+  assert.equal(s.current.v, 1);
+  s.score = 1998;
+  pointer('down', 0, 230);
+  pointer('move', 0, 310);
+  const power = input.power;
+  const a1 = createBlob(120, 600, 1), b1 = createBlob(140, 600, 1);
+  for (const j of [a1, b1]) {
+    addBody(j);
+    j.age = 10;
+  }
+  step();
+  assert.equal(s.score, 2000);
+  assert.ok(input.aim && input.power === power && power > 0);
+  assert.ok(s.current.x >= launchBound(s.current));
+  assert.deepEqual([s.current.v, s.preview.v, s.nextValue], [2, 2, 2]);
+  pointer('up', 0, 310);
+  const dropped = s.items.at(-1);
+  assert.equal(dropped.v, 2);
+  s.score = 4000;
+  step();
+  assert.equal(s.current, null);
+  assert.equal(s.preview.v, 4);
+  step(33);
+  assert.equal(s.current.v, 4);
+  assert.equal(dropped.v, 2);
+  reset();
+  for (const [score, value] of [[2000, 2], [3999, 2], [4000, 4], [7999, 4],
+      [8000, 8], [10000, 8], [15999, 8]]) {
+    s.score = score;
+    step();
+    assert.ok(!s.dead && !s.finishing);
+    assert.deepEqual([s.current.v, s.nextValue, s.preview.v], [value, value, value]);
+    for (let i = 0; i < 8; i++) {
+      spawn();
+      assert.equal(s.current.v, value);
+      assert.equal(s.preview.v, value);
+    }
+  }
+  s.score = 16000;
+  step();
+  assert.ok(s.won);
+  get('rb').onclick();
+  assert.equal(s.score, 0);
+  assert.equal(s.current.v, 1);
+  assert.ok([1, 2].includes(s.preview.v));
   play(22);
   s.nextValue = 32;
   spawn();

@@ -35,9 +35,26 @@ const places = [
   [98, 473],
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
-const goal = (n) => (n === Mode.RED ? 14000 : 10000);
+function goal(n) {
+  if (n === Mode.ONES) return 16000;
+  return n === Mode.RED ? 14000 : 10000;
+}
 
-const targetText = (n) => String(goal(n)).replace(/(\d)(\d{3})$/, '$1 $2');
+const stages = [
+  { from: 0, value: null },
+  { from: 2000, value: 2, name: 'двойки' },
+  { from: 4000, value: 4, name: 'четвёрки' },
+  { from: 8000, value: 8, name: 'восьмёрки' },
+];
+function onesStage() {
+  return stages.findLast((stage) => session.score >= stage.from);
+}
+function nextOnesStage() {
+  return stages.find((stage) => session.score < stage.from);
+}
+
+const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
+const targetText = (n) => formatPoints(goal(n));
 const jungleFirst = places.length + 1;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
@@ -102,6 +119,7 @@ export {
   canMerge,
   fanLevel,
   floorY,
+  formatPoints,
   goal,
   ground,
   inJungle,
@@ -110,6 +128,8 @@ export {
   launchBound,
   ledges,
   movingLevel,
+  nextOnesStage,
+  onesStage,
   places,
   platforms,
   radiusFor,

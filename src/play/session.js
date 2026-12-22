@@ -3,13 +3,14 @@ import { fanLevel, goal, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
 import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
+import { crossNearPile, rotateCross } from '../physics/cross.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
-import { releaseTrapped, settle, softenPile } from '../physics/pile.js';
+import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
 import { build, stepWorld, updateMotion } from '../physics/world.js';
 import { advanceSweep, clearSmall } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
-import { blow, spawn } from './shots.js';
+import { blow, spawn, syncOnesStage } from './shots.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 import { fxSound, landSfx, soundScene } from '../sound/audio.js';
@@ -42,7 +43,14 @@ function reset() {
 }
 function stepPhysics() {
   updateMotion();
-  if (session.resting) return;
+  if (session.resting) {
+    if (!session.engine.rotor) return;
+    if (!crossNearPile()) {
+      for (let s = 0; s < SUBSTEPS; s++) rotateCross(session.engine);
+      return;
+    }
+    wakePile();
+  }
   for (let s = 0; s < SUBSTEPS; s++) {
     releaseTrapped();
     if (!s) softenPile();
@@ -64,6 +72,7 @@ function tick() {
     return;
   }
   stepPhysics();
+  if (session.mode === Mode.ONES) syncOnesStage();
   clearSmall();
   let danger = false;
   for (const j of session.items) {
@@ -86,7 +95,10 @@ function tick() {
   if (session.gust && !--session.gust && fanLevel()) JellyAudio.fanSpeed(0.1);
   if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt && !session.gust) pulse();
   if (fanLevel() && session.score >= session.fanAt && !session.gust) fan();
-  if (!movingLevel()) settle();
+  if (session.mode === Mode.CROSS) {
+    settle();
+    session.dirty = true;
+  } else if (!movingLevel()) settle();
   else if (Math.round(session.elapsed * FPS) % 5 === 0) session.dirty = true;
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
   if (session.danger > 5 && time.now - session.warning > 1.5) {
