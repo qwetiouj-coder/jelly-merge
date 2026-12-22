@@ -8,6 +8,8 @@ import { Body } from './matter.js';
 import { wakePile } from './pile.js';
 
 function seedChallenge() {
+  if (session.mode === Mode.DROUGHT) session.nextValue = 256;
+  if (session.mode === Mode.MONKEY) session.nextValue = 32;
   if (session.mode === Mode.HOVER) {
     for (const [x, y, vx] of [[81, 346, 1.5], [279, 346, -1.5], [180, 478, -1.2]]) {
       const j = createBlob(x, y, 2, false, randomShape());
@@ -178,6 +180,10 @@ function unsafe(j) {
 
 function startingRow(mode) {
   switch (mode) {
+    case Mode.DROUGHT:
+      return [[63, 128], [180, 512], [297, 256]];
+    case Mode.MONKEY:
+      return [[48, 16], [125, 32], [212, 64], [300, 16]];
     case Mode.TARGET:
       return [[70, 512], [186, 256], [292, 128]];
     case Mode.BUTTON:

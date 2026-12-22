@@ -1,3 +1,4 @@
+import { dryOut, quakeGravity } from '../physics/hazards.js';
 import { arrivalSound } from '../sound/effects.js';
 import { Mode } from '../core/modes.js';
 import { floorY, launchBound, onesStage, randomShape } from '../core/rules.js';
@@ -15,6 +16,11 @@ import { wildForce } from '../physics/wild.js';
 const SHOT_SPEED = 11;
 
 function nextShotValue() {
+  if (session.mode === Mode.DROUGHT) {
+    const values = [512, 256, 128, 256, 128, 64];
+    return values[(session.shots + 1) % values.length];
+  }
+  if (session.mode === Mode.MONKEY) return [16, 16, 32, 32, 64, 128][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
   if (session.mode === Mode.BRIDGE && session.engine.bridge)
     return [4, 8, 8, 16, 16, 32][Math.floor(Math.random() * 6)];
@@ -89,6 +95,7 @@ function spawn() {
   session.dirty = true;
 }
 function launch(world, pj) {
+  if (session.mode === Mode.DROUGHT && world === session.engine.world) dryOut();
   const j = createBlob(pj.x, TOP, pj.v, false, pj.shape);
   if (session.mode === Mode.DARK && world === session.engine.world)
     j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
@@ -134,11 +141,14 @@ function* forecast(pj, batch) {
   if (direct) return direct;
   const sim = build(true), j = launch(sim.world, pj), points = [];
   const start = session.elapsed;
+  const startTick = session.engine.wild?.tick || 0;
   let stop = false;
   Events.on(sim, 'collisionStart', (e) => {
     for (const p of e.pairs) if (p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
   for (let i = 0; i < limit && !stop; i++) {
+    if (session.mode === Mode.QUAKE)
+      sim.gravity.x = quakeGravity(startTick + 1 + Math.floor(i / SUBSTEPS));
     applyForces(j, true);
     stepWorld(sim, start + (i + 1) / (FPS * SUBSTEPS));
     if (session.mode === Mode.WATER && j.hub.velocity.y < 0) stop = true;

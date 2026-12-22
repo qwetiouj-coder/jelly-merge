@@ -57,7 +57,7 @@ function nextOnesStage() {
 const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 const targetText = (n) => formatPoints(goal(n));
 const jungleFirst = Mode.JUNGLE;
-const jungleLast = Mode.BOWL;
+const jungleLast = Mode.MONKEY;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
 const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
@@ -96,6 +96,9 @@ const sizes = {
   [Mode.TARGET]: 0.66,
   [Mode.BUTTON]: 0.77,
   [Mode.BOWL]: 0.83,
+  [Mode.LIGHTNING]: 0.87,
+  [Mode.DROUGHT]: 0.76,
+  [Mode.MONKEY]: 0.78,
   [Mode.MARK]: 0.84,
   [Mode.RESIN]: 0.87,
   [Mode.SPROUT]: 0.88,

@@ -1,3 +1,4 @@
+import { hazardTick } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { randomShape, radiusFor } from '../core/rules.js';
 import { session as s, clamp } from '../core/state.js';
@@ -169,6 +170,7 @@ function sprout(w) {
 export function wildTick() {
   const w = s.engine.wild, thrown = w.shots !== s.shots;
   w.shots = s.shots;
+  if (s.mode >= Mode.QUAKE) return hazardTick(w, thrown);
   switch (s.mode) {
     case Mode.GEYSER:
       if (thrown && s.shots % 4 === 0) w.jet = 30;

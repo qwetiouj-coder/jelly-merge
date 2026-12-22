@@ -47,6 +47,10 @@ export const Mode = Object.freeze({
   PIPES: 44,
   SPROUT: 45,
   BOWL: 46,
+  QUAKE: 47,
+  LIGHTNING: 48,
+  DROUGHT: 49,
+  MONKEY: 50,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;

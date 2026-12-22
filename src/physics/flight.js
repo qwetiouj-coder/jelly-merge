@@ -1,3 +1,4 @@
+import { quakeGravity } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { floorY, insetAt, radiusFor } from '../core/rules.js';
 import { FPS, SUBSTEPS, input, session } from '../core/state.js';
@@ -40,6 +41,8 @@ function freeFlight(pj, speed, limit) {
     const depth = rho ? submerged(y, r) : 0;
     const friction = depth ? dragInWater(depth) * dt * dt / scale : 0;
     vx *= drag - friction;
+    if (mode === Mode.QUAKE)
+      vx += quakeGravity((engine.wild.tick || 0) + 1 + Math.floor(i / SUBSTEPS)) * gravity.scale * dt * dt;
     vy = vy * (drag - friction) + fall * (depth ? 1 - liftInWater(depth, rho) : 1);
     x += vx;
     y += vy;

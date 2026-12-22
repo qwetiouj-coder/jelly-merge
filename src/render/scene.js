@@ -1,3 +1,4 @@
+import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
@@ -76,6 +77,8 @@ function drawPile() {
 
 function render() {
   beginFrame();
+  C.save();
+  shakeField(session.engine.wild);
   sea();
   panel();
   if (session.mode) {
@@ -106,6 +109,7 @@ function render() {
   drawHeart();
   if (session.engine.wild) wildOverlay();
   if (session.mode === Mode.WATER) reflections();
+  C.restore();
   C.restore();
   if (input.tool < 0 && !session.finishing && !rewards.active()) tutorial();
   buttons();

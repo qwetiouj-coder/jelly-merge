@@ -1,3 +1,4 @@
+import { hazardHint, weather, weatherOverlay } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { session as s } from '../core/state.js';
 import { FLOOR, W, L } from '../core/viewport.js';
@@ -6,6 +7,7 @@ import { leaf, stem } from './obstacles.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
 export function jungleHint() {
+  if (s.mode >= Mode.QUAKE) return hazardHint(s.engine.wild);
   const w = s.engine.wild;
   switch (s.mode) {
     case Mode.GEYSER: return 'Ходов до гейзеров · ' + (4 - s.shots % 4);
@@ -96,6 +98,7 @@ function basin() {
 }
 
 export function drawWild() {
+  if (s.mode >= Mode.QUAKE) return weather(s.engine.wild);
   const w = s.engine.wild;
   C.save();
   switch (s.mode) {
@@ -195,6 +198,7 @@ function darkness() {
 }
 
 export function wildOverlay() {
+  if (s.mode >= Mode.QUAKE) return weatherOverlay(s.engine.wild);
   if (s.mode === Mode.DARK) darkness();
   const w = s.engine.wild, j = w.mark;
   if (!j || j.gone) return;
