@@ -63,6 +63,7 @@ function get(id) {
   return nodes.get(id);
 }
 get('c').parentElement = element();
+const events = {};
 Object.assign(globalThis, {
   Matter: require('../vendor/matter.min.js'),
   window: {},
@@ -71,7 +72,7 @@ Object.assign(globalThis, {
   innerHeight: 740,
   devicePixelRatio: 2,
   getComputedStyle: () => ({ paddingTop: '0', paddingBottom: '0' }),
-  addEventListener: noop,
+  addEventListener(name, fn) { events[name] = fn; },
   requestAnimationFrame: noop,
   matchMedia: () => ({ matches: false }),
   Image: class {},
@@ -159,6 +160,25 @@ async function run() {
   globalThis.performance = realClock;
   page('map');
   assert.equal(available(), 1);
+  const board = get('c').parentElement;
+  board.clientHeight = 740;
+  function pullChapter(id, dy, end = 'pointerup') {
+    const target = get(id);
+    target.closest = () => target;
+    const event = { target, pointerId: 1, isPrimary: true, button: 0, clientX: 180, clientY: 20 };
+    events.pointerdown(event);
+    event.clientY += dy;
+    events.pointermove(event);
+    events[end](event);
+  }
+  pullChapter('chapterUp', 18);
+  assert.ok(!board.classList.upper);
+  pullChapter('chapterUp', 100, 'pointercancel');
+  assert.ok(!board.classList.upper);
+  pullChapter('chapterUp', 100);
+  assert.ok(board.classList.upper);
+  pullChapter('chapterDown', -100);
+  assert.ok(!board.classList.upper);
   get('chapterUp').onclick();
   assert.ok(get('jungle').classList.locked);
   get('chapterLock').onclick();

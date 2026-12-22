@@ -50,6 +50,7 @@ function closeDialog() {
   $('over').style.display = 'none';
 }
 function page(name) {
+  cancelDrag();
   releaseHome();
   screen.page = name;
   main.classList.toggle('forestGame', inJungle());
@@ -163,11 +164,11 @@ route.beginPath();
 for (const point of places) route.lineTo(...point);
 route.stroke();
 function setChapter(upper) {
+  cancelDrag();
   const locked = !unlocked(jungleFirst);
   main.classList.add('browsing');
   main.classList.toggle('upper', upper);
   $('water').inert = upper;
-  $('chapterUp').hidden = upper;
   $('jungle').inert = !upper;
   $('jungle').setAttribute('aria-hidden', String(!upper));
   $('jungle').classList.toggle('locked', locked);
@@ -199,23 +200,44 @@ $('chapterUp').onclick = () => setChapter(true);
 $('chapterDown').onclick = () => setChapter(false);
 let chapterDrag = null,
   suppressTap = false;
+function cancelDrag() {
+  if (!chapterDrag) return;
+  chapterDrag = null;
+  main.classList.remove('pulling');
+}
 addEventListener('pointerdown', (e) => {
+  if (screen.page !== 'map' || !e.isPrimary || e.button !== 0) return;
   suppressTap = false;
-  if (screen.page === 'map' && e.isPrimary && e.button === 0)
-    chapterDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  const handle = e.target.closest('.chapterHandle');
+  handle?.setPointerCapture(e.pointerId);
+  chapterDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, handle, upper: main.classList.contains('upper') };
 });
-addEventListener('pointercancel', () => (chapterDrag = null));
+addEventListener('pointermove', (e) => {
+  const d = chapterDrag;
+  if (!d?.handle || d.id !== e.pointerId) return;
+  const dy = e.clientY - d.y;
+  if (Math.hypot(e.clientX - d.x, dy) > 7 * S) suppressTap = true;
+  if (!suppressTap) return;
+  const progress = (d.upper ? 1 : 0) + dy / main.clientHeight;
+  main.style.setProperty('--pull', Math.max(0, Math.min(1, progress)) * 100 + '%');
+  main.classList.add('pulling');
+});
+addEventListener('pointercancel', (e) => {
+  if (chapterDrag?.id === e.pointerId) cancelDrag();
+});
+addEventListener('blur', cancelDrag);
 addEventListener(
   'pointerup',
   (e) => {
     const d = chapterDrag;
     if (!d || d.id !== e.pointerId) return;
-    chapterDrag = null;
+    cancelDrag();
     const dy = e.clientY - d.y;
-    if (screen.page !== 'map' || Math.abs(dy) < 40 * S || Math.abs(dy) < Math.abs(e.clientX - d.x))
-      return;
+    const dx = e.clientX - d.x;
+    if (d.handle && Math.hypot(dx, dy) > 7 * S) suppressTap = true;
+    if (Math.abs(dy) < 40 * S || Math.abs(dy) < Math.abs(dx)) return;
     suppressTap = true;
-    setChapter(!main.classList.contains('upper'));
+    if (!d.handle || (d.upper ? dy < 0 : dy > 0)) setChapter(!d.upper);
   },
   true,
 );

@@ -53,10 +53,24 @@ body{font-weight:550}
 .nodes button:last-child img{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
 .nodes button:last-child:disabled:after{display:none}
 #water{position:absolute;inset:0}
-:is(#chapterUp,#chapterDown){position:absolute;top:1.55%;height:11.5cqw;left:31%;width:38%;border-radius:8cqw;font-size:4.2cqw;background:linear-gradient(#319e82,#14716e);font-weight:800;z-index:2}
-#jungle{position:absolute;inset:0;transform:translateY(-110%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
+.chapterHandle{
+  position:absolute;left:25%;width:50%;height:14cqw;z-index:2;
+  background:none;border:0;border-radius:0;cursor:grab;
+}
+.chapterHandle:active{cursor:grabbing;transform:none}
+.chapterHandle::before{
+  content:"";position:absolute;inset:0 0 auto;height:10cqw;
+  background:url(../assets/chapter-handles.webp) center top/100% 200% no-repeat;
+  filter:drop-shadow(0 .6cqw .6cqw #10213d66);
+}
+#chapterUp{top:0}
+#chapterDown{bottom:0}
+#chapterDown::before{top:auto;bottom:0;background-position:center bottom}
+main.pulling #jungle{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
+main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;transition:none}
+#jungle{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
 .browsing #water,.browsing #c{transition:transform .38s ease,opacity .28s}
-.upper #water,.upper #c{transform:translateY(104%);opacity:0}
+.upper #water,.upper #c{transform:translateY(100%);opacity:0}
 .upper #jungle{transform:translateY(0);visibility:visible;transition-delay:0s}
 .forest,.chains{position:absolute;top:9.16%;height:89%;width:var(--field-width);left:50%;transform:translateX(-50%);border-radius:7.7cqw;overflow:hidden;pointer-events:none}
 .forest{background:url(../assets/jungle.svg?v=19) center/100% 100% no-repeat #134b3b;border:2px solid #afffbb}
@@ -84,7 +98,7 @@ body:has(main.forestGame){background:radial-gradient(ellipse at 50% 12%,#206955,
 
 /* Jelly UI pack: controls, map markers and result dialog. */
 button{--jelly-idle:var(--sky-square);--jelly-down:var(--sky-square-down)}
-nav button,#back,:is(#chapterUp,#chapterDown),#menu .pill,section button,.nodes button{
+nav button,#back,#menu .pill,section button,.nodes button{
  background:var(--jelly-idle) center/100% 100% no-repeat;
  border:0;box-shadow:none;border-radius:0;color:white;text-shadow:0 .45cqw .4cqw #35164eaa;
  clip-path:none;
@@ -93,7 +107,6 @@ nav button svg,#back svg{filter:drop-shadow(0 .45cqw 0 #35164e80)}
 #mu.off{--jelly-idle:var(--gray-square);--jelly-down:var(--gray-square)}
 #pause{--jelly-idle:var(--mango-square);--jelly-down:var(--mango-square-down)}
 #back{--jelly-idle:var(--grape-square);--jelly-down:var(--grape-square-down)}
-:is(#chapterUp,#chapterDown){--jelly-idle:var(--lime-wide);--jelly-down:var(--lime-wide-down)}
 #menu .pill,section button{--jelly-idle:var(--mango-wide);--jelly-down:var(--mango-wide-down);background:var(--jelly-idle) center/100% 100% no-repeat;border:0;box-shadow:none;color:white;border-radius:0;padding:0 2cqw 1cqw}
 #menu .mint,section button.primary{--jelly-idle:var(--lime-wide);--jelly-down:var(--lime-wide-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white;box-shadow:none}
 #menu .pill:after,section button:after{display:none}
@@ -101,7 +114,7 @@ nav button svg,#back svg{filter:drop-shadow(0 .45cqw 0 #35164e80)}
 .nodes button:disabled{background:var(--gray-round) center/100% 100% no-repeat;color:#f0e9fa;box-shadow:none;opacity:.85}
 .nodes button.done:not(.sel){--jelly-idle:var(--lime-round);--jelly-down:var(--lime-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white}
 .nodes button.sel{--jelly-idle:var(--mango-round);--jelly-down:var(--mango-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white;box-shadow:none;filter:drop-shadow(0 0 .65cqw white)}
-nav button:active,#back:active,:is(#chapterUp,#chapterDown):active,#menu .pill:active,section button:active,.nodes button:not(:disabled):active{background-image:var(--jelly-down);transform:translateY(.5cqw) scale(.97)}
+nav button:active,#back:active,#menu .pill:active,section button:active,.nodes button:not(:disabled):active{background-image:var(--jelly-down);transform:translateY(.5cqw) scale(.97)}
 .goal:before{background:var(--gold-star) center/contain no-repeat;clip-path:none}
 section{position:relative;width:88%;padding:11cqw 7cqw 6cqw;background:var(--dialog) center/100% 100% no-repeat;box-shadow:none;border:0;border-radius:0;font-weight:700;text-shadow:0 .35cqw .45cqw #481451}
 section h2{position:absolute;top:-6cqw;left:8%;width:84%;height:17cqw;display:grid;place-items:center;margin:0;padding:0 1.5cqw 1.4cqw;background:var(--grape-wide) center/100% 100% no-repeat;font-size:5.7cqw}
