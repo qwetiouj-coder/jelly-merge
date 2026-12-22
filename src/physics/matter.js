@@ -122,3 +122,85 @@ Resolver.solveVelocity = function velocity(pairs, delta) {
     }
   }
 };
+
+// Matter projects each polygon onto each edge normal. The jelly particles
+// are regular, non-rotating polygons with the same initial orientation.
+// For matching side counts only the endpoints of the two opposite edges
+// can be extrema. Test both endpoints to preserve rounding and tie order.
+const { Collision } = globalThis.Matter;
+const generalAxes = Collision._overlapAxes;
+function project(p, axis) {
+  return p.x * axis.x + p.y * axis.y;
+}
+Collision._overlapAxes = function particleAxes(out, a, b, axes) {
+  const half = axes.length;
+  if (a.length !== half * 2 || b.length !== a.length ||
+      !a[0].body.jellyParticle || !b[0].body.jellyParticle || a[0].body.angle || b[0].body.angle)
+    return generalAxes(out, a, b, axes);
+  let min = Infinity, best;
+  for (let i = 0; i < half; i++) {
+    const axis = axes[i], j = i + half, k = j + 1 === a.length ? 0 : j + 1;
+    const minA = Math.min(project(a[i], axis), project(a[i + 1], axis));
+    const maxB = Math.max(project(b[j], axis), project(b[k], axis));
+    const minB = Math.min(project(b[i], axis), project(b[i + 1], axis));
+    const maxA = Math.max(project(a[j], axis), project(a[k], axis));
+    const depth = Math.min(maxA - minB, maxB - minA);
+    if (depth < min) {
+      min = depth;
+      best = axis;
+      if (min <= 0) break;
+    }
+  }
+  out.axis = best;
+  out.overlap = min;
+};
+
+// Iterations use the same contacts and normals. Gather the inputs once so
+// the inner solver only needs the impulses and the updated separation.
+const generalPosition = Resolver.solvePosition;
+const preparePosition = Resolver.preSolvePosition;
+Resolver.preSolvePosition = function preparePositions(pairs) {
+  preparePosition(pairs);
+  const cache = denseWorlds.get(pairs);
+  if (!cache) return;
+  const rows = cache.positions ??= [];
+  rows.length = pairs.length >= 96 ? pairs.length : 0;
+  for (let i = 0; i < rows.length; i++) {
+    const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
+    if (!pair.isActive || pair.isSensor || a.isSleeping || b.isSleeping) {
+      rows.length = 0;
+      return;
+    }
+    const r = rows[i] ??= {};
+    r.pair = pair;
+    r.a = a.positionImpulse;
+    r.b = b.positionImpulse;
+    r.nx = c.normal.x;
+    r.ny = c.normal.y;
+    r.px = c.penetration.x;
+    r.py = c.penetration.y;
+    r.slop = pair.slop;
+    r.ma = a.isStatic ? 0 : Resolver._positionDampen / a.totalContacts;
+    r.mb = b.isStatic ? 0 : Resolver._positionDampen / b.totalContacts;
+    r.factor = a.isStatic || b.isStatic ? 2 : 1;
+  }
+};
+Resolver.solvePosition = function positions(pairs, delta, damping) {
+  const rows = denseWorlds.get(pairs)?.positions;
+  if (!rows?.length || damping !== 1) return generalPosition(pairs, delta, damping);
+  const scale = Math.min(1, delta / Common._baseDelta);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    r.separation = r.nx * (r.b.x + r.px - r.a.x) + r.ny * (r.b.y + r.py - r.a.y);
+  }
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    r.pair.separation = r.separation;
+    const d = (r.separation - r.slop * scale) * r.factor;
+    const x = r.nx * d, y = r.ny * d;
+    r.a.x += x * r.ma;
+    r.a.y += y * r.ma;
+    r.b.x -= x * r.mb;
+    r.b.y -= y * r.mb;
+  }
+};

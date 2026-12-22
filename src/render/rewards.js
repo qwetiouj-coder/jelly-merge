@@ -201,11 +201,13 @@ const rewards = (() => {
     C.restore();
   }
   function overlay() {
+    if (!banner && !bursts.length) return;
     C.save();
     C.beginPath();
     C.roundRect(L - 1, 82, W - 2 * L + 2, 582, 26);
     C.clip();
     if (banner?.rank === 3 && !reduced.matches) {
+      C.save();
       const u = time.now - banner.start;
       for (let i = 0; i < 32; i++) {
         const f = u - (i % 8) * 0.055;
@@ -213,14 +215,15 @@ const rewards = (() => {
         C.globalAlpha = Math.max(0, 1 - u / 1.24);
         star(L + ((i * 137) % (W - 2 * L)), 86 + f * f * 680, 6 + (i % 10), '#ffc01c');
       }
+      C.restore();
     }
-    C.restore();
-    C.save();
-    C.beginPath();
-    C.roundRect(L - 1, 82, W - 2 * L + 2, 582, 26);
-    C.clip();
-    bursts = bursts.filter((b) => time.now - b.start < b.duration);
-    bursts.forEach(impact);
+    let count = 0;
+    for (const b of bursts) {
+      if (time.now - b.start >= b.duration) continue;
+      bursts[count++] = b;
+      impact(b);
+    }
+    bursts.length = count;
     C.restore();
     if (!banner) return;
     const { rank, start, y } = banner,

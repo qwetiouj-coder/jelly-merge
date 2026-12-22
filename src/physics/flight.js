@@ -1,0 +1,50 @@
+import { Mode } from '../core/modes.js';
+import { floorY, insetAt, radiusFor } from '../core/rules.js';
+import { FPS, SUBSTEPS, input, session } from '../core/state.js';
+import { L, TOP, W } from '../core/viewport.js';
+import { AIR_DRAG, bead, profile } from './blobs.js';
+import { hitsCross } from './cross.js';
+
+// Without external contacts each particle experiences the same acceleration.
+// Mirror Matter's integration until the floor. Return null if a side rebound,
+// non-uniform force or obstacle requires the full deformable simulation.
+function freeFlight(pj, speed, limit) {
+  const { mode, engine, elapsed } = session;
+  if (session.wind || engine.shelves || engine.float || mode === Mode.LEDGES ||
+      mode === Mode.SLOPE || mode === Mode.GRAVITY) return null;
+  const gravity = engine.gravity;
+  const dt = 1000 / (FPS * SUBSTEPS);
+  const scale = dt / globalThis.Matter.Common._baseDelta;
+  const drag = 1 - AIR_DRAG * scale;
+  const fall = gravity.y * gravity.scale * dt * dt;
+  const r = radiusFor(pj.v);
+  let bottom = r, width = r;
+  if (!pj.hard && !engine.rotor) {
+    const pr = bead(pj.shape) * r;
+    bottom = width = r * 0.44;
+    for (const [u, v] of profile(pj.shape, pj.v)) {
+      bottom = Math.max(bottom, v * r + pr);
+      width = Math.max(width, Math.abs(u) * r + pr);
+    }
+  }
+  const floor = floorY() - bottom;
+  const left = mode === Mode.DIVIDER && pj.x > 180 ? 185 : L;
+  const right = mode === Mode.DIVIDER && pj.x < 180 ? 175 : W - L;
+  const points = [];
+  let x = pj.x, y = TOP, vx = input.dx * speed * scale, vy = input.dy * speed * scale;
+  for (let i = 0; i < limit; i++) {
+    vx *= drag;
+    vy = vy * drag + fall;
+    x += vx;
+    y += vy;
+    const inset = engine.sides ? insetAt(elapsed + (i + 1) * dt / 1000) : 0;
+    const wall = x <= left + width + inset || x >= right - width - inset;
+    if (wall && !engine.rotor) return null;
+    const hit = wall || y >= floor || (engine.rotor && hitsCross(x, y, r, i + 1));
+    if (i % SUBSTEPS === 0 || hit) points.push([x, y]);
+    if (hit) break;
+  }
+  return points;
+}
+
+export { freeFlight };

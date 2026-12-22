@@ -15,6 +15,7 @@ function cancel() {
   input.tool = -1;
   stopPull();
   input.drag = null;
+  session.forecast = session.twinForecast = null;
   input.aim = false;
   input.power = input.dx = 0;
   input.dy = 1;
@@ -47,12 +48,15 @@ function move(e) {
   const u = x - input.drag.x,
     v = Math.max(0, y - input.drag.y),
     d = Math.hypot(u, v);
-  input.power = clamp((d - 5) / 115, 0, 1);
+  const power = clamp((d - 5) / 115, 0, 1);
   const edge = (u < 0 ? session.current.x : W - session.current.x) - L - insetAt(session.elapsed),
-    limit = Math.min(1.29, Math.asin(Math.min(1, edge / (session.current.r + 25 + input.power * 72))));
+    limit = Math.min(1.29, Math.asin(Math.min(1, edge / (session.current.r + 25 + power * 72))));
   const angle = clamp(Math.atan2(u, v), -limit, limit);
-  input.dx = Math.sin(angle);
-  input.dy = Math.cos(angle);
+  const dx = Math.sin(angle), dy = Math.cos(angle);
+  if (power === input.power && dx === input.dx && dy === input.dy) return;
+  input.power = power;
+  input.dx = dx;
+  input.dy = dy;
   session.dirty = true;
   const level = Math.floor(input.power * 4);
   if (session.mode % 2 === 0 && AC) {

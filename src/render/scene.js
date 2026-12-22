@@ -40,8 +40,11 @@ let layer, cachedItems, quietFrames = 0;
 document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
 function drawPile() {
   const items = session.items;
-  if (!session.resting || items.length < 8 || session.sweep ||
-      items.some((j) => j.poke || !j.skinSettled || j.sc !== 1)) {
+  // Between two endless bonus pops the pile is frozen. Removing a blob
+  // replaces the items array, which invalidates the layer automatically.
+  const frozen = !!session.sweep?.queue;
+  if ((!session.resting && !frozen) || items.length < 8 ||
+      items.some((j) => j.poke || (!frozen && (!j.skinSettled || j.sc !== 1)))) {
     cachedItems = null;
     quietFrames = 0;
     paintPile();
@@ -54,10 +57,12 @@ function drawPile() {
   }
   layer ??= document.createElement('canvas');
   if (cachedItems !== items || layer.width !== cv.width || layer.height !== cv.height) {
-    layer.width = cv.width;
-    layer.height = cv.height;
+    if (layer.width !== cv.width) layer.width = cv.width;
+    if (layer.height !== cv.height) layer.height = cv.height;
     const target = layer.getContext('2d');
     if (!target) return paintPile();
+    target.resetTransform();
+    target.clearRect(0, 0, layer.width, layer.height);
     target.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, extra * cv.width / viewWidth, 0);
     withContext(target, paintPile);
     cachedItems = items;

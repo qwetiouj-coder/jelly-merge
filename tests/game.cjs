@@ -99,7 +99,7 @@ async function run() {
   const { player } = await import('../src/core/storage.js');
   const { play, page, finish, show } = await import('../src/ui/navigation.js');
   const { tick, reset } = await import('../src/play/session.js');
-  const { spawn, launch, predict } = await import('../src/play/shots.js');
+  const { spawn, launch, predict, updateGuide } = await import('../src/play/shots.js');
   const { W, L, S, extra } = await import('../src/core/viewport.js');
   const { goal, canMerge, launchBound, radiusFor } = await import('../src/core/rules.js');
   const { addBody, createBlob, removeBlob, pruneRemoved } = await import('../src/physics/blobs.js');
@@ -151,7 +151,6 @@ async function run() {
     }
     // Keep the rotor under load and vary aim every tick. Include the
     // predictor in the measurement, but exclude canvas and initial warmup.
-    const { updateGuide } = await import('../src/play/shots.js');
     s.mode = Mode.CROSS;
     reset();
     for (let i = 0; i < 18; i++) {
@@ -175,6 +174,25 @@ async function run() {
     assert.equal(s.items.length, 23);
     assert.ok(s.guide.length && s.items.every((j) => Number.isFinite(j.x + j.y)));
     console.log('Cross, 23 blobs, tick + aim ms', median(aiming), 'p95', aiming[228].toFixed(3));
+    // Time each fresh pointer update, including the first slice of a
+    // ricochet. Subsequent frames finish it if the player holds still.
+    for (const mode of [Mode.ENDLESS, Mode.MOON, Mode.DIVIDER, Mode.MOVING_LEDGES]) {
+      s.mode = mode;
+      reset();
+      const samples = [];
+      for (let i = 0; i < 85; i++) {
+        const angle = Math.sin(i * 0.32) * 1.25;
+        input.dx = Math.sin(angle);
+        input.dy = Math.cos(angle);
+        input.power = (i % 10) / 10;
+        s.dirty = true;
+        const t = performance.now();
+        updateGuide();
+        if (i >= 15) samples.push(performance.now() - t);
+      }
+      console.log('Mode', mode, 'aim mean ms',
+        (samples.reduce((a, b) => a + b) / samples.length).toFixed(3));
+    }
     return;
   }
   const step = (n = 1) => {
@@ -514,6 +532,65 @@ async function run() {
   assert.equal(s.score, 0);
   assert.equal(s.current.v, 1);
   assert.ok([1, 2].includes(s.preview.v));
+  // Free flight must match a real throw on ordinary, lunar, heavy and
+  // hidden-value levels, with no second simulation or change to the pile.
+  for (const mode of [0, 1, 12, 13, 16, 22, 24, 28]) {
+    play(mode);
+    const pj = s.current;
+    let points;
+    try {
+      Engine.update = () => assert.fail('Unexpected simulation on a clear path');
+      points = predict(pj);
+    } finally {
+      Engine.update = update;
+    }
+    const sim = build(true);
+    const blob = launch(sim.world, pj);
+    assert.ok(points.length > 10);
+    for (let i = 0; i < (points.length - 2) * 2; i++) {
+      stepWorld(sim, (i + 1) / 120);
+      if (i % 2) continue;
+      sync(blob);
+      const [x, y] = points[i / 2];
+      assert.ok(Math.hypot(blob.x - x, blob.y - y) < 0.01, 'free flight ' + mode);
+    }
+  }
+
+  // A new drag replaces the unfinished prediction. Compare both complete
+  // lines to the synchronous solver, including wall bounces and wind.
+  for (const mode of [6, 12, 16, 17, 23, 27]) {
+    play(mode);
+    input.power = 1;
+    input.dx = 0.96;
+    input.dy = 0.28;
+    updateGuide();
+    const previous = s.guide;
+    assert.ok(previous.length);
+    if (mode === 12) assert.ok(s.forecast);
+    input.dx = -0.96;
+    s.dirty = true;
+    updateGuide();
+    assert.notEqual(s.guide, previous);
+    assert.ok(s.guide[0][0] < s.current.x);
+    for (let i = 0; i < 10; i++) updateGuide();
+    assert.equal(s.forecast, null);
+    assert.equal(s.twinForecast, null);
+    assert.deepEqual(s.guide, predict(s.current));
+    if (s.twin) assert.deepEqual(s.secondGuide, predict(s.twin));
+    reset();
+    assert.equal(s.forecast, null);
+    assert.equal(s.guide.length, 0);
+  }
+  play(12);
+  input.power = 1;
+  input.dx = 1;
+  input.dy = 0;
+  updateGuide();
+  assert.ok(s.forecast);
+  reset();
+  assert.equal(s.forecast, null);
+  updateGuide();
+  assert.equal(s.guide[0][0], 180);
   play(22);
   s.nextValue = 32;
   spawn();
@@ -655,6 +732,40 @@ async function run() {
   pruneRemoved();
   assert.equal(Composite.allBodies(world).length, s.items[0].parts.length + 4);
   assert.deepEqual(Composite.allConstraints(world), s.items[0].cons);
+  // An endless sweep can freeze a pile before the normal sleep threshold.
+  // Cache it between pops and repaint exactly the remaining set on removal.
+  play(0);
+  empty();
+  for (let i = 0; i < 10; i++) placeBlob(30 + i * 32, 500, 128);
+  s.sweep = { queue: [...s.items], index: 0 };
+  for (let i = 0; i < 25; i++) render();
+  printed = [];
+  render();
+  assert.ok(!printed.includes('128'));
+  removeBlob(s.items[0]);
+  pruneRemoved();
+  render();
+  assert.equal(printed.filter((n) => n === '128').length, 18);
+  printed = null;
+  reset();
+
+  // Verify optimized projections against Matter, including the 10-sided
+  // minimum, larger beads, different radii and separated polygons.
+  const { Bodies, Collision } = globalThis.Matter;
+  for (const r of [2.4, 5, 9.2, 11, 13, 15, 17, 19, 21, 23, 26, 42]) {
+    const a = Bodies.circle(80, 320, r, { jellyParticle: true });
+    for (let i = 0; i < 16; i++) {
+      const t = i * Math.PI / 8, d = (i % 3 + 0.5) * r;
+      const b = Bodies.circle(80 + Math.cos(t) * d, 320 + Math.sin(t) * d, r + 0.2,
+        { jellyParticle: true });
+      const fast = {}, reference = {};
+      Collision._overlapAxes(fast, a.vertices, b.vertices, a.axes);
+      b.jellyParticle = false;
+      Collision._overlapAxes(reference, a.vertices, b.vertices, a.axes);
+      assert.equal(fast.axis, reference.axis);
+      assert.equal(fast.overlap, reference.overlap);
+    }
+  }
   const previous = localStorage.getItem;
   localStorage.getItem = (key) =>
     ({ jtools: '{}', jbest: '"Infinity"', 'jelly.campaign.v1': '65535' })[key];

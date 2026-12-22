@@ -3,7 +3,7 @@ import { floorY, launchBound, onesStage, randomShape } from '../core/rules.js';
 import { FPS, SUBSTEPS, clamp, input, randomValue, session } from '../core/state.js';
 import { L, TOP, W } from '../core/viewport.js';
 import { addBody, createBlob, sync } from '../physics/blobs.js';
-import { predictCross } from '../physics/cross.js';
+import { freeFlight } from '../physics/flight.js';
 import { sticky } from '../physics/challenges.js';
 import { Body, Engine, Events } from '../physics/matter.js';
 import { build, stepWorld } from '../physics/world.js';
@@ -112,34 +112,56 @@ function contact(pair) {
     return true;
   }
 }
-function predict(pj) {
-  if (session.mode === Mode.CROSS) return predictCross(pj, input.power * SHOT_SPEED);
-  // Other modes use an isolated simulation with the same walls and timestep.
-  const sim = build(true),
-    j = launch(sim.world, pj),
-    points = [];
+// The common case needs no preview world. For ricochets and special forces
+// keep the full solver, including wall contact, wind and obstacle motion.
+function* forecast(pj, batch) {
+  const limit = session.mode === Mode.MOON ? 950 : 350;
+  const direct = freeFlight(pj, input.power * SHOT_SPEED, limit);
+  if (direct) return direct;
+  const sim = build(true), j = launch(sim.world, pj), points = [];
+  const start = session.elapsed;
   let stop = false;
   Events.on(sim, 'collisionStart', (e) => {
     for (const p of e.pairs) if (contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
-  for (let i = 0; i < (session.mode === Mode.MOON ? 950 : 350) && !stop; i++) {
+  for (let i = 0; i < limit && !stop; i++) {
     blow(j);
-    stepWorld(sim, session.elapsed + (i + 1) / (FPS * SUBSTEPS));
-    if (i % 2 === 0 || stop) {
+    stepWorld(sim, start + (i + 1) / (FPS * SUBSTEPS));
+    if (i % SUBSTEPS === 0 || stop) {
       sync(j);
       points.push([j.x, j.y]);
     }
+    if (!stop && (i + 1) % batch === 0 && i + 1 < limit) yield points;
   }
   Events.off(sim);
   Engine.clear(sim);
   return points;
 }
 
+function predict(pj) {
+  return forecast(pj, Infinity).next().value;
+}
+
 function updateGuide() {
-  if (session.sweep || !session.current || input.tool >= 0 || !session.dirty) return;
-  session.guide = predict(session.current);
-  if (session.twin) session.secondGuide = predict(session.twin);
-  session.dirty = false;
+  if (session.sweep || !session.current || input.tool >= 0) return;
+  if (session.dirty || session.motionDirty) {
+    // Let gestures supersede long rebounds immediately. Periodic refreshes
+    // of moving obstacles update the whole line at once to avoid flicker.
+    const batch = session.dirty ? 96 : Infinity;
+    session.forecast = forecast(session.current, batch);
+    session.twinForecast = session.twin ? forecast(session.twin, batch) : null;
+    session.dirty = session.motionDirty = false;
+  }
+  if (session.forecast) {
+    const { value, done } = session.forecast.next();
+    session.guide = value;
+    if (done) session.forecast = null;
+  }
+  if (session.twinForecast) {
+    const { value, done } = session.twinForecast.next();
+    session.secondGuide = value;
+    if (done) session.twinForecast = null;
+  }
 }
 
 export { blow, contact, launch, predict, spawn, syncOnesStage, updateGuide };

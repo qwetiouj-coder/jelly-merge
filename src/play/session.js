@@ -99,7 +99,7 @@ function tick() {
     settle();
     session.dirty = true;
   } else if (!movingLevel()) settle();
-  else if (Math.round(session.elapsed * FPS) % 5 === 0) session.dirty = true;
+  else if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
   if (session.danger > 5 && time.now - session.warning > 1.5) {
     session.warning = time.now;
@@ -109,6 +109,7 @@ function tick() {
   if (session.cooldown > 0 && !--session.cooldown) spawn();
 }
 function ageEffects() {
+  let alive = 0;
   for (const p of session.effects) {
     p.l -= p.k === 1 ? 0.018 : p.k === 2 ? 0.045 : 0.03;
     if (p.k === 0) {
@@ -117,8 +118,9 @@ function ageEffects() {
       p.vy += 0.12;
       p.vx *= 0.98;
     } else if (p.k === 1) p.y -= 0.7;
+    if (p.l > 0) session.effects[alive++] = p;
   }
-  if (session.effects.length) session.effects = session.effects.filter((p) => p.l > 0);
+  session.effects.length = alive;
 }
 
 export { reset, stepPhysics, tick };

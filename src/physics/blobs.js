@@ -71,6 +71,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
     pr = j.r * bead(j.shape),
     g = -j.id;
   const o = {
+    jellyParticle: true,
     restitution: 0.12 + 0.005 * j.r,
     friction: 0.025,
     frictionStatic: 0.02,

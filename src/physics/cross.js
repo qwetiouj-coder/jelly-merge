@@ -1,6 +1,4 @@
-import { FPS, SUBSTEPS, input, session } from '../core/state.js';
-import { FLOOR, L, TOP, W } from '../core/viewport.js';
-import { AIR_DRAG } from './blobs.js';
+import { SUBSTEPS, session } from '../core/state.js';
 import { Bodies, Body } from './matter.js';
 
 const cx = 180, cy = 420, arm = 115, halfWidth = 12, corner = 8;
@@ -42,29 +40,10 @@ function crossNearPile() {
   return false;
 }
 
-// Until first impact all particles share the same free flight. Integrate their
-// center at Matter's timestep, testing against the future angle at each step.
-function predictCross(pj, speed) {
-  const { gravity, rotor } = session.engine;
-  const dt = 1000 / (FPS * SUBSTEPS);
-  const scale = dt / globalThis.Matter.Common._baseDelta;
-  const drag = 1 - AIR_DRAG * scale;
-  const fall = gravity.y * gravity.scale * dt * dt;
-  const points = [];
-  let x = pj.x, y = TOP, vx = input.dx * speed * scale, vy = input.dy * speed * scale;
-  const r = pj.r;
-  for (let i = 0; i < 350; i++) {
-    vx *= drag;
-    vy = vy * drag + fall;
-    x += vx;
-    y += vy;
-    const angle = rotor[0].angle + (i + 1) * turn;
-    const hit = x <= L + r || x >= W - L - r || y >= FLOOR - r ||
-      (y >= cy - reach - r && nearBlade(x, y, r, Math.cos(angle), Math.sin(angle)));
-    if (i % SUBSTEPS === 0 || hit) points.push([x, y]);
-    if (hit) break;
-  }
-  return points;
+function hitsCross(x, y, radius, step) {
+  if (y < cy - reach - radius) return false;
+  const angle = session.engine.rotor[0].angle + step * turn;
+  return nearBlade(x, y, radius, Math.cos(angle), Math.sin(angle));
 }
 
-export { createCross, crossNearPile, predictCross, rotateCross };
+export { createCross, crossNearPile, hitsCross, rotateCross };
