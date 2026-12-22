@@ -1,3 +1,4 @@
+import { musicScene } from '../sound/music.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { screen, session } from '../core/state.js';
@@ -78,6 +79,7 @@ function page(name) {
   $('home').hidden = name !== 'home';
   $('map').hidden = name !== 'map';
   $('pause').hidden = !!name;
+  if (name) musicScene();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
     jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
@@ -87,6 +89,7 @@ function page(name) {
 
 function restart() {
   reset();
+  musicScene();
   closeDialog();
 }
 function play(n) {
@@ -119,6 +122,7 @@ function show(end) {
   cancel();
   session.dead = end;
   session.paused = !end;
+  musicScene();
   $('fs').textContent = session.score;
   $('record').textContent = player.best;
   document.querySelector('h2').textContent = !end ? 'Пауза' : session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
@@ -133,6 +137,7 @@ $('pause').onclick = () => {
 };
 $('resume').onclick = () => {
   session.paused = false;
+  musicScene();
   closeDialog();
 };
 $('rb').onclick = () => {

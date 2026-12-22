@@ -16,7 +16,7 @@ import { applyForces, spawn, syncOnesStage } from './shots.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 
-import { wallSound } from '../sound/effects.js';
+import { impactSound } from '../sound/effects.js';
 
 function reset() {
   cancel();
@@ -30,7 +30,7 @@ function reset() {
   session.engine = build();
   Events.on(session.engine, 'collisionStart', (e) => {
     for (const p of e.pairs) touch(p);
-    wallSound(e.pairs);
+    impactSound(e.pairs);
   });
   Events.on(session.engine, 'collisionActive', (e) => {
     for (const p of e.pairs) touch(p);
