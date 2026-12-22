@@ -1,3 +1,4 @@
+import { arrivalSound } from '../sound/effects.js';
 import { Mode } from '../core/modes.js';
 import { floorY, launchBound, onesStage, randomShape } from '../core/rules.js';
 import { FPS, SUBSTEPS, clamp, input, randomValue, session } from '../core/state.js';
@@ -59,6 +60,11 @@ function spawn() {
     session.previewB = createBlob(322, 106, session.rightNext);
   }
   session.current.masked = session.mode === Mode.MYSTERY;
+  if (!session.current.masked) {
+    const largest = session.shots ? session.current.v :
+      session.items.reduce((v, j) => Math.max(v, j.v), session.current.v);
+    arrivalSound(largest);
+  }
   if (session.current.masked) session.current.r = 31;
   session.bonus = session.mode === Mode.EXTRA_SHOT && Math.random() < 0.5;
   if (session.mode === Mode.EXTRA_SHOT)

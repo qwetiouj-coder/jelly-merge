@@ -1,3 +1,4 @@
+import { bonusSound, prizeSound } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { addScore, grantTool } from '../core/storage.js';
@@ -46,6 +47,7 @@ function advanceSweep() {
   }
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
+    prizeSound();
     session.notice = (s.points ? 'Серия +' + s.points + '  ·  ' : '') + s.prize;
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;
@@ -60,6 +62,7 @@ function advanceSweep() {
   addScore(s.award);
   s.points += s.award;
   s.lastPop = time.now;
+  bonusSound(s.index);
   s.ticks = popTicks;
   session.notice = 'За серию  +' + s.points;
   rewards.burst(j.x, j.y, j.r, pal(j.v).base, Math.min(3, s.index - 1));

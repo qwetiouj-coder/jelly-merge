@@ -1,3 +1,4 @@
+import { prizeSound } from '../sound/effects.js';
 import { musicScene } from '../sound/music.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
@@ -154,6 +155,7 @@ function finish(result) {
   show(true);
   if (!session.won) return;
   $('prize').textContent = grantTool();
+  prizeSound();
   $('rb').before($('advance'));
   $('advance').hidden = false;
   $('advance').textContent =

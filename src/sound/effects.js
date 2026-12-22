@@ -40,6 +40,7 @@ function audible() {
 function makeSample(name) {
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(1, Math.ceil(rate * {
+    pulse: 0.37, lift: 0.33, gem: 0.47,
     tap: 0.085, wall: 0.225, slap: 0.275, launch: 0.29, jelly: 0.26, glass: 0.65,
   }[name]), rate);
   const data = buffer.getChannelData(0);
@@ -78,6 +79,23 @@ function makeSample(name) {
     }
   }
   switch (name) {
+    case 'pulse':
+      // Pitched thump with enough upper harmonics for phone speakers.
+      voice(0, 360, 98, 0.023, 0.41, 0.085, 0.002, 0.43);
+      voice(0.018, 214, 196, 0.032, 0.13, 0.08);
+      splash(0.004, 0.76, 254, 11);
+      break;
+    case 'lift':
+      voice(0, 148, 782, 0.085, 0.27, 0.086, 0.013, 0.27);
+      voice(0.026, 246, 1174, 0.072, 0.14, 0.074, 0.012);
+      splash(0.031, 0.44, 871, 14);
+      break;
+    case 'gem':
+      voice(0, 423, 392, 0.006, 0.26, 0.094, 0.002, 0.28);
+      voice(0.003, 784, 784, 0.01, 0.087, 0.115);
+      voice(0.004, 1572, 1572, 0.01, 0.056, 0.052);
+      voice(0.016, 1174, 1174, 0.01, 0.039, 0.077);
+      break;
     case 'tap':
       voice(0, 980, 530, 0.009, 0.14, 0.015, 0.0015);
       voice(0, 420, 265, 0.007, 0.1, 0.013, 0.001);
@@ -166,10 +184,70 @@ export function launchSound(power) {
   sound('launch', 0.82 + power * 0.24, 0.93 + 0.22 * power);
 }
 
+const scale = [0, 2, 4, 7, 9];
+const pitch = semitones => 2 ** (semitones / 12);
+const degree = i => scale[i % 5] + 12 * Math.floor(i / 5);
+
+// Fit the entire run inside the 0.8 s between successive bonus pops.
+export function bonusSound(index) {
+  if (!audible()) return;
+  const step = Math.max(0, index - 1);
+  const root = degree(step < 8 ? step : 5 + (step - 5) % 4);
+  const power = Math.min(1, step / 6);
+  sound('jelly', 0.9, 0.88 + 0.37 * power);
+  sound('gem', 1, pitch(root), 0.032);
+  if (index >= 2) sound('gem', 0.62, pitch(root + 7), 0.134 - power * 0.042);
+  if (index >= 4) sound('gem', 0.47, pitch(root + 12), 0.194 - power * 0.043);
+  if (index >= 6) sound('pulse', 0.61, 1 + power * 0.3);
+}
+
+export function prizeSound() {
+  if (!audible()) return;
+  sound('lift', 0.74, 1.16);
+  [0, 4, 7, 12, 19].forEach((n, i) => sound('gem', 0.82 - i * 0.054, pitch(n), 0.05 + i * 0.065));
+  sound('glass', 0.77, 784 / 659.25, 0.31);
+}
+
+// The launcher and pre-filled levels use a shorter arrival cue.
+export function arrivalSound(value) {
+  if (value < 256 || !audible()) return;
+  const rank = Math.min(5, Math.log2(value) - 8);
+  sound('lift', 0.64, 1 + 0.075 * rank);
+  sound('gem', 0.68, pitch(degree(rank)), 0.064);
+  sound('gem', 0.49, pitch(degree(rank) + 7), 0.135);
+}
+
+let lastAccent = -1, lastRank = -1;
+function milestone(value) {
+  const rank = Math.min(6, Math.log2(value) - 8);
+  const t = ctx.currentTime;
+  // A larger merge always wins over a simultaneous smaller one.
+  if (t - lastAccent < 0.23 && rank <= lastRank) return;
+  const level = t - lastAccent < 0.23 ? 0.72 : 1;
+  lastAccent = t;
+  lastRank = rank;
+  const rise = Math.min(4, rank);
+  sound('pulse', level, 1.23 - rise * 0.1);
+  sound('lift', level * 0.83, 0.93 + 0.08 * rise, 0.018);
+  const run = [0, 4, 7, 12, 16, 19, 24];
+  const count = 3 + rise;
+  const interval = 0.078 - 0.007 * rise;
+  for (let i = 0; i < count; i++) {
+    sound('gem', level * (0.75 - i * 0.046), pitch(run[i]), 0.065 + interval * i);
+  }
+  const end = 0.065 + (count - 1) * interval;
+  sound('glass', level * 0.95, 392 / 659.25 * pitch(run[count - 1]), end);
+  if (rank >= 3) sound('gem', level * 0.58, 1, end + 0.028);
+}
+
 const notes = [0, 2, 4, 7, 9, 12, 14, 16];
 export function mergeSound(value, combo) {
   if (!audible()) return;
   const t = ctx.currentTime;
+  if (value >= 256) {
+    milestone(value);
+    return;
+  }
   if (nextMerge > t + 0.115) return;
   const delay = Math.max(0, nextMerge - t);
   nextMerge = t + delay + 0.056;
@@ -177,7 +255,12 @@ export function mergeSound(value, combo) {
   sound('jelly', 1.04, 1.13 - 0.041 * size, delay);
   if (value > 1) {
     const note = notes[Math.min(notes.length - 1, combo - 1)];
-    sound('glass', 0.96, 2 ** (note / 12), delay + 0.047);
+    sound('glass', 0.96, pitch(note), delay + 0.047);
+    if (combo >= 2 && !delay) {
+      sound('gem', 0.65, pitch(note), 0.082);
+      if (combo >= 3) sound('gem', 0.44, pitch(note + 7), 0.14);
+      if (combo >= 5) sound('pulse', 0.55, 1.1);
+    }
   }
 }
 
