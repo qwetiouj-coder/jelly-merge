@@ -13,6 +13,9 @@ import { fxSound } from '../sound/audio.js';
 const SHOT_SPEED = 11;
 
 function nextShotValue() {
+  if (session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
+  if (session.mode === Mode.BRIDGE && session.engine.bridge)
+    return [4, 8, 8, 16, 16, 32][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
   if (session.mode !== Mode.TUTORIAL) return randomValue();
   if (!session.shots) return 4;
@@ -124,7 +127,7 @@ function* forecast(pj, batch) {
   const start = session.elapsed;
   let stop = false;
   Events.on(sim, 'collisionStart', (e) => {
-    for (const p of e.pairs) if (contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
+    for (const p of e.pairs) if (p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
   for (let i = 0; i < limit && !stop; i++) {
     applyForces(j, true);

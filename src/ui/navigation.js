@@ -1,3 +1,4 @@
+import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { screen, session } from '../core/state.js';
 import { completeLevel, grantTool, player } from '../core/storage.js';
@@ -20,8 +21,9 @@ function chooseJungle(n) {
   if (!unlocked(n)) return;
   jungleSelected = n;
   $('jungleStart').textContent = 'Уровень ' + (n - jungleFirst + 1);
-  $('chapterStatus').textContent = targetText(n);
-  $('chapterStatus').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
+  const target = n === Mode.TARGET ? '1024 за ' + MOVE_LIMIT + ' ходов' : targetText(n);
+  $('chapterStatus').textContent = target;
+  $('chapterStatus').setAttribute('aria-label', n === Mode.TARGET ? 'Собери ' + target : 'Цель ' + target + ' очков');
   [...$('jungleNodes').children].forEach((node, i) => {
     const id = jungleFirst + i;
     const done = i < player.jungleCompleted;
@@ -123,7 +125,7 @@ function show(end) {
   soundScene();
   $('fs').textContent = session.score;
   $('record').textContent = player.best;
-  document.querySelector('h2').textContent = end ? 'Банка полна!' : 'Пауза';
+  document.querySelector('h2').textContent = !end ? 'Пауза' : session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
   main.inert = true;
   $('over').style.display = 'flex';
   $('resume').style.display = end ? 'none' : 'grid';

@@ -3,7 +3,8 @@ import { fanLevel, ground, inJungle, insetAt, ledges, platforms } from '../core/
 import { FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
 import { FLOOR, L, LINE, W } from '../core/viewport.js';
 import { lossBoundary } from '../physics/challenges.js';
-import { hoverLeaves, lagoon } from './jungle.js';
+import { hangingVines, jungleObstacles } from './obstacles.js';
+import { lagoon } from './jungle.js';
 import { facet, goldStar, jellyImage, metal, trampoline } from './art.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
@@ -36,6 +37,7 @@ function sea() {
     C.fillStyle = grad(top, depth, '#022c3a91', '#053d3859', '#00212377');
     C.fillRect(L - 1.25, top, width, depth);
     if (session.mode === Mode.WATER) lagoon();
+    if (session.mode === Mode.HOVER) hangingVines();
     lossLine();
     C.restore();
     return;
@@ -126,7 +128,7 @@ function terrain() {
 }
 
 function decor() {
-  if (session.mode === Mode.HOVER) hoverLeaves();
+  if (session.mode >= Mode.HOURGLASS) jungleObstacles();
   if (session.mode === Mode.LEDGES || session.mode === Mode.MOVING_LEDGES)
     for (const [x, y, w, h] of session.mode === Mode.MOVING_LEDGES
       ? platforms(session.elapsed)

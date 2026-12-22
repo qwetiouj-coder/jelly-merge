@@ -1,8 +1,9 @@
-import { Mode } from '../core/modes.js';
+import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { ground, radiusFor, randomShape } from '../core/rules.js';
 import { FPS, session, time } from '../core/state.js';
 import { FLOOR, LINE, W } from '../core/viewport.js';
 import { addBody, createBlob } from './blobs.js';
+import { hang } from './obstacles.js';
 import { Body } from './matter.js';
 import { wakePile } from './pile.js';
 import { AC, fxSound } from '../sound/audio.js';
@@ -10,12 +11,20 @@ import { JellyAudio } from '../sound/synth.js';
 
 function seedChallenge() {
   if (session.mode === Mode.HOVER) {
-    for (const [x, y] of [[85, 332], [275, 332], [180, 469]]) {
+    for (const [x, y, vx] of [[81, 346, 1.5], [279, 346, -1.5], [180, 478, -1.2]]) {
       const j = createBlob(x, y, 2, false, randomShape());
-      j.suspended = true;
-      addBody(j);
-      for (const p of [...j.parts, j.hub]) Body.setStatic(p, true);
+      addBody(j, vx);
+      hang(j, { x, y: 82, length: y - 82 });
     }
+  }
+  if (session.mode === Mode.TARGET) {
+    // Every ten throws supply 320 total value. Shuffle without replacement.
+    while (session.deck.length < MOVE_LIMIT) {
+      const bag = [16, 16, 16, 16, 32, 32, 32, 32, 64, 64];
+      while (bag.length) session.deck.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
+    }
+    session.nextValue = session.deck[0];
+    session.bestBlob = 128;
   }
   if (session.mode === Mode.TOWER) {
     let y = FLOOR;
@@ -176,6 +185,12 @@ function unsafe(j) {
 
 function startingRow(mode) {
   switch (mode) {
+    case Mode.TARGET:
+      return [[72, 128], [186, 64], [292, 32]];
+    case Mode.BRIDGE:
+      return [[62, 256], [180, 256], [298, 256]];
+    case Mode.PYRAMID:
+      return [];
     case Mode.WATER:
       return [[34, 2, 478], [91, 4, 516], [155, 8, 491], [229, 16, 462], [308, 32, 530]];
     case Mode.HOVER:

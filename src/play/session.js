@@ -1,9 +1,10 @@
-import { Mode } from '../core/modes.js';
+import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goal, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
 import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
 import { crossNearPile, rotateCross } from '../physics/cross.js';
+import { rainFall, updateStructure } from '../physics/obstacles.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
 import { build, stepWorld, updateMotion } from '../physics/world.js';
@@ -43,6 +44,10 @@ function reset() {
 }
 function stepPhysics() {
   updateMotion();
+  if (session.rainDelay > 0 && !--session.rainDelay) {
+    wakePile();
+    rainFall();
+  }
   if (session.resting) {
     if (!session.engine.rotor) return;
     if (!crossNearPile()) {
@@ -53,6 +58,7 @@ function stepPhysics() {
   }
   for (let s = 0; s < SUBSTEPS; s++) {
     releaseTrapped();
+    if (session.mode === Mode.BRIDGE || session.mode === Mode.PYRAMID) updateStructure();
     if (!s) softenPile();
     for (const j of session.items) applyForces(j);
     stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
@@ -86,7 +92,9 @@ function tick() {
     advanceSweep();
     return;
   }
-  if (session.mode && session.score >= goal(session.mode)) {
+  const limited = session.mode === Mode.TARGET;
+  const progress = limited ? session.bestBlob : session.score;
+  if (session.mode && progress >= goal(session.mode)) {
     cancel();
     session.finishing = true;
     return rewards.active() ? undefined : 'win';
@@ -106,7 +114,14 @@ function tick() {
     fxSound('danger');
   }
   if (session.danger >= LOSS_TICKS) return 'loss';
-  if (session.cooldown > 0 && !--session.cooldown) spawn();
+  if (limited && session.shots >= MOVE_LIMIT) {
+    // The last throw and all resulting chain merges still count.
+    session.finalTicks++;
+    if (session.resting || (session.finalTicks > 360 && time.now - session.lastMerge > 2)) {
+      session.outOfMoves = true;
+      return 'loss';
+    }
+  } else if (session.cooldown > 0 && !--session.cooldown) spawn();
 }
 function ageEffects() {
   let alive = 0;

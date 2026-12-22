@@ -31,6 +31,13 @@ export const Mode = Object.freeze({
   JUNGLE: 28,
   WATER: 29,
   HOVER: 30,
+  HOURGLASS: 31,
+  TARGET: 32,
+  RUINS: 33,
+  PYRAMID: 34,
+  BRIDGE: 35,
+  RAIN: 36,
 });
+export const MOVE_LIMIT = 40;
 export const SPLIT_DELAY = 110;
 export const BONUS_INTERVAL = 0.8;

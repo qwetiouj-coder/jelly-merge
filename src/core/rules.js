@@ -36,6 +36,7 @@ const places = [
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
 function goal(n) {
+  if (n === Mode.TARGET) return 1024;
   if (n === Mode.ONES) return 16000;
   return n === Mode.RED ? 14000 : 10000;
 }
@@ -56,7 +57,7 @@ function nextOnesStage() {
 const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 const targetText = (n) => formatPoints(goal(n));
 const jungleFirst = Mode.JUNGLE;
-const jungleLast = Mode.HOVER;
+const jungleLast = Mode.RAIN;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
 const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
@@ -87,15 +88,18 @@ function switchGravity(world, n) {
   Object.assign(world.gravity, gravityFor(n));
 }
 
+const sizes = {
+  [Mode.ROW]: 0.565,
+  [Mode.DIVIDER]: 0.69,
+  [Mode.TOWER]: 0.625,
+  [Mode.HOURGLASS]: 0.78,
+  [Mode.TARGET]: 0.82,
+  [Mode.RUINS]: 0.85,
+  [Mode.PYRAMID]: 0.85,
+  [Mode.BRIDGE]: 0.76,
+};
 const radiusFor = (v) =>
-  (15 + 6.6 * Math.log2(v)) *
-  (!screen.page && session.mode === Mode.ROW
-    ? 0.565
-    : !screen.page && session.mode === Mode.DIVIDER
-      ? 0.69
-      : !screen.page && session.mode === Mode.TOWER
-        ? 0.625
-        : 1);
+  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : sizes[session.mode] ?? 1);
 
 function randomShape() {
   if (inJungle()) return Math.random() < 0.5 ? 'circle' : 'square';
@@ -106,6 +110,7 @@ function randomShape() {
 
 function canMerge(a, b) {
   if (!a || !b || a === b || a.gone || b.gone || a.age <= 1 || b.age <= 1) return false;
+  if (a.rain || b.rain) return !!(a.rain && b.rain);
   if (a.ice || b.ice || a.gray || b.gray || Math.max(a.v, b.v) >= 16384) return false;
   if (session.mode === Mode.DIVIDER && a.side !== b.side) return false;
   if (a.splitFrom && a.splitFrom === b.splitFrom && Math.min(a.age, b.age) < SPLIT_DELAY) return false;

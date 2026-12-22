@@ -1,7 +1,8 @@
-import { Mode } from '../core/modes.js';
+import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { insetAt, launchBound, switchGravity } from '../core/rules.js';
 import { clamp, input, screen, session } from '../core/state.js';
 import { L, TOP, W, cv, pos } from '../core/viewport.js';
+import { Body } from '../physics/matter.js';
 import { wakePile } from '../physics/pile.js';
 import { inside, outline, poke } from '../render/blobs.js';
 import { beginTool, finishTool } from './boosters.js';
@@ -75,6 +76,7 @@ function bindInput() {
     if (
       session.sweep ||
       session.finishing ||
+      (session.mode === Mode.TARGET && session.shots >= MOVE_LIMIT) ||
       screen.page ||
       input.cut ||
       session.dead ||
@@ -89,12 +91,19 @@ function bindInput() {
     const hit = session.items.findLast(
       (j) =>
         !j.ice &&
-        Math.hypot(j.vx, j.vy) < 1.15 &&
+        (j.suspended || Math.hypot(j.vx, j.vy) < 1.15) &&
         Math.hypot(j.x - x, j.y - y) < j.r * 2 &&
         inside(j.displayOutline ?? outline(j), x, y),
     );
     if (hit) {
       poke(hit, x, y);
+      if (hit.suspended) {
+        wakePile();
+        const push = x <= hit.x ? 1.8 : -1.8;
+        for (const p of [...hit.parts, hit.hub])
+          Body.setVelocity(p, { x: clamp(p.velocity.x + push, -4, 4), y: p.velocity.y });
+        session.dirty = true;
+      }
       layer('squish', 4);
       input.drag = { id: e.pointerId, x, y, poke: true };
     } else {
@@ -124,6 +133,7 @@ function bindInput() {
     launch(session.engine.world, session.current);
     if (session.twin) launch(session.engine.world, session.twin);
     session.shots++;
+    if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;
     if (session.mode % 2 || input.power <= 0.05)
       fxSound('release_' + (input.power < 0.3 ? 'soft' : input.power < 0.7 ? 'mid' : 'hard'));
     session.effects.push({

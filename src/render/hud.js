@@ -1,4 +1,4 @@
-import { Mode } from '../core/modes.js';
+import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
 import { player } from '../core/storage.js';
@@ -76,12 +76,13 @@ function tutorial() {
 
 function panel() {
   if (!jellyImage('star', 9, 15, 32, 32)) goldStar(25, 31, 15);
-  label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
-  label(session.score, 45, 40, session.score > 99999 ? 16 : 21, 'white', 'left');
+  const limited = session.mode === Mode.TARGET;
+  label(limited ? 'ХОДЫ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  label(limited ? MOVE_LIMIT - session.shots : session.score, 45, 40, session.score > 99999 ? 16 : 21, 'white', 'left');
   if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
-  label(session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
+  label(limited ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    session.mode ? targetText(session.mode) : player.best,
+    limited ? 1024 : session.mode ? targetText(session.mode) : player.best,
     151,
     40,
     player.best > 99999 ? 16 : 21,
@@ -101,16 +102,18 @@ function panel() {
     label(Math.abs(session.wind), 108, 89, 15);
     C.restore();
   }
-  if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
-  label(
-    'ДАЛЕЕ',
-    session.mode === Mode.DIVIDER ? 261 : 269,
-    106,
-    session.mode === Mode.DIVIDER ? 8 : 10,
-    '#c1f3ff',
-  );
-  draw(session.preview, 12 / session.preview.r);
-  if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
+  if (!limited || session.shots < MOVE_LIMIT - 1) {
+    if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
+    label(
+      'ДАЛЕЕ',
+      session.mode === Mode.DIVIDER ? 261 : 269,
+      106,
+      session.mode === Mode.DIVIDER ? 8 : 10,
+      '#c1f3ff',
+    );
+    draw(session.preview, 12 / session.preview.r);
+    if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
+  }
   if (input.tool >= 0)
     label(input.tool ? 'Удар по области · выбери точку' : 'Проведи линию через блобы', 180, 686, 14);
   else if (input.aim) {
@@ -131,7 +134,19 @@ function panel() {
   else if (session.mode === Mode.WATER)
     label('Маленькие всплывают, большие тонут', 180, 686, 13);
   else if (session.mode === Mode.HOVER && session.items.some((j) => j.suspended))
-    label('Попади двойкой в парящую двойку', 180, 686, 13);
+    label('Собери 32, чтобы сорвать блоб с лианы', 180, 686, 13);
+  else if (session.mode === Mode.HOURGLASS)
+    label('Направляй блобы в горлышко', 180, 686, 13);
+  else if (limited)
+    label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собери 1024 за 40 ходов', 180, 686, 13);
+  else if (session.mode === Mode.RUINS && session.engine.stones.length)
+    label('5 слияний рядом разбивают камень', 180, 686, 13);
+  else if (session.mode === Mode.PYRAMID && session.engine.stones.length)
+    label('До разрушения яруса · ' + ((5 - session.engine.stones.length) * 2000 - session.score), 180, 686, 13);
+  else if (session.mode === Mode.BRIDGE && session.engine.bridge)
+    label('Собери 256 на лиане, чтобы порвать её', 180, 686, 13);
+  else if (session.mode === Mode.RAIN)
+    label('Ходов до капли · ' + (5 - session.shots % 5) + '     Капли без очков', 180, 686, 13);
   else if (session.mode === Mode.ONES) {
     const next = nextOnesStage();
     const hint = next

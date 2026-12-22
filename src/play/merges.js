@@ -3,6 +3,7 @@ import { canMerge, randomShape } from '../core/rules.js';
 import { session, time } from '../core/state.js';
 import { addScore } from '../core/storage.js';
 import { addBody, createBlob, pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
+import { damageStones, hang, rainBlob } from '../physics/obstacles.js';
 import { sticky, thaw } from '../physics/challenges.js';
 import { contact } from './shots.js';
 import { pal } from '../render/palette.js';
@@ -15,6 +16,11 @@ function touch(p) {
   const a = p.bodyA.owner,
     b = p.bodyB.owner;
 
+  if (session.engine.bridge && (p.bodyA.vine || p.bodyB.vine)) {
+    const j = a || b;
+    if (j?.v >= 256 && j.y < (p.bodyA.vine ? p.bodyA : p.bodyB).position.y)
+      session.engine.bridge.snap = true;
+  }
   if (canMerge(a, b)) {
     a.gone = b.gone = true;
     session.merges.push([a, b]);
@@ -80,13 +86,22 @@ function doMerges() {
 
     removeBlob(a);
     removeBlob(b);
+    if (a.rain && b.rain) {
+      addBody(rainBlob(x, y, a.rain + b.rain), vx, vy);
+      session.effects.push({ k: 2, x, y, l: 1, r: 12, c: '#9feaff' });
+      continue;
+    }
+    const vine = a.suspended || b.suspended;
     const n = createBlob(x, y, v, true, randomShape());
     n.hard = session.mode === Mode.DENSE && Math.random() < 0.42;
     n.sc = 0.5;
     n.sv = 0;
     addBody(n, vx, vy); // всплеск при слиянии
+    if (vine && v < 32) hang(n, vine);
     thaw(n);
     addScore(v);
+    session.bestBlob = Math.max(session.bestBlob, v);
+    damageStones(n);
 
     session.combo = time.now - session.lastMerge < 1.6 ? session.combo + 1 : 1;
     session.lastMerge = time.now; // [эффекты] комбо: слияния подряд за 1.6 с

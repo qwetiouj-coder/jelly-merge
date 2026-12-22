@@ -102,7 +102,7 @@ function releaseTrapped() {
 // relax the mesh back to its original shape when the load is removed.
 function softenPile() {
   for (const j of session.items) {
-    if (j.hard || j.ice || j.suspended || j.stuck || j.age < 6) continue;
+    if (j.hard || j.ice || j.stuck || j.age < 6) continue;
     const { x, y } = j.hub.position;
     let squeeze = 0;
     for (const c of j.spokes) {

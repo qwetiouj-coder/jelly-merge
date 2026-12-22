@@ -205,6 +205,7 @@ function draw(j, k = 1) {
     h = j.poke || j.pull ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
+      : j.rain ? { lo: '#b3faff', base: '#28b6ff', hi: '#1862db' }
       : pal(j.gray ? 0 : session.mode === Mode.RED && !screen.page ? 'red' : j.v);
   let left = Infinity,
     right = -Infinity,
@@ -248,6 +249,19 @@ function draw(j, k = 1) {
   C.fillStyle = '#ffffff59';
   C.fill();
   // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
+  if (j.rain) {
+    C.translate(x, y);
+    C.scale(w / 40, b / 40);
+    C.beginPath();
+    C.moveTo(0, -11);
+    C.bezierCurveTo(2, -6, 8, 0, 8, 4);
+    C.bezierCurveTo(8, 14, -8, 14, -8, 4);
+    C.bezierCurveTo(-8, 0, -2, -6, 0, -11);
+    C.fillStyle = '#eaffff';
+    C.fill();
+    C.restore();
+    return;
+  }
   if (j.wild) {
     star(x, y, w * 0.31, '#633693');
     star(x, y, w * 0.24, 'white');
