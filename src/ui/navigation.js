@@ -8,7 +8,8 @@ import { reset } from '../play/session.js';
 import { releaseHome } from './home.js';
 import { audioInit, fxSound, sfxOver, soundScene } from '../sound/audio.js';
 
-const testMap = new URLSearchParams(location.search).get('unlock') === 'all';
+const testMap = document.documentElement.dataset?.openLevels === 'all' ||
+  new URLSearchParams(location.search).get('unlock') === 'all';
 
 function unlocked(n) {
   if (!Number.isInteger(n) || n < 1 || n > jungleLast) return false;
