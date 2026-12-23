@@ -11,7 +11,7 @@ import { Body, Engine, Events } from '../physics/matter.js';
 import { buoyancy } from '../physics/water.js';
 import { build, stepWorld } from '../physics/world.js';
 
-import { wildForce } from '../physics/wild.js';
+import { wildForce, pipeIntake } from '../physics/wild.js';
 
 const SHOT_SPEED = 11;
 
@@ -20,7 +20,6 @@ function nextShotValue() {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
   }
-  if (session.mode === Mode.GOLD) return [32, 64, 64, 128, 128, 256][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE)
     return [16, 32, 32, 64, 64, 128][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.MONKEY) return [16, 16, 32, 32, 64, 128][Math.floor(Math.random() * 6)];
@@ -115,7 +114,7 @@ function launch(world, pj) {
 }
 function applyForces(j, preview = false) {
   if (session.mode === Mode.WATER) return buoyancy(j, preview);
-  if (session.mode === Mode.MAGNET || session.mode === Mode.RESIN) wildForce(j);
+  if (session.mode === Mode.MAGNET || session.mode === Mode.RESIN) wildForce(j, preview);
   if (!j.wind) return;
   const force = j.wind * 0.000055 * (1.17 - j.r * 0.007);
   for (const p of j.parts) {
@@ -159,6 +158,15 @@ function* forecast(pj, batch) {
     if (i % SUBSTEPS === 0 || stop) {
       sync(j);
       points.push([j.x, j.y]);
+      if (session.mode === Mode.PIPES) {
+        const x = pipeIntake(j);
+        if (x !== undefined) {
+          for (let k = 1; k < 10; k++)
+            points.push([j.x + (x - j.x) * k / 10, j.y + (286 - j.y) * k / 10]);
+          points.push([x, 286]);
+          stop = true;
+        }
+      }
     }
     if (!stop && (i + 1) % batch === 0 && i + 1 < limit) yield points;
   }

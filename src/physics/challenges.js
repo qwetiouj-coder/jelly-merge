@@ -9,10 +9,7 @@ import { wakePile } from './pile.js';
 
 function seedChallenge() {
   if (session.mode === Mode.DROUGHT) session.nextValue = 256;
-  if (session.mode === Mode.GOLD) {
-    session.nextValue = 128;
-    session.bestBlob = 512;
-  }
+  if (session.mode === Mode.GOLD) session.bestBlob = 512;
   if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE) session.nextValue = 64;
   if (session.mode === Mode.MONKEY) session.nextValue = 32;
   if (session.mode === Mode.HOVER) {
@@ -77,15 +74,22 @@ function thaw(n) {
 
 // Apply one impulse per impact, not one per perimeter particle.
 function spring(e) {
-  if (session.mode !== Mode.TRAMPOLINE) return;
+  const tip = session.engine.wild?.tip;
+  if (!tip && session.mode !== Mode.TRAMPOLINE) return;
   for (const p of e.pairs) {
-    const a = p.bodyA,
-      b = p.bodyB,
-      j = a.mat ? b.owner : b.mat ? a.owner : null;
+    const { bodyA: a, bodyB: b } = p;
+    const surface = tip || (a.mat ? a : b.mat ? b : null);
+    const j = a === surface ? b.owner : b === surface ? a.owner : null;
     if (!j || j.vy < 2 || time.now - (j.lastJump ?? -1) < 0.25) continue;
+    if (tip && j.y >= tip.position.y) continue;
+    j.lastJump = time.now;
+    if (tip) {
+      session.engine.wild.pulse = 20;
+      j.jump = -Math.min(10, j.vy * 0.78);
+      continue;
+    }
     session.impactX = j.x;
     session.impactTime = time.now;
-    j.lastJump = time.now;
     const speed = Math.min(
       19,
       j.vy * 0.94,
@@ -187,6 +191,9 @@ function startingRow(mode) {
   switch (mode) {
     case Mode.GOLD:
       return [[180, 512]];
+    case Mode.SPROUT:
+    case Mode.COLLECTOR:
+      return [[32, 4], [77, 2], [121, 8], [252, 16], [324, 4]];
     case Mode.CURSE:
       return [[46, 16], [106, 32], [180, 64], [254, 32], [314, 16]];
     case Mode.DROUGHT:

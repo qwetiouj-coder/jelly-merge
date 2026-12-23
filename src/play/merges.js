@@ -1,4 +1,4 @@
-import { growDrop } from '../physics/finale.js';
+import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
 import { session, time } from '../core/state.js';
@@ -78,19 +78,15 @@ function doMerges() {
   // Resolve only once per blob, after Matter finishes all perimeter contacts.
   if (feeding) {
     for (const j of drop.pending) {
-      drop.total += j.v;
-      addScore(j.v);
+      sync(j);
+      sendPoints(drop, j);
       mergeSound(j.v, 1);
       session.effects.push(
-        { k: 1, x: j.x, y: j.y - j.r, txt: '+' + j.v, l: 1, c: '#beffff' },
         { k: 2, x: j.x, y: j.y, r: j.r, l: 1, c: '#62efff' },
       );
       rewards.burst(j.x, j.y, j.r, '#69f8ff');
     }
     drop.pending.length = 0;
-    drop.pulse = 18;
-    growDrop(drop);
-    session.dirty = true;
   }
   for (const [a, b] of session.merges) {
     sync(a);

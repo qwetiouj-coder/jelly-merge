@@ -1,3 +1,4 @@
+import { gearRadius } from '../physics/finale.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { insetAt, launchBound, switchGravity } from '../core/rules.js';
 import { clamp, input, screen, session } from '../core/state.js';
@@ -71,6 +72,7 @@ function bindInput() {
   cv.onpointerdown = (e) => {
     if (
       session.sweep ||
+      session.engine?.wild?.swap ||
       session.finishing ||
       (session.mode === Mode.TARGET && session.shots >= MOVE_LIMIT) ||
       screen.page ||
@@ -83,7 +85,7 @@ function bindInput() {
       return;
     const [x, y] = pos(e);
     if (beginTool(e, x, y)) return;
-    const gear = session.engine.wild?.gears?.find(g => Math.hypot(x - g.x, y - g.y) <= 44);
+    const gear = session.engine.wild?.gears?.find(g => Math.hypot(x - g.x, y - g.y) <= gearRadius + 2);
     if (gear) {
       input.drag = { id: e.pointerId, gear, dx: x - gear.x, dy: y - gear.y };
       cv.setPointerCapture(e.pointerId);

@@ -1,3 +1,4 @@
+import { swapPoint } from '../physics/wild.js';
 import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
@@ -33,6 +34,30 @@ function scenery() {
 }
 
 function paintPile() {
+  const swap = session.engine.wild?.swap;
+  if (swap) {
+    const color = swap.pair ? '#8beaff' : '#ff8bdf';
+    for (const j of session.items) if (!swap.paths.some(path => path.j === j)) draw(j);
+    C.save();
+    C.strokeStyle = color;
+    C.lineWidth = 2.5;
+    C.setLineDash([5, 6]);
+    C.lineDashOffset = -swap.tick;
+    for (const path of swap.paths) {
+      C.beginPath();
+      for (let i = 0; i <= 24; i++) C.lineTo(...swapPoint(path, i / 24));
+      C.stroke();
+    }
+    C.setLineDash([]);
+    for (const { j } of swap.paths) {
+      C.beginPath();
+      C.arc(j.x, j.y, j.r + 4, 0, Math.PI * 2);
+      C.stroke();
+      draw(j);
+    }
+    C.restore();
+    return;
+  }
   for (const j of session.items) {
     draw(j);
     if (j.ice) ice(j);

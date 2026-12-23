@@ -1,3 +1,4 @@
+import { addScore } from '../core/storage.js';
 import { Mode } from '../core/modes.js';
 import { FPS, SUBSTEPS, clamp, session as s } from '../core/state.js';
 import { L, W, LINE, FLOOR } from '../core/viewport.js';
@@ -5,6 +6,9 @@ import { Bodies, Body, Composite } from './matter.js';
 import { wakePile } from './pile.js';
 
 export const teeth = 8;
+export const gearScale = 4 / 3;
+export const gearRadius = Math.ceil(42 * gearScale);
+export const flightTicks = 26;
 function gearAt(x, y, dir, options, source) {
   const g = { x, y, tx: x, ty: y, angle: 0, dir };
   if (source) {
@@ -12,11 +16,12 @@ function gearAt(x, y, dir, options, source) {
     g.tx = source.tx; g.ty = source.ty;
     g.angle = source.angle;
   }
-  const parts = [Bodies.circle(0, 0, 27, options)];
+  const parts = [Bodies.circle(0, 0, 27 * gearScale, options)];
   for (let i = 0; i < teeth; i++) {
     const angle = i * 2 * Math.PI / teeth;
-    parts.push(Bodies.rectangle(32 * Math.cos(angle), 32 * Math.sin(angle), 19, 14,
-      { ...options, angle, chamfer: { radius: 3 } }));
+    parts.push(Bodies.rectangle(32 * gearScale * Math.cos(angle), 32 * gearScale * Math.sin(angle),
+      19 * gearScale, 14 * gearScale,
+      { ...options, angle, chamfer: { radius: 3 * gearScale } }));
   }
   g.body = Body.create({ parts, isStatic: true });
   Body.setPosition(g.body, { x: g.x, y: g.y });
@@ -38,8 +43,8 @@ export function installFinale(e, options, preview) {
     ];
     Composite.add(e.world, gears.map(g => g.body));
   } else if (s.mode === Mode.COLLECTOR) {
-    const body = Bodies.circle(180, 418, 17, { ...wall, collector: true }, 32);
-    e.wild.drop = { body, total: live?.drop.total ?? 0, pending: [], pulse: 0 };
+    const body = Bodies.circle(180, FLOOR - 17, 17, { ...wall, collector: true }, 32);
+    e.wild.drop = { body, total: live?.drop.total ?? 0, pending: [], flights: [], pulse: 0 };
     if (live) growDrop(e.wild.drop);
     Composite.add(e.world, body);
   }
@@ -50,11 +55,11 @@ export function installFinale(e, options, preview) {
 export function turnGears(gears) {
   for (const g of gears) {
     const other = g === gears[0] ? gears[1] : gears[0];
-    const dx = clamp(g.tx, L + 44, W - L - 44) - g.x;
-    const dy = clamp(g.ty, LINE + 55, FLOOR - 45) - g.y;
+    const dx = clamp(g.tx, L + gearRadius + 2, W - L - gearRadius - 2) - g.x;
+    const dy = clamp(g.ty, LINE + gearRadius + 10, FLOOR - gearRadius - 3) - g.y;
     const step = Math.min(1, (5 / SUBSTEPS) / (Math.hypot(dx, dy) || 1));
     const x = g.x + dx * step, y = g.y + dy * step;
-    if (Math.hypot(x - other.x, y - other.y) >= 86) {
+    if (Math.hypot(x - other.x, y - other.y) >= gearRadius * 2 + 2) {
       g.x = x;
       g.y = y;
     } else {
@@ -73,7 +78,7 @@ export function gearsNearPile(gears) {
   for (const g of gears) {
     for (const p of s.engine.world.bodies) {
       if (!p.owner) continue;
-      const r = 49 + p.circleRadius;
+      const r = gearRadius + 7 + p.circleRadius;
       const dx = g.x - p.position.x, dy = g.y - p.position.y;
       if (dx * dx + dy * dy < r * r) return true;
     }
@@ -81,10 +86,39 @@ export function gearsNearPile(gears) {
   return false;
 }
 
-export function growDrop(drop) {
+function growDrop(drop) {
   const radius = 17 + 0.72 * Math.sqrt(drop.total);
   const factor = radius / drop.body.circleRadius;
   Body.scale(drop.body, factor, factor);
+  Body.setPosition(drop.body, { x: 180, y: FLOOR - radius });
+}
+
+// A batch stores the launch schedule for one burst. Each point has its own
+// flight, without allocating a particle object for every point of a big blob.
+export function sendPoints(drop, j) {
+  const duration = Math.min(72, Math.ceil(4 * Math.sqrt(j.v)));
+  drop.flights.push({ x: j.x, y: j.y, r: j.r, count: j.v, age: 0, arrived: 0, duration });
+}
+
+function collect(drop) {
+  if (drop.pulse) drop.pulse--;
+  if (!drop.flights.length) return;
+  let points = 0, active = 0;
+  for (const f of drop.flights) {
+    const elapsed = ++f.age - flightTicks;
+    const arrived = clamp(Math.ceil((elapsed + 1) * f.count / f.duration), 0, f.count);
+    points += arrived - f.arrived;
+    f.arrived = arrived;
+    if (arrived < f.count) drop.flights[active++] = f;
+  }
+  drop.flights.length = active;
+  if (!points) return;
+  if (!drop.pulse) drop.pulse = 18;
+  drop.total += points;
+  addScore(points);
+  growDrop(drop);
+  if (s.resting) wakePile();
+  if (!active || drop.pulse % 5 === 0) s.dirty = true;
 }
 
 // All carriers pass the curse simultaneously. A healed carrier cannot
@@ -95,19 +129,15 @@ function spread() {
   for (const j of carriers) {
     const distance = b => Math.hypot(b.x - j.x, b.y - j.y) - b.r;
     available.sort((a, b) => distance(a) - distance(b));
-    for (const b of available.splice(0, 2)) {
-      b.cursed = true;
-      s.effects.push({ k: 2, x: b.x, y: b.y, l: 1, r: b.r, c: '#ef8cff' });
-    }
+    for (const b of available.splice(0, 2)) b.cursed = true;
     j.cursed = false;
-    s.effects.push({ k: 2, x: j.x, y: j.y, l: 1, r: j.r, c: '#b3ffdb' });
   }
   wakePile();
 }
 
 export function finaleTick(thrown) {
   if (s.mode === Mode.CURSE && thrown && s.shots % 5 === 0) spread();
-  if (s.mode === Mode.COLLECTOR && s.engine.wild.drop.pulse) s.engine.wild.drop.pulse--;
+  if (s.mode === Mode.COLLECTOR) collect(s.engine.wild.drop);
   if (s.mode !== Mode.GOLD || s.resting) return;
   for (const j of s.items) {
     if (j.gold || j.y + j.r < FLOOR - 12) continue;

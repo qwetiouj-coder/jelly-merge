@@ -5,7 +5,7 @@ import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
 import { crossNearPile, rotateCross } from '../physics/cross.js';
 import { gearsNearPile, turnGears } from '../physics/finale.js';
-import { wildTick, startWild } from '../physics/wild.js';
+import { advanceSwap, wildTick, startWild } from '../physics/wild.js';
 import { rainFall, updateStructure } from '../physics/obstacles.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
@@ -80,11 +80,18 @@ function tick() {
   if (screen.page || session.paused || session.dead) return;
   time.now += 1 / FPS;
   ageEffects();
-  if (session.finishing) return rewards.active() ? undefined : 'win';
+  if (session.finishing) {
+    if (session.engine.wild?.drop?.flights.length) {
+      wildTick();
+      return;
+    }
+    return rewards.active() ? undefined : 'win';
+  }
   if (session.sweep?.queue) {
     advanceSweep();
     return;
   }
+  if (session.mode === Mode.SWAP && advanceSwap()) return;
   stepPhysics();
   if (session.mode === Mode.ONES) syncOnesStage();
   clearSmall();
@@ -106,7 +113,7 @@ function tick() {
   if (session.mode && progress >= goal(session.mode)) {
     cancel();
     session.finishing = true;
-    return rewards.active() ? undefined : 'win';
+    return rewards.active() || session.engine.wild?.drop?.flights.length ? undefined : 'win';
   }
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;

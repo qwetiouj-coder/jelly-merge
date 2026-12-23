@@ -13,6 +13,7 @@ import { hitsCross } from './cross.js';
 function freeFlight(pj, speed, limit) {
   const { mode, engine, elapsed } = session;
   if ((mode === Mode.MAGNET && pj.v <= 4) || mode === Mode.RESIN || mode === Mode.BOWL || mode === Mode.BUTTON || engine.wild?.gears || engine.wild?.drop || engine.wild?.stem) return null;
+  if (mode === Mode.PIPES && pj.v <= 8) return null;
   if (mode === Mode.GOLD && session.items.some(j => j.gold)) return null;
   if (engine.wedges || engine.bridge || engine.stones?.length) return null;
   if (session.wind || engine.shelves || engine.float || mode === Mode.LEDGES ||

@@ -1,7 +1,8 @@
 import { Mode } from '../core/modes.js';
 import { session as s, input } from '../core/state.js';
 import { L, W, FLOOR } from '../core/viewport.js';
-import { teeth } from '../physics/finale.js';
+import { draw } from './blobs.js';
+import { teeth, gearScale, flightTicks } from '../physics/finale.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
 export function finaleHint() {
@@ -11,13 +12,14 @@ export function finaleHint() {
     case Mode.GOLD: return s.items.some(j => j.gold)
       ? 'Течение сносит вправо · соедини золотой с 512'
       : 'Собери 2048 · течение сносит блобы вправо';
-    case Mode.CURSE: return 'Проклятые не сливаются · до заражения ' + (5 - s.shots % 5);
+    case Mode.CURSE: return 'Фиолетовые не сливаются · до заражения ' + (5 - s.shots % 5);
   }
 }
 
 function gear(g) {
   C.save();
   C.translate(g.x, g.y);
+  C.scale(gearScale, gearScale);
   const mint = g.dir < 0;
   if (input.drag?.gear === g) dot(0, 0, 46, '#aaffff66');
   const dark = mint ? '#125572' : '#873a1f';
@@ -57,31 +59,31 @@ function droplet(d) {
   const { x, y } = d.body.position, r = d.body.circleRadius;
   const pulse = Math.sin(d.pulse * Math.PI / 18);
   C.save();
-  C.translate(x, y);
+  C.translate(x, FLOOR);
   C.scale(1 + pulse * 0.1, 1 - pulse * 0.09);
-  dot(0, 0, r + 6 + 2 * Math.sin(s.elapsed * 3), '#81fcff35');
-  C.beginPath();
-  C.moveTo(0, -1.35 * r);
-  C.bezierCurveTo(0.23 * r, -0.91 * r, r, -0.64 * r, r, 0);
-  C.arc(0, 0, r, 0, Math.PI);
-  C.bezierCurveTo(-r, -0.64 * r, -0.23 * r, -0.91 * r, 0, -1.35 * r);
-  C.fillStyle = grad(-r, r * 2, '#c6ffff', '#21e3fc', '#008eea', '#3451dd');
-  C.fill();
-  C.lineWidth = 2;
-  C.strokeStyle = '#b2ffff';
-  C.stroke();
-  dot(-0.41 * r, -0.43 * r, r * 0.12, '#fff');
-  dot(-0.19 * r, -0.64 * r, r * 0.06, '#fffe');
-  if (d.total) label(String(d.total), 0, r * 0.12, Math.min(34, r * 0.73));
-  else {
-    dot(-5, 0, 2, '#093d7e');
-    dot(5, 0, 2, '#093d7e');
-    C.beginPath();
-    C.arc(0, 3, 3, 0, Math.PI);
-    C.strokeStyle = '#093d7e';
-    C.stroke();
-  }
+  C.translate(-x, -FLOOR);
+  draw({ x, y, r, shape: 'circle', rain: 1, gv: 0, sc: 1 }, 1);
   C.restore();
+  for (const f of d.flights) {
+    const launched = Math.min(f.count, Math.ceil((f.age + 1) * f.count / f.duration));
+    for (let i = f.arrived; i < launched; i++) {
+      const t = (f.age - Math.floor(i * f.duration / f.count)) / flightTicks;
+      const arc = 4 * t * (1 - t);
+      const a = i * 2.4, spread = Math.min(68, 23 + f.r);
+      const px = f.x + (x - f.x) * t + Math.cos(a) * spread * arc;
+      const py = f.y + (y - f.y) * t - (42 + Math.sin(a) * 26) * arc;
+      const size = (f.count > 128 ? 2 : 3.2) + arc;
+      dot(px, py, size, i % 3 ? '#70efff' : '#ffe07b');
+      dot(px - 0.6, py - 0.8, size * 0.55, '#fff');
+    }
+  }
+  if (d.total) {
+    C.save();
+    C.shadowColor = '#063580';
+    C.shadowBlur = 4;
+    label(String(d.total), x, y + pulse * r * 0.09, Math.min(34, r * 0.78));
+    C.restore();
+  }
 }
 
 function stream() {
@@ -117,29 +119,9 @@ export function drawFinale(w) {
   C.restore();
 }
 
-function curseBadge(j) {
-  const x = j.x + j.r * 0.55, y = j.y - j.r * 0.69;
-  C.beginPath();
-  C.arc(j.x, j.y, j.r + 1.5 + 1.5 * Math.sin(s.elapsed * 4), 0, 7);
-  C.strokeStyle = '#ed8aff';
-  C.lineWidth = 2;
-  C.stroke();
-  dot(x, y, 12, '#efacff');
-  dot(x, y, 10.5, '#610e91');
-  dot(x, y - 1, 6.7, '#fff2ff');
-  box(x - 4.5, y + 2, 9, 5, 1.5, '#fff2ff');
-  for (const sign of [-1, 1]) {
-    dot(x + sign * 2.9, y - 1, 2.1, '#520873');
-    box(x + sign * 1.6 - 0.6, y + 4.5, 1.2, 3, 0.5, '#520873');
-  }
-}
-
 export function finaleOverlay(w) {
   C.save();
   if (w.drop) droplet(w.drop);
-  if (s.mode === Mode.CURSE) {
-    for (const j of s.items) if (j.cursed) curseBadge(j);
-  }
   if (s.mode === Mode.GOLD) {
     const j = s.items.find(j => j.gold);
     if (j) {

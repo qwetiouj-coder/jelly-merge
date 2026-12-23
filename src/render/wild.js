@@ -3,7 +3,7 @@ import { hazardHint, weather, weatherOverlay } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { session as s } from '../core/state.js';
 import { FLOOR, W, L } from '../core/viewport.js';
-import { sides, magnets, ropes, arc } from '../physics/wild.js';
+import { sides, magnets, ropeTop, pipeReach, arc } from '../physics/wild.js';
 import { leaf, stem } from './obstacles.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
@@ -17,10 +17,10 @@ export function jungleHint() {
     case Mode.BUTTON: return w.burst ? 'Осталось выстрелов · ' + w.burst : 'Нажми на кнопку блобом от 256';
     case Mode.DARK: return 'Светящиеся блобы освещают поле';
     case Mode.MARK: return w.grace ? 'Последний бросок для метки' : 'Соедини отмеченный блоб за 5 ходов';
-    case Mode.SWAP: return 'До обмена местами · ' + Math.max(0, w.threshold - s.score);
-    case Mode.RESIN: return 'Блобы медленно сползают по смоле';
+    case Mode.SWAP: return w.swap ? 'Обмен · пара ' + (w.swap.pair + 1) + ' из 2' : 'До обмена местами · ' + Math.max(0, w.threshold - s.score);
+    case Mode.RESIN: return 'Качай лианы ударами блобов';
     case Mode.PIPES: return 'В трубах · ' + w.waiting.length + '     Ходов до выброса · ' + (5 - s.shots % 5);
-    case Mode.SPROUT: return 'До нового стебля · ' + Math.max(0, w.threshold - s.score);
+    case Mode.SPROUT: return 'Росток растёт с каждым очком и пружинит';
     case Mode.BOWL: return 'Скользкие стенки · направляй бросок по дуге';
   }
 }
@@ -124,9 +124,13 @@ export function drawWild() {
       label('256+', 180, FLOOR - 12, 11);
       break;
     case Mode.RESIN:
-      for (const x of ropes) {
+      for (const { x, angle } of w.ropes) {
+        C.save();
+        C.translate(x, ropeTop);
+        C.rotate(-angle);
+        C.translate(-x, -ropeTop);
         C.beginPath();
-        C.moveTo(x, 132);
+        C.moveTo(x, ropeTop);
         C.lineTo(x, 548);
         stem(9);
         for (let i = 0; i < 10; i++) leaf(x, 141 + i * 42, i % 2 ? 2.85 : 0.64);
@@ -136,6 +140,7 @@ export function drawWild() {
           dot(x, y, 7, '#ffb422');
           dot(x - 2, y - 2, 2, '#fff6af');
         }
+        C.restore();
       }
       break;
     case Mode.PIPES:
@@ -146,24 +151,30 @@ export function drawWild() {
         metal(x, FLOOR - 3, 0);
         for (let i = 0; i < 4; i++) {
           const t = (s.elapsed * 1.4 + i / 4) % 1;
-          dot(x + dir * (50 - t * 43), 286 + Math.sin(i * 5) * 25 * (1 - t), 3, '#affff9aa');
+          dot(x + dir * (pipeReach * (1 - t) + 5), 286 + Math.sin(i * 5) * 25 * (1 - t), 3, '#affff9aa');
         }
       }
       break;
-    case Mode.SPROUT:
-      for (const x of [78, 180, 282]) {
-        leaf(x, FLOOR, -0.5, 1.5);
-        leaf(x, FLOOR, 3.8, 1.3);
-      }
-      if (w.stem) {
-        const { x, y } = w.stem.position;
+    case Mode.SPROUT: {
+      const { x, y } = w.tip.position;
+      if (w.growth > 0) {
         C.beginPath();
-        C.moveTo(x, FLOOR + 12);
-        C.lineTo(x, y - 84);
-        stem(30);
-        for (let i = 0; i < 5; i++) leaf(x, y - 67 + i * 31, i % 2 ? 3.71 : -0.5, 2);
+        C.moveTo(x, FLOOR + 14);
+        C.lineTo(x, y + 11);
+        stem(22);
+        for (let i = 0; y + 32 + i * 36 < FLOOR; i++)
+          leaf(x, y + 32 + i * 36, i % 2 ? 3.9 : -0.5, 1.65);
       }
+      const pulse = Math.sin((20 - w.pulse) * 0.41) * w.pulse / 20;
+      C.translate(x, y + 10);
+      C.scale(1 + pulse * 0.16, 1 - pulse * 0.3);
+      box(-29, -20, 58, 20, 10, grad(-20, 20, '#edff7a', '#8dda30', '#269b54'), '#125541');
+      leaf(0, -6, -0.25, 1.55);
+      leaf(0, -6, 3.75, 1.55);
+      dot(0, -10, 5, '#fff791');
+      dot(-1, -12, 2, '#fff');
       break;
+    }
     case Mode.BOWL:
       basin();
       break;

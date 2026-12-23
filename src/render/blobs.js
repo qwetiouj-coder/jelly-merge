@@ -205,6 +205,7 @@ function draw(j, k = 1) {
     h = j.poke || j.pull ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
+      : j.cursed ? { lo: '#d693ff', base: '#9234ed', hi: '#510c9c', tx: '#fff' }
       : j.gold ? { lo: '#fffbb0', base: '#ffbd19', hi: '#eb780a', tx: '#81360a' }
       : j.rain ? { lo: '#b3faff', base: '#28b6ff', hi: '#1862db' }
       : pal(j.gray ? 0 : session.mode === Mode.RED && !screen.page ? 'red' : j.v);

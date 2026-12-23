@@ -9,7 +9,7 @@ let hitPath = false;
 let printed = null;
 const drawing = new Proxy(() => drawing, {
   get: (_, key) =>
-    key === 'isPointInPath'
+    key === 'globalAlpha' ? 1 : key === 'isPointInPath'
       ? () => hitPath
       : key === 'fillText'
         ? (text) => printed?.push(text)
@@ -100,7 +100,7 @@ async function run() {
   const { play, page, finish, show } = await import('../src/ui/navigation.js');
   const { tick, reset } = await import('../src/play/session.js');
   const { spawn, launch, predict, updateGuide } = await import('../src/play/shots.js');
-  const { W, L, S, extra } = await import('../src/core/viewport.js');
+  const { W, L, S, extra, FLOOR } = await import('../src/core/viewport.js');
   const { goal, canMerge, launchBound, radiusFor } = await import('../src/core/rules.js');
   const { addBody, createBlob, removeBlob, pruneRemoved } = await import('../src/physics/blobs.js');
   const { build } = await import('../src/physics/world.js');
@@ -516,17 +516,37 @@ async function run() {
   assert.equal(s.mode, 42);
   const initialX = s.items.map(j => j.x);
   s.score = 1000;
-  step();
-  assert.equal(s.items.filter((j, i) => Math.abs(j.x - initialX[i]) > 10).length, 4);
+  const moved = () => s.items.filter((j, i) => Math.abs(j.x - initialX[i]) > 10).length;
+  step(22);
+  assert.equal(moved(), 2);
+  assert.equal(s.engine.wild.swap.pair, 0);
+  render();
+  step(20);
+  assert.equal(moved(), 2);
+  assert.equal(s.engine.wild.swap.pair, 1);
+  step(36);
+  assert.equal(moved(), 4);
+  assert.equal(s.engine.wild.swap, null);
+  assert.equal(s.engine.wild.threshold, 2000);
   nextJungle();
   assert.equal(s.mode, 43);
   const slow = createBlob(93, 310, 8);
   addBody(slow);
-  step(90);
+  step(15);
+  const rope = slow.rope;
+  assert.ok(rope.angle > 0.01 && slow.x > 94);
+  const pos = [rope.angle, rope.speed];
+  predict({ ...s.current, x: 93 });
+  assert.deepEqual([rope.angle, rope.speed], pos);
+  render();
+  step(30);
+  assert.ok(rope.angle < 0);
+  step(45);
   assert.ok(slow.rope && slow.y > 320 && slow.y < 420);
   nextJungle();
   assert.equal(s.mode, 44);
-  const suction = createBlob(L + 63, 284, 2);
+  const suction = createBlob(L + 63 + 71, 284, 2);
+  assert.deepEqual(predict({ ...s.current, x: suction.x }).at(-1), [L + 63, 286]);
   addBody(suction);
   step(10);
   assert.ok(suction.gone && s.engine.wild.waiting.length === 1);
@@ -536,12 +556,27 @@ async function run() {
   assert.ok(s.items.at(-1).vy < -5);
   nextJungle();
   assert.equal(s.mode, 45);
-  step(150);
-  s.score = 1000;
-  step(65);
-  assert.ok(s.engine.wild.stem.position.y < 630);
-  step(130);
-  assert.equal(s.engine.wild.stem, null);
+  const plant = s.engine.wild;
+  assert.equal(plant.growth, 0);
+  assert.equal(plant.tip.position.x, 180);
+  assert.equal(plant.tip.position.y, FLOOR - 10);
+  const jumper = createBlob(180, 533, 4);
+  addBody(jumper, 0, 5);
+  step(18);
+  assert.ok(jumper.vy < 0 && plant.pulse > 0);
+  s.score = 500;
+  step(5);
+  assert.ok(plant.growth > 0 && plant.growth < 16.5);
+  step(30);
+  assert.equal(plant.growth, 16.5);
+  s.score = 5000;
+  step(300);
+  assert.equal(plant.growth, 165);
+  assert.equal(plant.tip.position.y, FLOOR - 175);
+  assert.ok(plant.stem.bounds.max.y >= FLOOR);
+  assert.equal(build(true).wild.tip.position.y, plant.tip.position.y);
+  assert.ok(predict(s.current).at(-1)[1] < plant.tip.position.y);
+  render();
   nextJungle();
   assert.equal(s.mode, 46);
   step(150);
@@ -623,9 +658,10 @@ async function run() {
   const rotation = leftGear.body.angle;
   predict(s.current);
   assert.equal(leftGear.body.angle, rotation);
-  pointer('down', leftGear.x, leftGear.y);
-  pointer('move', 180, 328);
-  pointer('up', 180, 328);
+  assert.ok(leftGear.body.bounds.max.x - leftGear.x > 49);
+  pointer('down', leftGear.x + 51, leftGear.y);
+  pointer('move', 231, 328);
+  pointer('up', 231, 328);
   step(45);
   assert.ok(Math.abs(leftGear.body.position.x - 180) < 0.01);
   assert.equal(s.shots, 0);
@@ -639,9 +675,21 @@ async function run() {
   assert.equal(s.mode, 52);
   const droplet = s.engine.wild.drop;
   const dropRadius = droplet.body.circleRadius;
-  assert.ok(predict(s.current).at(-1)[1] < 418 && droplet.total === 0);
+  const onFloor = d => Math.abs(d.body.position.y + d.body.circleRadius - FLOOR) < 0.01;
+  assert.ok(onFloor(droplet) && droplet.total === 0);
+  assert.ok(predict(s.current).at(-1)[1] > 540);
   toss();
-  step(110);
+  for (let i = 0; i < 100 && !droplet.flights.length; i++) step();
+  assert.equal(droplet.flights[0].count, 64);
+  assert.equal(s.score, 0);
+  step(35);
+  render();
+  assert.ok(droplet.total > 0 && droplet.total < 64);
+  assert.equal(s.score, droplet.total);
+  assert.ok(onFloor(droplet));
+  step(55);
+  assert.equal(droplet.flights.length, 0);
+  assert.ok(onFloor(droplet) && onFloor(build(true).wild.drop));
   assert.equal(s.score, 64);
   assert.equal(droplet.total, 64);
   assert.ok(droplet.body.circleRadius > dropRadius);
@@ -649,9 +697,20 @@ async function run() {
   render();
   reset();
   assert.equal(s.engine.wild.drop.total, 0);
-  nextJungle();
+  s.score = 9999;
+  toss();
+  step(175);
+  assert.ok(s.won);
+  assert.equal(s.engine.wild.drop.total, 64);
+  assert.equal(s.score, 10063);
+  get('advance').onclick();
   assert.equal(s.mode, 53);
   const gold = s.items[0];
+  assert.equal(s.current.v, 2);
+  for (let i = 0; i < 50; i++) {
+    assert.ok([2, 4, 8, 16, 32].includes(s.nextValue));
+    spawn();
+  }
   assert.ok(predict(s.current).at(-1)[1] < gold.y - gold.r);
   assert.ok(gold.gold && gold.hub.isStatic && gold.v === 512);
   const drifting = createBlob(42, 640, 16);

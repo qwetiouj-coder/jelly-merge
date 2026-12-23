@@ -1,9 +1,9 @@
 import { installFinale, finaleTick } from './finale.js';
 import { hazardTick } from './hazards.js';
 import { Mode } from '../core/modes.js';
-import { randomShape, radiusFor } from '../core/rules.js';
-import { session as s, clamp } from '../core/state.js';
-import { FLOOR, W, L } from '../core/viewport.js';
+import { goal, randomShape, radiusFor } from '../core/rules.js';
+import { session as s, input, clamp } from '../core/state.js';
+import { FLOOR, W, L, TOP } from '../core/viewport.js';
 import { Bodies, Body, Composite } from './matter.js';
 import { createBlob, addBody, sync, removeBlob, pruneRemoved } from './blobs.js';
 import { rainBlob } from './obstacles.js';
@@ -14,7 +14,9 @@ export const magnets = [
   { x: 180, y: 409, v: 4, radius: 116 },
 ];
 export const sides = [L + 63, W - L - 63];
-export const ropes = [93, 267];
+export const ropeTop = 132;
+export const pipeReach = 75;
+const maxGrowth = 330;
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // Both the outline and collision segments follow the same ellipse.
@@ -23,21 +25,23 @@ export const arc = Array.from({ length: 51 }, (_, i) => {
   return { x: 180 + (177 - L) * Math.sin(a), y: 404 + 254 * Math.cos(a) };
 });
 
-function addStem(e, x, y) {
-  const body = Bodies.rectangle(x, y + 100, 34, 200, {
-    isStatic: true, jungleWall: true, chamfer: { radius: 14 },
-  });
-  e.wild.stem = body;
-  Composite.add(e.world, body);
+function addStem(e, growth) {
+  const w = e.wild, y = FLOOR - growth;
+  w.growth = growth;
+  w.pulse = 0;
+  // The buried part keeps the divider solid all the way down to the floor.
+  const wall = { isStatic: true, jungleWall: true };
+  w.stem = Bodies.rectangle(180, y + maxGrowth / 2 - 7, 24, maxGrowth, wall);
+  w.tip = Bodies.rectangle(180, y - 10, 58, 20, { ...wall, chamfer: { radius: 9 } });
+  Composite.add(e.world, [w.stem, w.tip]);
 }
 
 export function installWild(e, options, preview) {
   const w = e.wild = { shots: 0, threshold: 1000, burst: 0, jet: 0, waiting: [], cargo: [] };
   if (s.mode >= Mode.GEARS) return installFinale(e, options, preview);
-  if (s.mode === Mode.SPROUT && preview && s.engine.wild.stem) {
-    const p = s.engine.wild.stem.position;
-    addStem(e, p.x, p.y - 100);
-  }
+  if (s.mode === Mode.SPROUT) addStem(e, preview ? s.engine.wild.growth : 0);
+  if (s.mode === Mode.RESIN)
+    w.ropes = [93, 267].map(x => ({ x, angle: 0, speed: 0 }));
   if (s.mode === Mode.BOWL) {
     // Continue the entrance up to the launcher so a sideways shot cannot
     // land behind the curved wall.
@@ -87,7 +91,18 @@ function sparkle(j, c = '#ffdb69') {
   s.effects.push({ k: 2, x: j.x, y: j.y, l: 1, r: j.r, c });
 }
 
-export function wildForce(j) {
+function swing(w) {
+  w.tick = (w.tick || 0) + 1;
+  for (const rope of w.ropes) {
+    rope.speed = (rope.speed - rope.angle * 0.011) * 0.966;
+    rope.angle = clamp(rope.angle + rope.speed, -0.162, 0.162);
+    if (Math.abs(rope.angle) >= 0.162) rope.speed *= -0.4;
+    if (Math.abs(rope.angle) + Math.abs(rope.speed) < 0.00015) rope.angle = rope.speed = 0;
+    if (Math.abs(rope.speed) > 0.0002 && w.tick % 5 === 0) s.motionDirty = true;
+  }
+}
+
+export function wildForce(j, preview) {
   let ax, ay;
   if (s.mode === Mode.MAGNET) {
     const m = magnets.find(m => m.v === j.v);
@@ -98,10 +113,24 @@ export function wildForce(j) {
     ax = clamp(dx * 0.036 - j.vx * 0.32, -3, 3);
     ay = clamp(dy * 0.036 - j.vy * 0.32, -3, 3);
   } else {
-    if (j.y < 255 || j.y > 552) return;
-    j.rope ??= ropes.find(x => Math.abs(x - j.x) < j.r + 6);
-    if (!j.rope) return;
-    ax = clamp((j.rope - j.x) * 0.035 - j.vx * 0.34, -3, 3);
+    const dy = j.y - ropeTop;
+    if (dy < 123 || dy > 420) {
+      j.rope = null;
+      return;
+    }
+    const offset = rope => rope.x + Math.tan(rope.angle) * dy - j.x;
+    if (!j.rope) {
+      const rope = s.engine.wild.ropes.find(r => Math.abs(offset(r)) < j.r + 6);
+      if (!rope) return;
+      j.rope = rope;
+      if (!preview) {
+        const side = Math.sign(offset(rope)) || (rope.x < 180 ? 1 : -1);
+        const hit = j.vx + side * (1.4 + Math.abs(j.vy) * 0.36);
+        rope.speed += clamp(hit * (0.0016 + j.r * 0.000036), -0.021, 0.021);
+      }
+    }
+    const rope = j.rope;
+    ax = clamp(offset(rope) * 0.062 + (rope.speed * dy - j.vx) * 0.34, -3, 3);
     ay = (0.54 - j.vy) * 0.34;
   }
   for (const p of [...j.parts, j.hub]) {
@@ -110,23 +139,65 @@ export function wildForce(j) {
   }
 }
 
-function swap() {
-  const pool = s.items.slice(), selected = [];
-  while (selected.length < 4) selected.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  const positions = selected.map(j => [j.x, j.y]);
-  selected.forEach((j, i) => {
-    const [x, y] = positions[i ^ 1];
-    move(j, clamp(x, L + j.r, W - L - j.r), Math.min(y, FLOOR - j.r), 0, -1);
-    sparkle(j, i < 2 ? '#ff8bdf' : '#8beaff');
-  });
-  wakePile();
+// Suspend the solver while the two pairs cross so flying blobs cannot
+// merge mid-flight or lose their destinations to a falling neighbour.
+export function swapPoint(path, u) {
+  const { x, y, tx, ty, lift, bend } = path;
+  const arc = Math.sin(Math.PI * u);
+  return [x + (tx - x) * u + bend * arc, y + (ty - y) * u - lift * arc];
+}
+
+export function advanceSwap() {
+  const w = s.engine.wild;
+  if (!w.swap) {
+    if (s.score < w.threshold || s.score >= goal(s.mode) || s.items.length < 4 || input.cut) return false;
+    const pool = s.items.slice(), selected = [];
+    while (selected.length < 4) selected.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    w.swap = { selected, pair: 0, tick: 0 };
+    w.threshold += 1000;
+    wakePile();
+  }
+  const swap = w.swap;
+  if (!swap.tick) {
+    const [a, b] = swap.selected.slice(swap.pair * 2);
+    // Nearly vertical pairs need a sideways arc to stay distinguishable.
+    const vertical = Math.abs(b.x - a.x) < Math.abs(b.y - a.y);
+    const mid = (a.x + b.x) / 2;
+    const sign = mid < W / 2 ? 1 : -1;
+    swap.paths = [a, b].map((j, i) => {
+      const to = i ? a : b;
+      const tx = clamp(to.x, L + j.r, W - L - j.r), ty = Math.min(to.y, FLOOR - j.r);
+      const room = Math.max(0, Math.min(j.y, ty) - TOP - j.r);
+      const lift = Math.min(room, vertical || i ? 15 : a.r + b.r + 32);
+      const bend = vertical && !i ? sign * Math.min(a.r + b.r + 15,
+        sign > 0 ? W - L - j.r - Math.max(j.x, tx) : Math.min(j.x, tx) - L - j.r) : 0;
+      return { j, x: j.x, y: j.y, tx, ty, lift, bend };
+    });
+  }
+  const t = clamp((++swap.tick - 7) / 32, 0, 1);
+  const u = t * t * (3 - 2 * t);
+  for (const path of swap.paths) {
+    move(path.j, ...swapPoint(path, u), 0, 0);
+    path.j.skin = path.j.textPose = null;
+  }
+  if (t === 1) {
+    for (const { j } of swap.paths) sparkle(j, swap.pair ? '#8beaff' : '#ff8bdf');
+    swap.tick = 0;
+    if (++swap.pair === 2) w.swap = null;
+  }
+  return true;
+}
+
+export function pipeIntake(j) {
+  if (j.v > 8 || Math.abs(j.y - 286) > pipeReach + 9) return;
+  return sides.find(x => Math.abs(x - j.x) < pipeReach);
 }
 
 function pipes(w, thrown) {
   // Blobs stay intact in transit. Each outlet releases its queue in order.
   for (const j of s.items) {
-    if (j.v > 8 || j.age < 2 || j.y < 214 || j.y > 358) continue;
-    const x = sides.find(x => Math.abs(x - j.x) < 63);
+    if (j.age < 2) continue;
+    const x = pipeIntake(j);
     if (x === undefined) continue;
     const dx = x - j.x, dy = 286 - j.y;
     if (Math.hypot(dx, dy) < 23) {
@@ -152,22 +223,18 @@ function pipes(w, thrown) {
 }
 
 function sprout(w) {
-  if (!w.stem && s.score >= w.threshold) {
-    w.threshold += 1000;
-    w.growth = 0;
-    addStem(s.engine, pick([78, 180, 282]), FLOOR + 1);
-    wakePile();
-  }
-  if (!w.stem) return;
-  const t = ++w.growth, x = w.stem.position.x;
-  const height = Math.min(1, t / 62, (185 - t) / 74) * 150;
-  Body.setPosition(w.stem, { x, y: FLOOR + 100 - height }, true);
-  if (t % 8 === 0) s.dirty = true;
-  if (t >= 185) {
-    Composite.remove(s.engine.world, w.stem);
-    w.stem = null;
+  if (w.pulse) w.pulse--;
+  const target = maxGrowth * Math.min(1, s.score / goal(s.mode));
+  if (w.growth >= target) return;
+  w.growth = Math.min(target, w.growth + 0.85);
+  const y = FLOOR - w.growth;
+  Body.setPosition(w.stem, { x: 180, y: y + maxGrowth / 2 - 7 });
+  Body.setPosition(w.tip, { x: 180, y: y - 10 });
+  if (s.resting) wakePile();
+  if (w.growth === target || Math.floor(w.growth / 4) !== w.lastGuide) {
+    w.lastGuide = Math.floor(w.growth / 4);
     s.dirty = true;
-  } else if (s.resting && (t < 64 || t >= 110)) wakePile();
+  }
 }
 
 export function wildTick() {
@@ -225,13 +292,8 @@ export function wildTick() {
         }
       }
       break;
-    case Mode.SWAP:
-      if (w.delay > 0) w.delay--;
-      else if (s.score >= w.threshold && s.items.length >= 4) {
-        swap();
-        w.threshold += 1000;
-        w.delay = 32;
-      }
+    case Mode.RESIN:
+      swing(w);
       break;
     case Mode.PIPES:
       pipes(w, thrown);
