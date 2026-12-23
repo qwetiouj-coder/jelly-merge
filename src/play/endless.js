@@ -1,4 +1,4 @@
-import { bonusSound, prizeSound } from '../sound/effects.js';
+import { bonusSound } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { addScore, grantTool } from '../core/storage.js';
@@ -47,7 +47,7 @@ function advanceSweep() {
   }
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
-    prizeSound();
+    bonusSound(8);
     session.notice = (s.points ? 'Серия +' + s.points + (s.prize ? '  ·  ' : '') : '') + s.prize;
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;

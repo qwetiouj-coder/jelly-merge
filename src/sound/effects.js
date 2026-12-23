@@ -6,6 +6,17 @@ let ctx, master, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const tau = Math.PI * 2;
 
+const bells = Array.from({ length: 8 }, (_, i) => 'bonus_0' + (i + 1));
+
+async function loadEffect(name) {
+  try {
+    const response = await fetch('assets/sfx/' + name + '.mp3');
+    if (response.ok) bank.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
+  } catch {
+    // Synthesized sounds remain available while offline.
+  }
+}
+
 function unlock() {
   if (player.muted || document.hidden) return;
   if (!ctx) {
@@ -22,6 +33,7 @@ function unlock() {
       limiter.attack.value = 0.002;
       limiter.release.value = 0.09;
       master.connect(limiter).connect(ctx.destination);
+      [...bells, 'slap', 'jelly', 'launch'].forEach(loadEffect);
     } catch {
       ctx = null;
       return;
@@ -192,17 +204,13 @@ const scale = [0, 2, 4, 7, 9];
 const pitch = semitones => 2 ** (semitones / 12);
 const degree = i => scale[i % 5] + 12 * Math.floor(i / 5);
 
-// Fit the entire run inside the 0.8 s between successive bonus pops.
+// Keep each bell at its recorded pitch and let its tail ring over the next pop.
 export function bonusSound(index) {
   if (!audible()) return;
   const step = Math.max(0, index - 1);
-  const root = degree(step < 8 ? step : 5 + (step - 5) % 4);
-  const power = Math.min(1, step / 6);
-  sound('jelly', 0.9, 0.88 + 0.37 * power);
-  sound('gem', 1, pitch(root), 0.032);
-  if (index >= 2) sound('gem', 0.62, pitch(root + 7), 0.134 - power * 0.042);
-  if (index >= 4) sound('gem', 0.47, pitch(root + 12), 0.194 - power * 0.043);
-  if (index >= 6) sound('swell', 0.61, 1 + power * 0.3);
+  const name = bells[step % bells.length];
+  if (bank.has(name)) sound(name);
+  else sound('gem', 1, pitch(degree(step % bells.length)));
 }
 
 export function prizeSound() {
