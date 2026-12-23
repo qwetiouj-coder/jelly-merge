@@ -130,6 +130,8 @@ button{--jelly-idle:var(--sky-square);--jelly-down:var(--sky-square-down)}
 nav button,#back,#menu .pill,section button,.nodes button{
  background:var(--jelly-idle) center/100% 100% no-repeat;
  border:0;box-shadow:none;border-radius:0;color:white;text-shadow:none;
+ --button-shadow:drop-shadow(0 .55cqw .55cqw #18104445);
+ filter:var(--button-shadow);
  clip-path:none;
 }
 
@@ -143,8 +145,8 @@ nav button,#back,#menu .pill,section button,.nodes button{
 .nodes button{--jelly-idle:var(--sky-round);--jelly-down:var(--sky-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white;box-shadow:none;padding-bottom:1cqw}
 .nodes button:disabled{background:var(--gray-round) center/100% 100% no-repeat;color:#f0e9fa;box-shadow:none;opacity:.85}
 .nodes button.done:not(.sel){--jelly-idle:var(--lime-round);--jelly-down:var(--lime-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white}
-.nodes button.sel{--jelly-idle:var(--mango-round);--jelly-down:var(--mango-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white;box-shadow:none;filter:drop-shadow(0 0 .65cqw white)}
-nav button:active,#back:active,#menu .pill:active,section button:active,.nodes button:not(:disabled):active{background-image:var(--jelly-down);transform:translateY(.5cqw) scale(.97)}
+.nodes button.sel{--jelly-idle:var(--mango-round);--jelly-down:var(--mango-round-down);background:var(--jelly-idle) center/100% 100% no-repeat;color:white;box-shadow:none;filter:var(--button-shadow) drop-shadow(0 0 .65cqw white)}
+nav button:active,#back:active,#menu .pill:active,section button:active,.nodes button:not(:disabled):active{--button-shadow:drop-shadow(0 .2cqw .3cqw #18104433);background-image:var(--jelly-down);transform:translateY(.5cqw) scale(.97)}
 .goal:before{background:var(--gold-star) center/contain no-repeat;clip-path:none}
 section{position:relative;width:88%;padding:11cqw 7cqw 6cqw;background:var(--dialog) center/100% 100% no-repeat;box-shadow:none;border:0;border-radius:0;font-weight:700;text-shadow:0 .35cqw .45cqw #481451}
 section h2{position:absolute;top:-6cqw;left:8%;width:84%;height:17cqw;display:grid;place-items:center;margin:0;padding:0 1.5cqw 1.4cqw;background:var(--grape-wide) center/100% 100% no-repeat;font-size:5.7cqw}

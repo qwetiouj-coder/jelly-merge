@@ -62,28 +62,52 @@ function lightning(w) {
   C.save();
   C.lineJoin = 'round';
   C.lineCap = 'round';
+  const calm = reduced.matches;
+  const age = warning ? 0 : t / 23;
+  const energy = calm ? 0.65 : 1 + 0.45 * Math.exp(-(((t - 8) / 2) ** 2));
   if (warning) {
     C.setLineDash([5, 7]);
-    C.globalAlpha = 0.65;
-  } else C.globalAlpha = 1 - t / 23;
-  C.beginPath();
-  for (const p of w.bolt) C.lineTo(p.x, p.y);
-  if (!warning) {
-    for (const i of [4, 10, 16]) {
-      const p = w.bolt[i], d = i === 10 ? -1 : 1;
-      C.moveTo(p.x, p.y);
-      C.lineTo(p.x + d * 34, p.y + 14);
-      C.lineTo(p.x + d * 27, p.y + 20);
-      C.lineTo(p.x + d * 54, p.y + 44);
+    C.lineDashOffset = calm ? 0 : -t * 0.8;
+    C.globalAlpha = calm ? 0.7 : 0.55 + 0.4 * (1 - (stormPeriod - t) / FPS);
+  } else C.globalAlpha = (1 - age) * energy / 1.45;
+  // Keep the bright core on the exact polyline used for hit detection.
+  const path = new Path2D();
+  for (const p of w.bolt) path.lineTo(p.x, p.y);
+  if (!warning && !calm) {
+    const forks = new Path2D();
+    for (let i = 3; i < 22; i += 4) {
+      const p = w.bolt[i], d = i % 8 === 3 ? 1 : -1;
+      const phase = i + t * 0.55;
+      const reach = d * (42 + 13 * Math.sin(phase)) * (1 - age * 0.6);
+      forks.moveTo(p.x, p.y);
+      forks.lineTo(p.x + reach * 0.66, p.y + 9);
+      forks.lineTo(p.x + reach * 0.43, p.y + 17);
+      forks.lineTo(p.x + reach, p.y + 34 + 9 * Math.cos(phase));
+    }
+    C.strokeStyle = '#935aff88';
+    C.lineWidth = 6;
+    C.stroke(forks);
+    C.strokeStyle = '#c9ffff';
+    C.lineWidth = 1.6;
+    C.stroke(forks);
+  }
+  for (const [width, color] of [[25, '#a98bff48'], [12, '#a375ffba'], [6, '#67eeff'], [2.7, '#fff']]) {
+    if (warning && width > 3) continue;
+    C.lineWidth = warning ? width : width * energy;
+    C.strokeStyle = color;
+    C.stroke(path);
+  }
+  if (!warning && !calm) {
+    const end = w.bolt.at(-1);
+    C.globalAlpha = 1 - age;
+    star(end.x, FLOOR - 7, 35 * energy * (1 - age), '#fff');
+    for (let i = 0; i < 14; i++) {
+      const angle = Math.PI * (i + 1) / 15;
+      const r = (24 + (i * 37) % 66) * Math.sqrt(age);
+      star(end.x + r * Math.cos(angle), FLOOR - 5 - r * Math.sin(angle) + 24 * age * age,
+        (3 + i % 4) * (1 - age), i % 2 ? '#fff59c' : '#9dffff');
     }
   }
-  for (const [width, color] of [[22, '#a98bff38'], [10, '#a375ff92'], [5, '#67eeff'], [2.7, '#fff']]) {
-    if (warning && width > 3) continue;
-    C.lineWidth = width;
-    C.strokeStyle = color;
-    C.stroke();
-  }
-  if (!warning && !reduced.matches) star(w.bolt.at(-1).x, FLOOR - 7, 40, '#fff');
   C.setLineDash([]);
   C.globalAlpha = 1;
   for (const [dx, dy, r] of [[-13, 1, 12], [13, 0, 13], [0, -6, 16]])

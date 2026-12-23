@@ -5,6 +5,7 @@ import { C, box, dot, grad, star } from './drawing.js';
 // Vector artwork in logical canvas coordinates.
 const jellyUI = Object.fromEntries(
   Object.entries({
+    iceSprout: 'assets/ice-sprout.webp',
     jungle: 'assets/jungle-objects.webp?v=1',
     rainforest: 'assets/rainforest.webp?v=19',
     cup: 'assets/cup.webp',
@@ -215,10 +216,32 @@ function bubbleTool(i, active) {
   }
   C.restore();
 }
+// Crop the base as the tip rises, keeping the leaves at their natural scale.
+export function sproutStem(x, top, height) {
+  const img = jellyUI.iceSprout;
+  if (!img.complete || !img.naturalWidth) return false;
+  const scale = 24 / 80;
+  const length = Math.min(height / scale, 580);
+  C.drawImage(img, 466, 40, 290, length, x - 140 * scale, top, 290 * scale, length * scale);
+  // Extend long stems with the straight section below the second leaf.
+  const offset = length * scale;
+  if (height > offset)
+    C.drawImage(img, 466, 619, 290, 122, x - 140 * scale, top + offset - 1, 290 * scale, height - offset + 1);
+  return true;
+}
+
 function ice(j) {
   C.save();
   C.translate(j.x, j.y);
   C.scale((j.r + 3) / 40, (j.r + 3) / 40);
+  const img = jellyUI.iceSprout;
+  if (img.complete && img.naturalWidth) {
+    box(-35, -35, 70, 70, 10, grad(-35, 70, '#ccffff52', '#9feaff0a', '#599aff40'));
+    C.globalAlpha *= 0.82;
+    C.drawImage(img, 0, 192, 403, 408, -42, -42, 84, 84);
+    C.restore();
+    return;
+  }
   C.lineJoin = 'round';
   facet(
     'M-39 -29L-29 -40H31L41 -30V30L30 41H-28L-39 31Z',

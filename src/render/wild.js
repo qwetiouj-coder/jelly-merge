@@ -1,4 +1,4 @@
-import { jungleSprite } from './art.js';
+import { jungleSprite, sproutStem } from './art.js';
 import { finaleHint, drawFinale, finaleOverlay } from './finale.js';
 import { hazardHint, weather, weatherOverlay } from './hazards.js';
 import { Mode } from '../core/modes.js';
@@ -180,7 +180,7 @@ export function drawWild() {
       break;
     case Mode.SPROUT: {
       const { x, y } = w.tip.position;
-      if (w.growth > 0) {
+      if (w.growth > 0 && !sproutStem(x, y + 6, FLOOR - y - 6)) {
         C.beginPath();
         C.moveTo(x, FLOOR + 14);
         C.lineTo(x, y + 11);
