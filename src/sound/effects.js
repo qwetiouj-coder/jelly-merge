@@ -2,8 +2,10 @@ import { musicScene, startMusic } from './music.js';
 import { player, saveValue } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 
-let ctx, master, rubber, nextHit = 0, nextMerge = 0;
+let ctx, master, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
+const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
+const bellGain = 1.5;
 const tau = Math.PI * 2;
 
 const bells = Array.from({ length: 8 }, (_, i) => 'bonus_0' + (i + 1));
@@ -33,6 +35,11 @@ function unlock() {
       limiter.attack.value = 0.002;
       limiter.release.value = 0.09;
       master.connect(limiter).connect(ctx.destination);
+      blobFilter = ctx.createBiquadFilter();
+      blobFilter.type = 'highshelf';
+      blobFilter.frequency.value = 3200;
+      blobFilter.gain.value = -4;
+      blobFilter.connect(master);
       [...bells, 'slap', 'jelly', 'launch'].forEach(loadEffect);
     } catch {
       ctx = null;
@@ -157,8 +164,9 @@ function sound(name, volume = 1, rate = 1, delay = 0) {
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = bank.get(name);
   source.playbackRate.value = rate;
-  gain.gain.value = volume;
-  source.connect(gain).connect(master);
+  const blob = blobSounds.has(name);
+  gain.gain.value = blob ? volume * 0.75 : volume;
+  source.connect(gain).connect(blob ? blobFilter : master);
   source.start(ctx.currentTime + delay);
 }
 
@@ -209,8 +217,8 @@ export function bonusSound(index) {
   if (!audible()) return;
   const step = Math.max(0, index - 1);
   const name = bells[step % bells.length];
-  if (bank.has(name)) sound(name);
-  else sound('gem', 1, pitch(degree(step % bells.length)));
+  if (bank.has(name)) sound(name, bellGain);
+  else sound('gem', bellGain, pitch(degree(step % bells.length)));
 }
 
 export function prizeSound() {
