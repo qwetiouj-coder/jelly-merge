@@ -18,7 +18,10 @@ section button{width:100%;border-radius:8cqw;padding:3cqw;margin-top:4cqw}
 
 @font-face{font-family:Oswald;src:url(../assets/Oswald-Bold.woff);font-weight:700;font-display:swap}
 @font-face{font-family:Oswald;src:url(../assets/Oswald-Regular.woff);font-weight:400;font-display:swap}
-body,button{font-family:Oswald,sans-serif}
+@font-face{font-family:Nunito;src:url(../assets/Nunito-Bold.woff) format("woff");font-weight:700;font-display:swap}
+body{font-family:Oswald,sans-serif}
+button{font-family:Nunito,sans-serif}
+button>span{filter:url(#insetInk);pointer-events:none;white-space:nowrap}
 [hidden]{display:none!important}
 #menu{position:absolute;inset:0;text-align:center;pointer-events:none}
 #menu button{pointer-events:auto}
@@ -46,24 +49,49 @@ body{font-weight:400}
 #menu .pill,section button{font-weight:700}
 #map h3,h2{font-weight:700;line-height:1.13}
 #map p{font-weight:400}
-.nodes button{font-weight:600}
+.nodes button{font-weight:700}
 .nodes button.sel{font-weight:700}
 .nodes button:last-child img{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
 .nodes button:last-child:disabled:after{display:none}
 #water{position:absolute;inset:0}
+/* Keep the active grip on the seam until the departing page clears it. */
 .chapterHandle{
-  position:absolute;left:16%;width:68%;height:15cqw;overflow:hidden;z-index:2;
+  position:absolute;left:16%;width:68%;height:14.5cqw;overflow:visible;z-index:2;
   background:none;border:0;border-radius:0;cursor:grab;
+  transition:top .38s ease,visibility 0s .38s;
 }
 .chapterHandle:active{cursor:grabbing;transform:none}
 .chapterHandle::before{
-  content:"";position:absolute;inset:-3.2cqw 0 auto;height:16cqw;
+  content:"";position:absolute;inset:.9cqw 0 0;
   background:url(../assets/chapter-handles.webp?v=2) center top/100% 200% no-repeat;
-  filter:drop-shadow(0 .6cqw .6cqw #10213d66);
+  filter:drop-shadow(0 .5cqw .5cqw #10213d55);
+  transform-origin:center top;transition:transform .23s cubic-bezier(.2,1.65,.4,1);
 }
-#chapterUp{top:0}
-#chapterDown{bottom:0}
-#chapterDown::before{top:auto;bottom:-3.2cqw;background-position:center bottom}
+#chapterUp{top:0;--hint:-5%;--enter:-110%}
+#chapterDown{top:calc(100% - 14.5cqw);--hint:5%;--enter:110%}
+#chapterDown::before{inset:0 0 .9cqw;background-position:center bottom;transform-origin:center bottom}
+.upper #chapterUp{top:100%;visibility:hidden}
+main:not(.upper) #chapterDown{top:-14.5cqw;visibility:hidden}
+main.pulling:not(.upper) #chapterUp{top:var(--pull);transition:none}
+main.pulling.upper #chapterDown{top:calc(var(--pull) - 14.5cqw);transition:none}
+main.pulling .chapterHandle::before{transform:scaleY(var(--stretch));transition:none}
+@media(prefers-reduced-motion:no-preference){
+  main.browsing:not(.upper) #chapterUp,main.upper #chapterDown{
+    animation:gripEnter .57s ease-out;
+  }
+  main.browsing:not(.upper) #chapterUp::before,main.upper #chapterDown::before{
+    animation:gripHint 3.8s .65s ease-in-out infinite;
+  }
+  main.pulling.browsing #map .chapterHandle::before{animation:none}
+}
+@keyframes gripEnter{
+  0%,66%{visibility:hidden;transform:translateY(var(--enter))}
+  67%{visibility:visible;transform:translateY(var(--enter))}
+  92%{transform:translateY(calc(var(--hint) * -.75))}
+  100%{transform:none}
+}
+@keyframes gripHint{0%,72%,100%{translate:0 0}80%{translate:0 var(--hint)}88%{translate:0 calc(var(--hint) * -.5)}}
+@media(prefers-reduced-motion:reduce){.chapterHandle,.chapterHandle::before{transition:none}}
 main.pulling #jungle{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
 main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;transition:none}
 #jungle{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
@@ -99,10 +127,10 @@ body:has(main.forestGame){background:radial-gradient(ellipse at 50% 12%,#206955,
 button{--jelly-idle:var(--sky-square);--jelly-down:var(--sky-square-down)}
 nav button,#back,#menu .pill,section button,.nodes button{
  background:var(--jelly-idle) center/100% 100% no-repeat;
- border:0;box-shadow:none;border-radius:0;color:white;text-shadow:0 .45cqw .4cqw #35164eaa;
+ border:0;box-shadow:none;border-radius:0;color:white;text-shadow:none;
  clip-path:none;
 }
-nav button svg,#back svg{filter:drop-shadow(0 .45cqw 0 #35164e80)}
+nav button svg,#back svg{filter:url(#insetInk)}
 #mu[aria-pressed=true] .cross,#mu[aria-pressed=false] .waves{display:none}
 #mu[aria-pressed=false]{--jelly-idle:var(--gray-square);--jelly-down:var(--gray-square)}
 #pause{--jelly-idle:var(--mango-square);--jelly-down:var(--mango-square-down)}

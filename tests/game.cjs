@@ -248,6 +248,8 @@ async function run() {
   assert.equal(available(), 1);
   const board = get('c').parentElement;
   board.clientHeight = 740;
+  const pullStyle = {};
+  board.style.setProperty = (key, value) => { pullStyle[key] = value; };
   function pullChapter(id, dy, end = 'pointerup') {
     const target = get(id);
     target.closest = () => target;
@@ -258,12 +260,17 @@ async function run() {
     events[end](event);
   }
   pullChapter('chapterUp', 18);
+  const shortPull = pullStyle['--stretch'];
+  assert.ok(shortPull > 1 && shortPull < 1.19);
   assert.ok(!board.classList.upper);
   pullChapter('chapterUp', 100, 'pointercancel');
+  assert.ok(pullStyle['--stretch'] > shortPull && pullStyle['--stretch'] <= 1.19);
   assert.ok(!board.classList.upper);
   pullChapter('chapterUp', 100);
   assert.ok(board.classList.upper);
+  assert.ok(get('chapterUp').inert && !get('chapterDown').inert);
   pullChapter('chapterDown', -100);
+  assert.ok(!get('chapterUp').inert && get('chapterDown').inert);
   assert.ok(!board.classList.upper);
   get('chapterUp').onclick();
   assert.ok(get('jungle').classList.locked);
@@ -873,7 +880,7 @@ async function run() {
   assert.equal(s.sweep.index, 0);
   step(360);
   assert.deepEqual(s.items.map((j) => j.v), [8]);
-  assert.equal(s.score, 10012);
+  assert.equal(s.score, 10000 + 8 * 2 + 2 * 2);
   assert.equal(s.sweep, null);
   reset();
   assert.equal(s.nextClear, 10000);
@@ -1115,7 +1122,7 @@ async function run() {
   time.now += 0.4;
   printed = [];
   rewards.overlay();
-  assert.deepEqual(printed.filter(t => String(t).startsWith('+')), ['+64']);
+  assert.deepEqual(printed.filter(t => String(t).startsWith('+')), ['+128']);
   printed = null;
   // A fast chain keeps incrementing the badge even at the highest banner rank.
   rewards.reset();
@@ -1134,6 +1141,16 @@ async function run() {
   falling.v = 8;
   trackFall(falling);
   assert.equal(falling.trail[1], 380);
+  play(1);
+  empty();
+  for (const [value, expected] of [[4, 4], [8, 20], [64, 212], [8, 220]]) {
+    if (expected === 220) time.now += 1.7;
+    const a = placeBlob(100, 450, value / 2), b = placeBlob(150, 450, value / 2);
+    touch({ bodyA: a.hub, bodyB: b.hub });
+    doMerges();
+    assert.equal(s.score, expected);
+    assert.equal(s.items.at(-1).v, value);
+  }
   for (const value of [512, 1024, 2048]) {
     play(1);
     empty();

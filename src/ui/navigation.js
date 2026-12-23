@@ -22,7 +22,7 @@ let jungleSelected = jungleFirst;
 function chooseJungle(n) {
   if (!unlocked(n)) return;
   jungleSelected = n;
-  $('jungleStart').textContent = 'Уровень ' + (n - jungleFirst + 1);
+  ($('jungleStart').firstElementChild || $('jungleStart')).textContent = 'Уровень ' + (n - jungleFirst + 1);
   const target = n === Mode.TARGET ? '2048 за ' + MOVE_LIMIT + ' ходов' : n === Mode.GOLD ? '2048' : targetText(n);
   $('chapterStatus').textContent = target;
   $('chapterStatus').setAttribute('aria-label', n === Mode.TARGET || n === Mode.GOLD ? 'Собери ' + target : 'Цель ' + target + ' очков');
@@ -40,7 +40,7 @@ function choose(n) {
   screen.selected = n;
   $('goal').textContent = targetText(n);
   $('goal').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
-  $('start').textContent = 'Уровень ' + n;
+  ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;
   $('progress').textContent = 'Пройдено ' + player.completed + ' из ' + places.length;
   [...$('nodes').children].forEach((b, i) => {
     b.disabled = !unlocked(i + 1);
@@ -54,7 +54,7 @@ function choose(n) {
 places.forEach(([x, y], i) => {
   const b = document.createElement('button');
   if (i === places.length - 1) b.innerHTML = '<img src="assets/key.webp" alt="">';
-  else b.textContent = i + 1;
+  else b.innerHTML = '<span>' + (i + 1) + '</span>';
   b.disabled = !unlocked(i + 1);
   b.style.left = (x - 21.6) / 3.6 + '%';
   b.style.top = (y - 21.6) / 7.1 + '%';
@@ -158,7 +158,7 @@ function finish(result) {
   prizeSound();
   $('rb').before($('advance'));
   $('advance').hidden = false;
-  $('advance').textContent =
+  ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
   document.querySelector('h2').textContent = 'Уровень пройден!';
 }
@@ -176,6 +176,8 @@ function setChapter(upper) {
   const locked = !unlocked(jungleFirst);
   main.classList.add('browsing');
   main.classList.toggle('upper', upper);
+  $('chapterUp').inert = upper;
+  $('chapterDown').inert = !upper;
   $('water').inert = upper;
   $('jungle').inert = !upper;
   $('jungle').setAttribute('aria-hidden', String(!upper));
@@ -224,6 +226,8 @@ addEventListener('pointermove', (e) => {
   if (Math.hypot(e.clientX - d.x, dy) > 7 * S) suppressTap = true;
   if (!suppressTap) return;
   const progress = (d.upper ? 1 : 0) + dy / main.clientHeight;
+  const distance = Math.max(0, d.upper ? -dy : dy) / S;
+  main.style.setProperty('--stretch', 1 + 0.19 * (1 - Math.exp(-distance / 65)));
   main.style.setProperty('--pull', Math.max(0, Math.min(1, progress)) * 100 + '%');
   main.classList.add('pulling');
 });

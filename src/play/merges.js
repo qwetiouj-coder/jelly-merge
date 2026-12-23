@@ -37,12 +37,12 @@ function touch(p) {
     session.merges.push([a, b]);
   }
 }
-function mergeEffects(n) {
+function mergeEffects(n, award) {
   const { x, y, v } = n;
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
   mergeSound(v, session.combo);
-  rewards.merge(x, y, n.r, v, session.combo);
+  rewards.merge(x, y, n.r, v, session.combo, award);
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   for (let k = 0, N = 12 + Math.min(session.combo * 3, 12); k < N; k++) {
     const an = Math.random() * 6.28,
@@ -111,14 +111,14 @@ function doMerges() {
     addBody(n, vx, vy); // всплеск при слиянии
     if (vine && v < 32) hang(n, vine);
     thaw(n);
-    addScore(v);
+    session.combo = time.now - session.lastMerge < 1.6 ? session.combo + 1 : 1;
+    session.lastMerge = time.now;
+    const award = v * session.combo;
+    addScore(award);
     session.bestBlob = Math.max(session.bestBlob, v);
     damageStones(n);
 
-    session.combo = time.now - session.lastMerge < 1.6 ? session.combo + 1 : 1;
-    session.lastMerge = time.now; // [эффекты] комбо: слияния подряд за 1.6 с
-
-    mergeEffects(n);
+    mergeEffects(n, award);
   }
   session.merges.length = 0;
   pruneRemoved();

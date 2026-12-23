@@ -46,12 +46,12 @@ const rewards = (() => {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
       } catch {}
   }
-  function merge(x, y, r, v, chain) {
+  function merge(x, y, r, v, chain, award = v * chain) {
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     if (rank >= 0) celebrate(x, y, r, rank, chain);
     // A chain owns a single label. The actual score has already been
     // credited for every merge, including simultaneous contacts.
-    popup = { x, y: y - r, value: v, start: time.now, banner: rank >= 0 ? banner : null };
+    popup = { x, y: y - r, value: award, start: time.now, banner: rank >= 0 ? banner : null };
   }
 
   function points(value, age, y, size) {
