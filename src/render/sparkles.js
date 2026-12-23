@@ -87,7 +87,7 @@ export function drawHeart() {
   }
 }
 
-function paintHeart() {
+export function paintHeart() {
   C.beginPath();
   C.moveTo(0, 13);
   C.bezierCurveTo(-26, -3, -9, -21, 0, -9);

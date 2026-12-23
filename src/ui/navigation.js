@@ -3,7 +3,7 @@ import { musicScene } from '../sound/music.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { screen, session } from '../core/state.js';
-import { completeLevel, grantTool, player } from '../core/storage.js';
+import { completeLevel, grantTool, player, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { reset } from '../play/session.js';
@@ -43,11 +43,12 @@ function choose(n) {
   ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;
   $('progress').textContent = 'Пройдено ' + player.completed + ' из ' + places.length;
   [...$('nodes').children].forEach((b, i) => {
+    const tool = tools.find(t => t.level === i + 1);
     b.disabled = !unlocked(i + 1);
     b.className = i + 1 === n ? 'sel' : i < player.completed ? 'done' : '';
     b.setAttribute(
       'aria-label',
-      'Уровень ' + (i + 1) + (b.disabled ? ', закрыт' : i < player.completed ? ', пройден' : ''),
+      'Уровень ' + (i + 1) + (tool ? ', ' + tool.name : '') + (b.disabled ? ', закрыт' : i < player.completed ? ', пройден' : ''),
     );
   });
 }
@@ -61,6 +62,8 @@ places.forEach(([x, y], i) => {
   b.onclick = () => choose(i + 1);
   $('nodes').append(b);
   const node = b.cloneNode(true);
+  const tool = tools.find(t => t.level === i + 1);
+  if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">';
   node.disabled = !unlocked(jungleFirst + i);
   node.onclick = () => chooseJungle(jungleFirst + i);
   $('jungleNodes').append(node);
@@ -73,6 +76,7 @@ function page(name) {
   cancelDrag();
   releaseHome();
   screen.page = name;
+  document.body.classList.toggle('home', name === 'home');
   main.classList.toggle('forestGame', inJungle());
   cancel();
   closeDialog();

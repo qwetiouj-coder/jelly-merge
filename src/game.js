@@ -28,7 +28,7 @@ function loop(now) {
   }
   // A 90/120 Hz display can request the same physics frame twice. Still
   // respond between ticks to a new aim or an unfinished guide.
-  const updatingGuide = session.current && !session.sweep && input.tool < 0 &&
+  const updatingGuide = !session.finishing && !session.magnet && session.current && !session.sweep && input.tool < 0 &&
     (session.dirty || session.forecast || session.twinForecast);
   if (acc < stepMs && !input.cut && !updatingGuide) return;
   const start = performance.now();

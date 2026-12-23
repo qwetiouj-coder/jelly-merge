@@ -180,7 +180,7 @@ function predict(pj) {
 }
 
 function updateGuide() {
-  if (session.sweep || !session.current || input.tool >= 0) return;
+  if (session.finishing || session.magnet || session.sweep || !session.current || input.tool >= 0) return;
   if (session.dirty || session.motionDirty) {
     // Let gestures supersede long rebounds immediately. Periodic refreshes
     // of moving obstacles update the whole line at once to avoid flicker.

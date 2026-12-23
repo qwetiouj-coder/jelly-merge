@@ -27,9 +27,9 @@ const player = {
   muted: readValue('jmute', 0) === 1,
   best: validCount(savedRecord) ? savedRecord : 0,
   stock:
-    Array.isArray(savedTools) && savedTools.length === 2 && savedTools.every(validCount)
-      ? savedTools
-      : [3, 3],
+    Array.isArray(savedTools) && [2, 3].includes(savedTools.length) && savedTools.every(validCount)
+      ? [savedTools[0], savedTools[1], savedTools[2] ?? 3]
+      : [3, 3, 3],
   completed: validCount(savedLevels) && savedLevels <= places.length ? savedLevels : 0,
   jungleCompleted: validCount(savedJungle) && savedJungle > 0 && savedJungle <= jungleLast - jungleFirst + 1
     ? savedJungle : Number(firstWon),
@@ -45,11 +45,22 @@ function addScore(points) {
 function saveStock() {
   saveValue('jtools', player.stock);
 }
+export const tools = [
+  { level: 5, name: 'нож', icon: 'knife' },
+  { level: 7, name: 'молот', icon: 'hammer' },
+  { level: 10, name: 'магнит', icon: 'magnet' },
+];
+export function toolCount() {
+  const level = session.mode || player.completed + 1;
+  return tools.filter(tool => tool.level <= level).length;
+}
 function grantTool() {
-  const i = Math.random() < 0.5 ? 0 : 1;
+  const count = toolCount();
+  if (!count) return '';
+  const i = Math.floor(Math.random() * count);
   player.stock[i]++;
   saveStock();
-  return '+1 ' + ['нож', 'молот'][i];
+  return '+1 ' + tools[i].name;
 }
 
 function completeLevel(n) {

@@ -10,7 +10,8 @@ import { rainFall, updateStructure } from '../physics/obstacles.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
 import { build, stepWorld, updateMotion } from '../physics/world.js';
-import { advanceSweep, clearSmall } from './endless.js';
+import { advanceMagnet } from './boosters.js';
+import { advanceSweep, clearSmall, beginUltra, advanceUltra } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
 import { applyForces, spawn, syncOnesStage } from './shots.js';
@@ -85,8 +86,9 @@ function tick() {
       wildTick();
       return;
     }
-    return rewards.active() ? undefined : 'win';
+    return advanceUltra();
   }
+  if (session.magnet) return advanceMagnet();
   if (session.sweep?.queue) {
     advanceSweep();
     return;
@@ -111,9 +113,7 @@ function tick() {
   const limited = session.mode === Mode.TARGET;
   const progress = limited || session.mode === Mode.GOLD ? session.bestBlob : session.score;
   if (session.mode && progress >= goal(session.mode)) {
-    cancel();
-    session.finishing = true;
-    return rewards.active() || session.engine.wild?.drop?.flights.length ? undefined : 'win';
+    return beginUltra('win');
   }
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;
@@ -128,13 +128,13 @@ function tick() {
     if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
   }
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
-  if (session.danger >= LOSS_TICKS) return 'loss';
+  if (session.danger >= LOSS_TICKS) return beginUltra('loss');
   if (limited && session.shots >= MOVE_LIMIT) {
     // The last throw and all resulting chain merges still count.
     session.finalTicks++;
     if (session.resting || (session.finalTicks > 360 && time.now - session.lastMerge > 2)) {
       session.outOfMoves = true;
-      return 'loss';
+      return beginUltra('loss');
     }
   } else if (session.cooldown > 0 && !--session.cooldown) spawn();
 }

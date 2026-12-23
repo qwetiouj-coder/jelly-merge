@@ -134,11 +134,20 @@ function cup(x, y) {
   star(-7, -12, 4, 'white');
   C.restore();
 }
-const toolIcons = ['knife', 'hammer'].map((name) => {
+const toolIcons = ['knife', 'hammer', 'magnet'].map((name) => {
   const img = document.createElement('img');
   img.src = 'assets/' + name + '.webp';
   return img;
 });
+function paintTool(icon, i, size, offset) {
+  C.translate(offset, offset);
+  if (i === 2) {
+    C.rotate(-0.38);
+    size *= 0.82;
+  }
+  C.drawImage(icon, -size / 2, -size / 2, size, size);
+}
+
 function bubbleTool(i, active) {
   C.save();
   C.lineCap = 'round';
@@ -154,7 +163,7 @@ function bubbleTool(i, active) {
     }
     const icon = toolIcons[i];
     if (icon.naturalWidth) {
-      C.drawImage(icon, -18, -18, 33, 33);
+      paintTool(icon, i, 33, -1.5);
       C.restore();
       return;
     }
@@ -174,7 +183,7 @@ function bubbleTool(i, active) {
   dot(-5, -18, 1.3, 'white');
   const icon = toolIcons[i];
   if (icon.naturalWidth) {
-    C.drawImage(icon, -19, -19, 38, 38);
+    paintTool(icon, i, 38, 0);
     C.restore();
     return;
   }

@@ -28,6 +28,8 @@ function createSession(level) {
     dead: false,
     won: false,
     finishing: false,
+    ultra: null,
+    magnet: null,
     resting: false,
     quiet: 0,
     danger: 0,

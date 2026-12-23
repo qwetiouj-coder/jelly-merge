@@ -77,9 +77,9 @@ export function startWild() {
 }
 
 // Move the full soft body so the perimeter springs keep their rest lengths.
-function move(j, x, y, vx, vy) {
+export function move(j, x, y, vx, vy) {
   const delta = { x: x - j.x, y: y - j.y };
-  for (const p of [...j.parts, j.hub]) {
+  for (const p of j.hard ? j.parts : [...j.parts, j.hub]) {
     Body.translate(p, delta);
     Body.setVelocity(p, { x: vx, y: vy });
   }

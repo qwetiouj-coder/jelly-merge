@@ -18,10 +18,12 @@ section button{width:100%;border-radius:8cqw;padding:3cqw;margin-top:4cqw}
 
 @font-face{font-family:Oswald;src:url(../assets/Oswald-Bold.woff);font-weight:700;font-display:swap}
 @font-face{font-family:Oswald;src:url(../assets/Oswald-Regular.woff);font-weight:400;font-display:swap}
-@font-face{font-family:Nunito;src:url(../assets/Nunito-Bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:Nunito;src:url(../assets/Nunito-Black.woff) format("woff");font-weight:1000;font-display:swap}
 body{font-family:Oswald,sans-serif}
-button{font-family:Nunito,sans-serif}
-button>span{filter:url(#insetInk);pointer-events:none;white-space:nowrap}
+button{font-family:Nunito,sans-serif;text-transform:uppercase}
+body.home{background:linear-gradient(#338bc1,#245ca4 33%,#243c87 67%,#191f62)}
+.nodes button .unlockTool{width:72%;height:72%;object-fit:contain;pointer-events:none}
+button>span{pointer-events:none;white-space:nowrap}
 [hidden]{display:none!important}
 #menu{position:absolute;inset:0;text-align:center;pointer-events:none}
 #menu button{pointer-events:auto}
@@ -46,10 +48,10 @@ section button{width:100%;height:12cqw;margin:4cqw auto 0;font-size:4.4cqw}
 
 .nodes button:disabled:after{content:"";position:absolute;bottom:2%;right:2%;width:29%;height:29%;border-radius:50%;background:#102962 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 8V6a3 3 0 0 1 6 0v2' stroke='%23c9e6ff' stroke-width='1.6' fill='none'/%3E%3Crect x='3' y='7' width='10' height='7' rx='2' fill='%23c9e6ff'/%3E%3C/svg%3E") center/95% no-repeat}
 body{font-weight:400}
-#menu .pill,section button{font-weight:700}
+#menu .pill,section button{font-weight:1000}
 #map h3,h2{font-weight:700;line-height:1.13}
 #map p{font-weight:400}
-.nodes button{font-weight:700}
+.nodes button{font:700 5cqw Oswald,sans-serif}
 .nodes button.sel{font-weight:700}
 .nodes button:last-child img{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
 .nodes button:last-child:disabled:after{display:none}
@@ -130,7 +132,7 @@ nav button,#back,#menu .pill,section button,.nodes button{
  border:0;box-shadow:none;border-radius:0;color:white;text-shadow:none;
  clip-path:none;
 }
-nav button svg,#back svg{filter:url(#insetInk)}
+
 #mu[aria-pressed=true] .cross,#mu[aria-pressed=false] .waves{display:none}
 #mu[aria-pressed=false]{--jelly-idle:var(--gray-square);--jelly-down:var(--gray-square)}
 #pause{--jelly-idle:var(--mango-square);--jelly-down:var(--mango-square-down)}
@@ -148,7 +150,7 @@ section{position:relative;width:88%;padding:11cqw 7cqw 6cqw;background:var(--dia
 section h2{position:absolute;top:-6cqw;left:8%;width:84%;height:17cqw;display:grid;place-items:center;margin:0;padding:0 1.5cqw 1.4cqw;background:var(--grape-wide) center/100% 100% no-repeat;font-size:5.7cqw}
 #over[data-state="loss"] h2{background-image:var(--berry-wide)}
 #over[data-state="win"] h2{background-image:var(--mango-wide)}
-#over[data-state="win"] #prize:before{content:"";display:inline-block;width:8cqw;height:8cqw;vertical-align:middle;background:var(--gold-star) center/contain no-repeat;margin-right:2cqw}
+#over[data-state="win"] #prize:not(:empty):before{content:"";display:inline-block;width:8cqw;height:8cqw;vertical-align:middle;background:var(--gold-star) center/contain no-repeat;margin-right:2cqw}
 #prize:not(:empty){margin-top:3cqw}
 section button{height:13cqw;margin:2.5cqw auto 0;font-size:4.7cqw}
 section #mainMenu{--jelly-idle:var(--sky-wide);--jelly-down:var(--sky-wide-down)}

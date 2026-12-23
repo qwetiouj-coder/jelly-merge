@@ -1,7 +1,7 @@
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
-import { player } from '../core/storage.js';
+import { player, toolCount } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
@@ -34,7 +34,8 @@ function stockCount(value, x, y) {
 }
 
 function buttons() {
-  for (let i = 0; i < 2; i++) {
+  if (session.finishing) return;
+  for (let i = 0, count = toolCount(); i < count; i++) {
     const x = 47 + i * 51,
       y = 108;
     C.save();
@@ -120,6 +121,7 @@ function panel() {
     const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / STEP;
     jellyBar(20, 54, 320, 18, progress);
   }
+  if (session.finishing) return;
   if (session.wind) {
     C.save();
     C.translate(0, 55);
@@ -143,7 +145,7 @@ function panel() {
     if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
   }
   if (input.tool >= 0)
-    label(input.tool ? 'Удар по области · выбери точку' : 'Проведи линию через блобы', 180, 686, 14);
+    label(input.tool === 2 ? 'Выбери блоб для притяжения' : input.tool ? 'Удар по области · выбери точку' : 'Проведи линию через блобы', 180, 686, 14);
   else if (input.aim) {
     jellyBar(61, 678, 188, 15, input.power, 'power');
     label(Math.round(input.power * 100) + '%', 278, 686, 14);
@@ -213,7 +215,7 @@ function panel() {
       13,
       '#ccedff',
       'center',
-      650,
+      700,
     );
 }
 function hitsPile(x, y, radius) {

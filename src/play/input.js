@@ -71,6 +71,7 @@ function move(e) {
 function bindInput() {
   cv.onpointerdown = (e) => {
     if (
+      session.magnet ||
       session.sweep ||
       session.engine?.wild?.swap ||
       session.finishing ||

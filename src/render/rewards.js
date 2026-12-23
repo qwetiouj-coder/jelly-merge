@@ -1,7 +1,7 @@
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
-import { resetSparkles, badge, fiesta, countUp } from './sparkles.js';
+import { resetSparkles, badge, fiesta, countUp, paintHeart } from './sparkles.js';
 import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
@@ -315,3 +315,49 @@ const rewards = (() => {
 })();
 
 export { rewards };
+
+const ultraTitle = new Image();
+ultraTitle.src = 'assets/ultra.webp';
+export function drawUltra(u) {
+  if (!u.queue?.length) return;
+  const age = time.now - u.start;
+  C.save();
+  const halo = C.createRadialGradient(180, 351, 65, 180, 351, 174);
+  halo.addColorStop(0, '#22094c99');
+  halo.addColorStop(1, '#22094c00');
+  C.fillStyle = halo;
+  C.fillRect(6, 177, 348, 348);
+  C.translate(180, 328);
+  const scale = 1 - Math.exp(-12 * age) * Math.cos(20 * age);
+  C.scale(scale, scale);
+  C.textAlign = 'center';
+  C.textBaseline = 'middle';
+  C.lineJoin = 'round';
+  if (ultraTitle.naturalWidth) C.drawImage(ultraTitle, -151, -48, 302, 95);
+  else {
+    C.font = '700 35px Oswald,sans-serif';
+    C.fillStyle = '#ffe150';
+    C.fillText('УЛЬТРАБОНУС', 0, 0);
+  }
+  const elapsed = u.index ? time.now - u.lastPop : 0;
+  const value = u.index ? u.points - u.award + countUp(u.award, elapsed, 0.045) : 0;
+  const pulse = u.index ? Math.exp(-10 * elapsed) : 0;
+  C.font = '700 ' + (44 + pulse * 5) + 'px Oswald,sans-serif';
+  C.lineWidth = 7;
+  C.strokeStyle = '#461767';
+  C.strokeText('+' + value, 0, 70);
+  C.fillStyle = grad(47, 47, '#fff', '#fff4a8', '#ffb21a');
+  C.fillText('+' + value, 0, 70);
+  C.restore();
+  for (const heart of u.hearts) {
+    const t = (time.now - heart.start) / 0.72;
+    const k = Math.min(1, t * 9) * (1.45 - t * 0.7);
+    C.save();
+    C.globalAlpha = Math.min(1, (1 - t) * 4);
+    C.translate(heart.x + heart.sign * Math.sin(t * 4) * 23, heart.y - 115 * t);
+    C.rotate(heart.sign * t * 0.45);
+    C.scale(k, k);
+    paintHeart();
+    C.restore();
+  }
+}

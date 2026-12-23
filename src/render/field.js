@@ -15,10 +15,10 @@ const bubbles = Array.from({ length: 28 }, (_, i) => [
   4 + (i % 9),
 ]);
 function sea() {
-  const top = screen.page ? 65 : 81,
-    depth = screen.page === 'map' ? 632 : 666 - top,
+  const home = screen.page === 'home', top = home ? 0 : screen.page ? 65 : 81,
+    depth = home ? 710 : screen.page === 'map' ? 632 : 666 - top,
     forest = inJungle();
-  box(
+  if (!home) box(
     L - 1.25,
     top,
     W - 2 * L + 2.5,
@@ -30,7 +30,7 @@ function sea() {
     forest ? '#a8e4a0' : '#a3efffbb',
   );
   C.save();
-  C.clip();
+  if (!home) C.clip();
   if (forest) {
     const width = W - 2 * L + 2.5;
     jellyImage('rainforest', L - 1.25, top, width, depth);
@@ -46,8 +46,8 @@ function sea() {
   for (let i = 0; i < 5; i++) {
     let x = i * 93;
     C.beginPath();
-    C.moveTo(x, 65);
-    C.lineTo(x + 20 + i * 9, 65);
+    C.moveTo(x, home ? 0 : 65);
+    C.lineTo(x + 20 + i * 9, home ? 0 : 65);
     C.lineTo(x - 72, 490);
     C.lineTo(x - 158, 490);
     C.fill();
@@ -82,6 +82,10 @@ function sea() {
       C.fill();
     }
     C.restore();
+  }
+  if (home) {
+    C.restore();
+    return;
   }
   C.strokeStyle = '#ffffff25';
   C.lineWidth = 3;

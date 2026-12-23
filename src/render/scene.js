@@ -5,7 +5,7 @@ import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
 import { goal, inJungle, places } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
-import { player } from '../core/storage.js';
+import { player, toolCount } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar } from './art.js';
@@ -14,7 +14,7 @@ import { C, label, withContext } from './drawing.js';
 import { decor, lossClock, motionArt, sea, terrain } from './field.js';
 import { buttons, panel, trajectory, tutorial } from './hud.js';
 import { trails, afterglow, drawHeart } from './sparkles.js';
-import { rewards } from './rewards.js';
+import { rewards, drawUltra } from './rewards.js';
 
 function scenery() {
   beginFrame();
@@ -107,10 +107,10 @@ function render() {
   sea();
   panel();
   if (session.mode) {
-    label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, 180, 106, 13);
+    label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, toolCount() === 3 ? 202 : 180, 106, 13);
     jellyBar(20, 54, 320, 18, (session.mode === Mode.TARGET || session.mode === Mode.GOLD ? session.bestBlob : session.score) / goal(session.mode));
   }
-  if (session.current && !session.sweep && !session.dead && input.tool < 0) {
+  if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
     trajectory(session.current, session.guide);
     draw(session.current);
     if (session.twin) {
@@ -130,6 +130,24 @@ function render() {
   rewards.field();
   trails();
   afterglow();
+  if (session.magnet) {
+    const { cx, cy, tick, paths } = session.magnet;
+    C.save();
+    C.lineWidth = 2.5;
+    C.strokeStyle = '#b5ffffbb';
+    C.setLineDash([6, 8]);
+    C.lineDashOffset = -tick * 2;
+    for (const { j } of paths) {
+      C.beginPath();
+      C.moveTo(j.x, j.y);
+      C.lineTo(cx, cy);
+      C.stroke();
+    }
+    C.beginPath();
+    C.arc(cx, cy, paths[0].j.r + 10 + Math.sin(tick * 0.36) * 6, 0, Math.PI * 2);
+    C.stroke();
+    C.restore();
+  }
   drawPile();
   drawHeart();
   if (session.engine.wild) wildOverlay();
@@ -138,7 +156,7 @@ function render() {
   C.restore();
   if (input.tool < 0 && !session.finishing && !rewards.active()) tutorial();
   buttons();
-  lossClock();
+  if (!session.finishing) lossClock();
   // Particles and expanding rings
   for (const p of session.effects) {
     ctx.globalAlpha = Math.max(0, p.l);
@@ -157,6 +175,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
   rewards.overlay(!!session.sweep?.index);
+  if (session.ultra) drawUltra(session.ultra);
   if (session.sweep?.index) rewards.bonus(session.sweep);
 }
 

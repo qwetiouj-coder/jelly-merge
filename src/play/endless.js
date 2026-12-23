@@ -48,7 +48,7 @@ function advanceSweep() {
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
     prizeSound();
-    session.notice = (s.points ? 'Серия +' + s.points + '  ·  ' : '') + s.prize;
+    session.notice = (s.points ? 'Серия +' + s.points + (s.prize ? '  ·  ' : '') : '') + s.prize;
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;
     wakePile();
@@ -68,3 +68,37 @@ function advanceSweep() {
 }
 
 export { advanceSweep, clearSmall };
+
+// Lock the outcome before awarding the remaining pile, even on a loss.
+export function beginUltra(result) {
+  cancel();
+  session.finishing = true;
+  session.danger = 0;
+  session.ultra = { result, queue: null, points: 0, index: 0, wait: 12, hearts: [] };
+}
+
+export function advanceUltra() {
+  const u = session.ultra;
+  if (!u.queue) {
+    if (rewards.active()) return;
+    rewards.reset();
+    u.queue = session.items.slice().sort((a, b) => b.r - a.r || b.v - a.v);
+    u.start = time.now;
+    if (!u.queue.length) return u.result;
+  }
+  u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
+  if (--u.wait > 0) return;
+  if (u.index === u.queue.length) return u.result;
+  const j = u.queue[u.index++];
+  u.lastPop = time.now;
+  u.award = j.rain ? 0 : j.v;
+  u.points += u.award;
+  addScore(u.award);
+  u.hearts.push({ x: j.x, y: j.y, start: time.now, sign: u.index % 2 ? 1 : -1 });
+  removeBlob(j);
+  pruneRemoved();
+  rewards.burst(j.x, j.y, j.r, pal(j.v).base);
+  bonusSound(u.index);
+  const remaining = 1 - u.index / u.queue.length;
+  u.wait = remaining ? 3 + Math.round(25 * remaining ** 2 * Math.exp(-0.19 * (u.index - 1))) : 49;
+}
