@@ -4,6 +4,7 @@ import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from 
 import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
 import { crossNearPile, rotateCross } from '../physics/cross.js';
+import { gearsNearPile, turnGears } from '../physics/finale.js';
 import { wildTick, startWild } from '../physics/wild.js';
 import { rainFall, updateStructure } from '../physics/obstacles.js';
 import { Composite, Engine, Events } from '../physics/matter.js';
@@ -50,8 +51,14 @@ function stepPhysics() {
     rainFall();
   }
   if (session.resting) {
-    if (!session.engine.rotor) return;
-    if (!crossNearPile()) {
+    const gears = session.engine.wild?.gears;
+    if (gears) {
+      if (!gearsNearPile(gears)) {
+        for (let i = 0; i < SUBSTEPS; i++) turnGears(gears);
+        return;
+      }
+    } else if (!session.engine.rotor) return;
+    else if (!crossNearPile()) {
       for (let s = 0; s < SUBSTEPS; s++) rotateCross(session.engine);
       return;
     }
@@ -95,7 +102,7 @@ function tick() {
     return;
   }
   const limited = session.mode === Mode.TARGET;
-  const progress = limited ? session.bestBlob : session.score;
+  const progress = limited || session.mode === Mode.GOLD ? session.bestBlob : session.score;
   if (session.mode && progress >= goal(session.mode)) {
     cancel();
     session.finishing = true;
@@ -109,7 +116,10 @@ function tick() {
     settle();
     session.dirty = true;
   } else if (!movingLevel()) settle();
-  else if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
+  else {
+    if (session.mode === Mode.GEARS) settle();
+    if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
+  }
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
   if (session.danger >= LOSS_TICKS) return 'loss';
   if (limited && session.shots >= MOVE_LIMIT) {

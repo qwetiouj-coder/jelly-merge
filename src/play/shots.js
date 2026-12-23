@@ -20,6 +20,9 @@ function nextShotValue() {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
   }
+  if (session.mode === Mode.GOLD) return [32, 64, 64, 128, 128, 256][Math.floor(Math.random() * 6)];
+  if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE)
+    return [16, 32, 32, 64, 64, 128][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.MONKEY) return [16, 16, 32, 32, 64, 128][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
   if (session.mode === Mode.BRIDGE && session.engine.bridge)

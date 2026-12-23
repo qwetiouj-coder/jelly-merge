@@ -51,6 +51,10 @@ export const Mode = Object.freeze({
   LIGHTNING: 48,
   DROUGHT: 49,
   MONKEY: 50,
+  GEARS: 51,
+  COLLECTOR: 52,
+  GOLD: 53,
+  CURSE: 54,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;

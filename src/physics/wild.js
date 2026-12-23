@@ -1,3 +1,4 @@
+import { installFinale, finaleTick } from './finale.js';
 import { hazardTick } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { randomShape, radiusFor } from '../core/rules.js';
@@ -32,6 +33,7 @@ function addStem(e, x, y) {
 
 export function installWild(e, options, preview) {
   const w = e.wild = { shots: 0, threshold: 1000, burst: 0, jet: 0, waiting: [], cargo: [] };
+  if (s.mode >= Mode.GEARS) return installFinale(e, options, preview);
   if (s.mode === Mode.SPROUT && preview && s.engine.wild.stem) {
     const p = s.engine.wild.stem.position;
     addStem(e, p.x, p.y - 100);
@@ -64,6 +66,7 @@ function mark(w) {
   w.grace = 0;
 }
 export function startWild() {
+  if (s.mode === Mode.CURSE) pick(s.items).cursed = true;
   if (s.mode === Mode.MARK) mark(s.engine.wild);
   if (s.mode === Mode.DARK) s.items.forEach((j, i) => { j.lit = i === 1 || i === 4; });
 }
@@ -170,6 +173,7 @@ function sprout(w) {
 export function wildTick() {
   const w = s.engine.wild, thrown = w.shots !== s.shots;
   w.shots = s.shots;
+  if (s.mode >= Mode.GEARS) return finaleTick(thrown);
   if (s.mode >= Mode.QUAKE) return hazardTick(w, thrown);
   switch (s.mode) {
     case Mode.GEYSER:

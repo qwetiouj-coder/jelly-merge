@@ -30,7 +30,7 @@ function finishTool(e) {
     len = Math.hypot(dx, dy);
   input.cut = null;
   const hits = session.items.filter((j) => {
-    if (j.ice) return false;
+    if (j.ice || j.gold || j.cursed) return false;
     if (input.tool === 1)
       return Math.hypot(j.x - u, j.y - v) < 52 + j.r * 0.55 || inside(outline(j), u, v);
     if (len < 8 || j.v < 2) return false;

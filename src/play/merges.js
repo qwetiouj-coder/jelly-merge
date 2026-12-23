@@ -1,3 +1,4 @@
+import { growDrop } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
 import { session, time } from '../core/state.js';
@@ -18,6 +19,14 @@ function touch(p) {
   const a = p.bodyA.owner,
     b = p.bodyB.owner;
 
+  if (p.bodyA.collector || p.bodyB.collector) {
+    const j = a || b;
+    if (j && !j.gone) {
+      removeBlob(j);
+      session.engine.wild.drop.pending.push(j);
+    }
+    return;
+  }
   if (session.engine.bridge && (p.bodyA.vine || p.bodyB.vine)) {
     const j = a || b;
     if (j?.v >= 256 && j.y < (p.bodyA.vine ? p.bodyA : p.bodyB).position.y)
@@ -63,7 +72,26 @@ function mergeEffects(n) {
     } catch (e) {}
 }
 function doMerges() {
-  if (!session.merges.length) return;
+  const drop = session.engine.wild?.drop;
+  const feeding = drop?.pending.length;
+  if (!session.merges.length && !feeding) return;
+  // Resolve only once per blob, after Matter finishes all perimeter contacts.
+  if (feeding) {
+    for (const j of drop.pending) {
+      drop.total += j.v;
+      addScore(j.v);
+      mergeSound(j.v, 1);
+      session.effects.push(
+        { k: 1, x: j.x, y: j.y - j.r, txt: '+' + j.v, l: 1, c: '#beffff' },
+        { k: 2, x: j.x, y: j.y, r: j.r, l: 1, c: '#62efff' },
+      );
+      rewards.burst(j.x, j.y, j.r, '#69f8ff');
+    }
+    drop.pending.length = 0;
+    drop.pulse = 18;
+    growDrop(drop);
+    session.dirty = true;
+  }
   for (const [a, b] of session.merges) {
     sync(a);
     sync(b);
@@ -76,6 +104,7 @@ function doMerges() {
     const vx = (a.vx * ma + b.vx * mb) / m,
       vy = (a.vy * ma + b.vy * mb) / m - 0.8; // средневзвешенная скорость, лёгкий подброс вверх
 
+    if (a.gold || b.gold) session.dirty = true;
     rememberPair(a, b);
     removeBlob(a);
     removeBlob(b);

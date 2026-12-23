@@ -79,12 +79,13 @@ function tutorial() {
 function panel() {
   if (!jellyImage('star', 9, 15, 32, 32)) goldStar(25, 31, 15);
   const limited = session.mode === Mode.TARGET;
+  const collecting = limited || session.mode === Mode.GOLD;
   label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
   if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
-  label(limited ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
+  label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    limited ? 2048 : session.mode ? targetText(session.mode) : player.best,
+    collecting ? 2048 : session.mode ? targetText(session.mode) : player.best,
     151,
     40,
     player.best > 99999 ? 16 : 21,

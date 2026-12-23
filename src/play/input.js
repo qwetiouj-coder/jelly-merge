@@ -40,6 +40,13 @@ function move(e) {
   }
   if (!input.drag || input.drag.id !== e.pointerId) return;
   const [x, y] = pos(e);
+  if (input.drag.gear) {
+    const { gear, dx, dy } = input.drag;
+    gear.tx = x - dx;
+    gear.ty = y - dy;
+    session.dirty = true;
+    return;
+  }
   if (input.drag.poke) {
     const d = input.drag;
     if (!session.current || Math.hypot(x - d.x, y - d.y) < 8) return;
@@ -76,6 +83,12 @@ function bindInput() {
       return;
     const [x, y] = pos(e);
     if (beginTool(e, x, y)) return;
+    const gear = session.engine.wild?.gears?.find(g => Math.hypot(x - g.x, y - g.y) <= 44);
+    if (gear) {
+      input.drag = { id: e.pointerId, gear, dx: x - gear.x, dy: y - gear.y };
+      cv.setPointerCapture(e.pointerId);
+      return;
+    }
     const hit = session.items.findLast(
       (j) =>
         !j.ice &&
@@ -107,7 +120,7 @@ function bindInput() {
     }
     if (!input.drag || input.drag.id !== e.pointerId) return;
     move(e);
-    if (input.drag.poke) {
+    if (input.drag.gear || input.drag.poke) {
       input.drag = null;
       return;
     }

@@ -83,7 +83,7 @@ function render() {
   panel();
   if (session.mode) {
     label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, 180, 106, 13);
-    jellyBar(20, 54, 320, 18, (session.mode === Mode.TARGET ? session.bestBlob : session.score) / goal(session.mode));
+    jellyBar(20, 54, 320, 18, (session.mode === Mode.TARGET || session.mode === Mode.GOLD ? session.bestBlob : session.score) / goal(session.mode));
   }
   if (session.current && !session.sweep && !session.dead && input.tool < 0) {
     trajectory(session.current, session.guide);

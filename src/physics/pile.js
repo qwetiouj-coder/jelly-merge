@@ -55,7 +55,7 @@ function releaseTrapped() {
   // No possible containment if all radii are similar.
   if (!session.items.some((j) => j.r < largest * 0.82)) return;
   for (const small of session.items) {
-    if (small.ice || small.suspended || small.stuck || small.r >= largest * 0.82) continue;
+    if (small.ice || small.gold || small.suspended || small.stuck || small.r >= largest * 0.82) continue;
     for (const big of session.items) {
       if (small.r >= big.r * 0.82 || (session.mode === Mode.DIVIDER && small.side !== big.side))
         continue;

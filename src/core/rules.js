@@ -36,7 +36,7 @@ const places = [
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
 function goal(n) {
-  if (n === Mode.TARGET) return 2048;
+  if (n === Mode.TARGET || n === Mode.GOLD) return 2048;
   if (n === Mode.ONES) return 16000;
   return n === Mode.RED ? 14000 : 10000;
 }
@@ -57,12 +57,12 @@ function nextOnesStage() {
 const formatPoints = (n) => String(n).replace(/(\d)(\d{3})$/, '$1 $2');
 const targetText = (n) => formatPoints(goal(n));
 const jungleFirst = Mode.JUNGLE;
-const jungleLast = Mode.MONKEY;
+const jungleLast = Mode.CURSE;
 const inJungle = () => !screen.page && session.mode >= jungleFirst;
 
 const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
 const movingLevel = () =>
-  [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.PULSE].includes(session.mode);
+  [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.PULSE, Mode.GEARS].includes(session.mode);
 const insetAt = (s) => (session.mode === Mode.PULSE ? 27 * (1 - Math.cos(s * 0.66)) : 0);
 function platforms(s) {
   const x = ((W - 2 * L - 76) / 2) * (1 - Math.cos(s * 0.62));
@@ -99,6 +99,10 @@ const sizes = {
   [Mode.LIGHTNING]: 0.87,
   [Mode.DROUGHT]: 0.76,
   [Mode.MONKEY]: 0.78,
+  [Mode.GEARS]: 0.79,
+  [Mode.COLLECTOR]: 0.8,
+  [Mode.GOLD]: 0.72,
+  [Mode.CURSE]: 0.76,
   [Mode.MARK]: 0.84,
   [Mode.RESIN]: 0.87,
   [Mode.SPROUT]: 0.88,
@@ -118,6 +122,7 @@ function randomShape() {
 
 function canMerge(a, b) {
   if (!a || !b || a === b || a.gone || b.gone || a.age <= 1 || b.age <= 1) return false;
+  if (a.cursed || b.cursed) return false;
   if (a.rain || b.rain) return !!(a.rain && b.rain);
   if (a.ice || b.ice || a.gray || b.gray || Math.max(a.v, b.v) >= 16384) return false;
   if (session.mode === Mode.DIVIDER && a.side !== b.side) return false;

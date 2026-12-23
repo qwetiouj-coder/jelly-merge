@@ -11,6 +11,7 @@ import {
 import { FPS, SUBSTEPS, clamp, session } from '../core/state.js';
 import { FLOOR, H, L, W, viewWidth } from '../core/viewport.js';
 import { Bodies, Body, Composite, Engine, optimizeContacts } from './matter.js';
+import { turnGears } from './finale.js';
 import { installWild } from './wild.js';
 import { installJungle } from './obstacles.js';
 import { createCross, rotateCross } from './cross.js';
@@ -128,6 +129,7 @@ function updateMotion() {
 
 function stepWorld(engine, seconds) {
   motion(engine, seconds);
+  if (engine.wild?.gears) turnGears(engine.wild.gears);
   if (engine.rotor) rotateCross(engine);
   Engine.update(engine, 1000 / (FPS * SUBSTEPS));
 }

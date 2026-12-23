@@ -9,6 +9,11 @@ import { wakePile } from './pile.js';
 
 function seedChallenge() {
   if (session.mode === Mode.DROUGHT) session.nextValue = 256;
+  if (session.mode === Mode.GOLD) {
+    session.nextValue = 128;
+    session.bestBlob = 512;
+  }
+  if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE) session.nextValue = 64;
   if (session.mode === Mode.MONKEY) session.nextValue = 32;
   if (session.mode === Mode.HOVER) {
     for (const [x, y, vx] of [[81, 346, 1.5], [279, 346, -1.5], [180, 478, -1.2]]) {
@@ -180,6 +185,10 @@ function unsafe(j) {
 
 function startingRow(mode) {
   switch (mode) {
+    case Mode.GOLD:
+      return [[180, 512]];
+    case Mode.CURSE:
+      return [[46, 16], [106, 32], [180, 64], [254, 32], [314, 16]];
     case Mode.DROUGHT:
       return [[63, 128], [180, 512], [297, 256]];
     case Mode.MONKEY:
@@ -229,7 +238,12 @@ function seedLevel() {
   seedChallenge();
   for (const [x, v, y] of startingRow(session.mode)) {
     const j = createBlob(x, y ?? ground(x) - radiusFor(v), v, false, randomShape());
+    if (session.mode === Mode.GOLD) {
+      j.gold = j.hard = true;
+      j.shape = 'circle';
+    }
     addBody(j);
+    if (j.gold) Body.setStatic(j.hub, true);
   }
 
   if (session.mode === Mode.TOWER) session.resting = true;

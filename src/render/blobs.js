@@ -205,6 +205,7 @@ function draw(j, k = 1) {
     h = j.poke || j.pull ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
+      : j.gold ? { lo: '#fffbb0', base: '#ffbd19', hi: '#eb780a', tx: '#81360a' }
       : j.rain ? { lo: '#b3faff', base: '#28b6ff', hi: '#1862db' }
       : pal(j.gray ? 0 : session.mode === Mode.RED && !screen.page ? 'red' : j.v);
   let left = Infinity,
@@ -233,7 +234,7 @@ function draw(j, k = 1) {
   C.stroke();
   C.clip();
   if (j.hard) {
-    C.strokeStyle = '#32547d';
+    C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
     C.lineWidth = 9 * k;
     C.stroke();
   }
