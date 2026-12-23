@@ -8,7 +8,7 @@ let ctx, master, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
-const bellGain = 1.68;
+const bellGain = 2.37;
 const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
