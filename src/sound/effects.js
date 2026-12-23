@@ -4,11 +4,11 @@ import { musicScene, startMusic } from './music.js';
 import { player, saveValue } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 
-let ctx, master, blobFilter, rubber, nextHit = 0, nextMerge = 0;
+let ctx, master, bonusBus, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
-const bellGain = 2.37 * 10 ** (10 / 20); // +10 dB before master compression
+const bellGain = 2.37 * 10 ** (10 / 20);
 const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
@@ -38,7 +38,23 @@ function unlock() {
       limiter.ratio.value = 10;
       limiter.attack.value = 0.002;
       limiter.release.value = 0.09;
-      master.connect(limiter).connect(ctx.destination);
+      // Catch even overlapping transients after the compressor's makeup gain.
+      const ceiling = ctx.createWaveShaper();
+      const peak = 10 ** (-3 / 20);
+      ceiling.curve = Float32Array.from({ length: 4097 }, (_, i) =>
+        Math.max(-peak, Math.min(peak, i / 2048 - 1)));
+      master.connect(limiter).connect(ceiling).connect(ctx.destination);
+
+      // Keep the experiment's extra 20 dB upstream of a dedicated compressor.
+      bonusBus = ctx.createGain();
+      bonusBus.gain.value = 10 ** (20 / 20);
+      const bellsLimiter = ctx.createDynamicsCompressor();
+      bellsLimiter.threshold.value = -6;
+      bellsLimiter.knee.value = 0;
+      bellsLimiter.ratio.value = 12;
+      bellsLimiter.attack.value = 0;
+      bellsLimiter.release.value = 0.065;
+      bonusBus.connect(bellsLimiter).connect(master);
       blobFilter = ctx.createBiquadFilter();
       blobFilter.type = 'highshelf';
       blobFilter.frequency.value = 2400;
@@ -163,7 +179,7 @@ function makeSample(name) {
   return buffer;
 }
 
-function sound(name, volume = 1, rate = 1, delay = 0) {
+function sound(name, volume = 1, rate = 1, delay = 0, output = master) {
   if (!audible()) return;
   if (!bank.has(name)) bank.set(name, makeSample(name));
   const source = ctx.createBufferSource(), gain = ctx.createGain();
@@ -172,7 +188,7 @@ function sound(name, volume = 1, rate = 1, delay = 0) {
   source.playbackRate.value = original ? rate * slimePitch : rate;
   const blob = original || extraSlime.includes(name);
   gain.gain.value = blob ? volume * 0.53 : volume;
-  source.connect(gain).connect(blob ? blobFilter : master);
+  source.connect(gain).connect(blob ? blobFilter : output);
   const start = ctx.currentTime + delay;
   source.start(start);
   return { source, gain, start };
@@ -228,7 +244,7 @@ export function bonusSound(index, interval = 0.8, finale = false) {
   const name = finale && bank.has('bonus_ultra') ? 'bonus_ultra' : bells[step];
   const quick = interval < 0.25 && !finale;
   const volume = bellGain * (quick ? 0.73 : 1);
-  const note = bank.has(name) ? sound(name, volume) : sound('gem', volume, pitch(degree(step)));
+  const note = bank.has(name) ? sound(name, volume, 1, 0, bonusBus) : sound('gem', volume, pitch(degree(step)), 0, bonusBus);
   if (quick) {
     const end = note.start + Math.min(0.145, interval + 0.03);
     note.gain.gain.setValueAtTime(volume, end - 0.04);
