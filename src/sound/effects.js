@@ -8,7 +8,7 @@ let ctx, master, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
-const bellGain = 2.37;
+const bellGain = 2.37 * 10 ** (10 / 20); // +10 dB before master compression
 const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
@@ -41,8 +41,8 @@ function unlock() {
       master.connect(limiter).connect(ctx.destination);
       blobFilter = ctx.createBiquadFilter();
       blobFilter.type = 'highshelf';
-      blobFilter.frequency.value = 3200;
-      blobFilter.gain.value = -4;
+      blobFilter.frequency.value = 2400;
+      blobFilter.gain.value = -8;
       blobFilter.connect(master);
       ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, 'bonus_ultra'].forEach(loadEffect);
     } catch {
@@ -171,7 +171,7 @@ function sound(name, volume = 1, rate = 1, delay = 0) {
   const original = blobSounds.has(name);
   source.playbackRate.value = original ? rate * slimePitch : rate;
   const blob = original || extraSlime.includes(name);
-  gain.gain.value = blob ? volume * 0.75 : volume;
+  gain.gain.value = blob ? volume * 0.53 : volume;
   source.connect(gain).connect(blob ? blobFilter : master);
   const start = ctx.currentTime + delay;
   source.start(start);
