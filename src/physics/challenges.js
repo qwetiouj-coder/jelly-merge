@@ -1,3 +1,4 @@
+import { bounceSound, fanSound } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { ground, radiusFor, randomShape } from '../core/rules.js';
 import { FPS, session, time } from '../core/state.js';
@@ -97,6 +98,7 @@ function spring(e) {
     );
     j.previousBounce = speed;
     j.jump = speed > 1.3 ? -speed : 0;
+    if (j.jump) bounceSound(speed);
   }
 }
 function bounce() {
@@ -110,6 +112,7 @@ function bounce() {
 function pulse() {
   session.fanAt += 1000;
   session.gust = 45;
+  bounceSound(17, true);
   wakePile();
   session.impactX = 180;
   session.impactTime = time.now;
@@ -154,6 +157,7 @@ function keepSide(j) {
 function fan() {
   session.fanAt += 1000;
   session.gust = 48;
+  fanSound();
   wakePile();
   for (const j of session.items) {
     const vy =

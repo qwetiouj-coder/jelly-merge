@@ -1,4 +1,4 @@
-import { bonusSound } from '../sound/effects.js';
+import { bonusSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { addScore, grantTool } from '../core/storage.js';
@@ -47,7 +47,7 @@ function advanceSweep() {
   }
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
-    bonusSound(8);
+    bonusSound(8, BONUS_INTERVAL, true);
     session.notice = (s.points ? 'Серия +' + s.points + (s.prize ? '  ·  ' : '') : '') + s.prize;
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;
@@ -73,6 +73,7 @@ export { advanceSweep, clearSmall };
 export function beginUltra(result) {
   cancel();
   session.finishing = true;
+  syncAmbience();
   session.danger = 0;
   session.ultra = { result, queue: null, points: 0, index: 0, wait: 12, hearts: [] };
 }
@@ -98,7 +99,7 @@ export function advanceUltra() {
   removeBlob(j);
   pruneRemoved();
   rewards.burst(j.x, j.y, j.r, pal(j.v).base);
-  bonusSound(u.index);
   const remaining = 1 - u.index / u.queue.length;
   u.wait = remaining ? 3 + Math.round(25 * remaining ** 2 * Math.exp(-0.19 * (u.index - 1))) : 49;
+  bonusSound(u.index, u.wait / FPS, !remaining);
 }

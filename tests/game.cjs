@@ -76,7 +76,10 @@ Object.assign(globalThis, {
   requestAnimationFrame: noop,
   matchMedia: () => ({ matches: false }),
   Image: class {},
-  Path2D: class {},
+  Path2D: class {
+    moveTo() {}
+    lineTo() {}
+  },
   localStorage: {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, v) => storage.set(key, String(v)),

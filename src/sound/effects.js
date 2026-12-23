@@ -1,3 +1,5 @@
+import { Mode } from '../core/modes.js';
+import { FPS, screen, session } from '../core/state.js';
 import { musicScene, startMusic } from './music.js';
 import { player, saveValue } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
@@ -5,14 +7,16 @@ import { $ } from '../core/viewport.js';
 let ctx, master, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
-const bellGain = 1.5;
+const extraSlime = ['impact', 'splat', 'swipe'];
+const bellGain = 1.68;
+const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
 const bells = Array.from({ length: 8 }, (_, i) => 'bonus_0' + (i + 1));
 
 async function loadEffect(name) {
   try {
-    const response = await fetch('assets/sfx/' + name + '.mp3');
+    const response = await fetch('assets/sfx/' + name + '.mp3?v=48');
     if (response.ok) bank.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
   } catch {
     // Synthesized sounds remain available while offline.
@@ -40,13 +44,14 @@ function unlock() {
       blobFilter.frequency.value = 3200;
       blobFilter.gain.value = -4;
       blobFilter.connect(master);
-      [...bells, 'slap', 'jelly', 'launch'].forEach(loadEffect);
+      ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, 'bonus_ultra'].forEach(loadEffect);
     } catch {
       ctx = null;
       return;
     }
   }
   startMusic(ctx, master);
+  syncAmbience();
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
 }
 
@@ -163,11 +168,14 @@ function sound(name, volume = 1, rate = 1, delay = 0) {
   if (!bank.has(name)) bank.set(name, makeSample(name));
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = bank.get(name);
-  source.playbackRate.value = rate;
-  const blob = blobSounds.has(name);
+  const original = blobSounds.has(name);
+  source.playbackRate.value = original ? rate * slimePitch : rate;
+  const blob = original || extraSlime.includes(name);
   gain.gain.value = blob ? volume * 0.75 : volume;
   source.connect(gain).connect(blob ? blobFilter : master);
-  source.start(ctx.currentTime + delay);
+  const start = ctx.currentTime + delay;
+  source.start(start);
+  return { source, gain, start };
 }
 
 export function tap() {
@@ -205,6 +213,7 @@ export function release() {
 }
 
 export function launchSound(power) {
+  if (bank.has('swipe')) sound('swipe', 0.21 + power * 0.16, 0.96 + power * 0.12);
   sound('launch', 0.82 + power * 0.24, 0.93 + 0.22 * power);
 }
 
@@ -212,13 +221,20 @@ const scale = [0, 2, 4, 7, 9];
 const pitch = semitones => 2 ** (semitones / 12);
 const degree = i => scale[i % 5] + 12 * Math.floor(i / 5);
 
-// Keep each bell at its recorded pitch and let its tail ring over the next pop.
-export function bonusSound(index) {
+// When Ultra accelerates, fade before the second strike (155 ms).
+export function bonusSound(index, interval = 0.8, finale = false) {
   if (!audible()) return;
-  const step = Math.max(0, index - 1);
-  const name = bells[step % bells.length];
-  if (bank.has(name)) sound(name, bellGain);
-  else sound('gem', bellGain, pitch(degree(step % bells.length)));
+  const step = Math.max(0, index - 1) % bells.length;
+  const name = finale && bank.has('bonus_ultra') ? 'bonus_ultra' : bells[step];
+  const quick = interval < 0.25 && !finale;
+  const volume = bellGain * (quick ? 0.73 : 1);
+  const note = bank.has(name) ? sound(name, volume) : sound('gem', volume, pitch(degree(step)));
+  if (quick) {
+    const end = note.start + Math.min(0.145, interval + 0.03);
+    note.gain.gain.setValueAtTime(volume, end - 0.04);
+    note.gain.gain.linearRampToValueAtTime(0, end);
+    note.source.stop(end);
+  }
 }
 
 export function prizeSound() {
@@ -272,7 +288,8 @@ export function mergeSound(value, combo) {
   const delay = Math.max(0, nextMerge - t);
   nextMerge = t + delay + 0.056;
   const size = Math.min(9, Math.log2(value));
-  sound('jelly', 1.04, 1.13 - 0.041 * size, delay);
+  const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
+  sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay);
   if (value > 1) {
     const note = notes[Math.min(notes.length - 1, combo - 1)];
     sound('glass', 0.53, pitch(note), delay + 0.095);
@@ -292,6 +309,7 @@ export function impactSound(pairs) {
   for (const { bodyA: a, bodyB: b, collision } of pairs) {
     const first = a.owner, second = b.owner;
     if ((!first && !second) || first === second || first?.gone || second?.gone) continue;
+    if (session.mode === Mode.TRAMPOLINE && (a.mat || b.mat) && bank.has('trampoline')) continue;
     const n = collision.normal;
     const va = first ? first.hub.velocity : a.velocity;
     const vb = second ? second.hub.velocity : b.velocity;
@@ -304,13 +322,81 @@ export function impactSound(pairs) {
   if (!type) return;
   nextHit = ctx.currentTime + 0.065;
   const pitch = Math.max(0.76, 1.19 - radius * 0.006) + Math.min(speed, 12) * 0.009;
-  sound(type, Math.min(1.12, 0.25 + 0.088 * speed), pitch);
+  const volume = Math.min(1.12, 0.25 + 0.088 * speed);
+  if (speed >= 6 && bank.has('impact')) sound('impact', volume * 0.72, pitch);
+  else if (type === 'slap' && speed >= 3 && bank.has('splat')) sound('splat', volume * 0.81, pitch);
+  else sound(type, volume, pitch);
+}
+
+const loops = {
+  [Mode.FAN]: ['fan', 0.106],
+  [Mode.WIND]: ['wind', 0.12],
+  [Mode.CROSS]: ['rotor', 0.092],
+};
+let ambience, loading, nextBounce = 0;
+
+export function soundScene() {
+  musicScene();
+  syncAmbience();
+}
+
+function activeLoop() {
+  if (!audible() || screen.page || session.paused || session.dead || session.finishing) return;
+  return loops[session.mode];
+}
+
+// Only decode the current level's loop. Recheck after the asynchronous fetch
+// so a quick level change or a pause cannot start an obsolete sound.
+export async function syncAmbience() {
+  const loop = activeLoop();
+  if (ambience && ambience.loop !== loop) {
+    const t = ctx.currentTime;
+    ambience.gain.gain.cancelScheduledValues(t);
+    ambience.gain.gain.setTargetAtTime(0, t, 0.018);
+    ambience.source.stop(t + 0.11);
+    ambience = null;
+  }
+  if (!loop || ambience || loading === loop) return;
+  const [name, volume] = loop;
+  if (!bank.has(name)) {
+    loading = loop;
+    await loadEffect(name);
+    if (loading === loop) loading = null;
+    if (activeLoop() !== loop || ambience || !bank.has(name)) return;
+  }
+  const source = ctx.createBufferSource(), gain = ctx.createGain();
+  source.buffer = bank.get(name);
+  source.loop = true;
+  gain.gain.value = 0;
+  source.connect(gain).connect(master);
+  source.start();
+  gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.19);
+  ambience = { loop, source, gain };
+  if (name === 'fan' && session.gust) fanSound();
+}
+
+export function fanSound() {
+  if (ambience?.loop !== loops[Mode.FAN] || session.mode !== Mode.FAN) return;
+  const { gain, source, loop } = ambience;
+  const t = ctx.currentTime;
+  const end = t + session.gust / FPS;
+  source.playbackRate.setTargetAtTime(1.67, t, 0.09);
+  source.playbackRate.setTargetAtTime(1, end, 0.16);
+  gain.gain.setTargetAtTime(0.225, t, 0.07);
+  gain.gain.setTargetAtTime(loop[1], end, 0.15);
+}
+
+export function bounceSound(speed, pulse = false) {
+  if (!audible() || !bank.has('trampoline') || (!pulse && ctx.currentTime < nextBounce)) return;
+  nextBounce = ctx.currentTime + 0.115;
+  const strength = Math.min(1, speed / 16);
+  sound('trampoline', 0.16 + strength * 0.28, pulse ? 0.83 : 1.16 - strength * 0.19);
 }
 
 export function bindSound() {
   const toggle = $('mu');
   const update = () => {
-    musicScene();
+    soundScene();
     toggle.setAttribute('aria-pressed', String(!player.muted));
     if (master) master.gain.setTargetAtTime(player.muted || document.hidden ? 0 : 0.8, ctx.currentTime, 0.006);
   };
