@@ -30,7 +30,7 @@ body,button{font-family:Oswald,sans-serif}
 #menu .mint,section button.primary{background:linear-gradient(#9affef,#49e2d6 70%,#7efbed);box-shadow:0 1.6cqw #1b99b6,0 3cqw 4cqw #0d175b77;color:#114979}
 #menu .pill:after,section button:after{content:'';position:absolute;bottom:-1%;left:13%;width:74%;height:6%;border-top:.8cqw solid #fff9;border-radius:50%}
 section button{width:100%;height:12cqw;margin:4cqw auto 0;font-size:4.4cqw}
-#map h3{margin:23% 0 2%;font-size:8cqw}
+#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
 #map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
 .nodes button{position:absolute;width:12%;aspect-ratio:1;background:linear-gradient(#6fbbdf,#4472bc);box-shadow:0 1cqw #253e87;font-size:5cqw}
 .nodes button:disabled{background:linear-gradient(#335e94,#203f77);color:#aac9eb;border-color:#94dffc50;font-size:4cqw;box-shadow:0 .7cqw #162e63}
@@ -79,7 +79,8 @@ main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;
 .chains:after{transform:rotate(-24deg)}
 #chapterLock{width:32cqw;z-index:1;border:0;background:none;transform-origin:50% 24%}
 #chapterLock img{display:block;width:100%;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
-#jungle h3,#jungle p{position:relative;text-shadow:0 .6cqw 1cqw #093626}
+#jungle h3,#jungle p{position:relative}
+#jungle p{text-shadow:0 .6cqw 1cqw #093626}
 #map #jungle p{color:#edffd2}
 #jungle h3{color:#fff4af}
 #menu #jungleStart{position:absolute;top:77.8%;left:14%;margin:0}

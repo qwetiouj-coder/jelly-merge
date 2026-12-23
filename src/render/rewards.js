@@ -1,7 +1,7 @@
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
-import { resetSparkles, badge, fiesta } from './sparkles.js';
+import { resetSparkles, badge, fiesta, countUp } from './sparkles.js';
 import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
@@ -14,11 +14,12 @@ const rewards = (() => {
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let bursts = [],
+    popup = null,
     banner = null;
   function reset() {
     resetSparkles();
     bursts = [];
-    banner = null;
+    popup = banner = null;
   }
   function burst(x, y, r, color, rank = -1) {
     bursts.push({
@@ -48,6 +49,39 @@ const rewards = (() => {
   function merge(x, y, r, v, chain) {
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     if (rank >= 0) celebrate(x, y, r, rank, chain);
+    // A chain owns a single label. The actual score has already been
+    // credited for every merge, including simultaneous contacts.
+    popup = { x, y: y - r, value: v, start: time.now, banner: rank >= 0 ? banner : null };
+  }
+
+  function points(value, age, y, size) {
+    const number = countUp(value, age);
+    const pulse = reduced.matches ? 0 : Math.sin(Math.min(1, age / 0.36) * Math.PI);
+    C.save();
+    C.translate(0, y);
+    const scale = 1 + pulse * 0.14;
+    C.scale(scale, scale);
+    C.textAlign = 'center';
+    C.textBaseline = 'middle';
+    C.lineJoin = 'round';
+    C.font = '700 ' + size + 'px Oswald,system-ui';
+    C.lineWidth = size * 0.16;
+    C.strokeStyle = '#351854';
+    const text = '+' + number;
+    C.strokeText(text, 0, 0);
+    C.fillStyle = grad(-size * 0.4, size * 0.9, '#ffffff', '#fffabd', '#ffbc38');
+    C.fillText(text, 0, 0);
+    C.restore();
+  }
+
+  function floatingPoints() {
+    const age = time.now - popup.start;
+    const rise = reduced.matches ? 0 : 39 * age;
+    C.save();
+    C.translate(clamp(popup.x, L + 48, W - L - 48), Math.max(153, popup.y - 12 - rise));
+    C.globalAlpha = clamp((0.88 - age) / 0.23, 0, 1);
+    points(popup.value, age, 0, 24);
+    C.restore();
   }
   function star(x, y, r, color) {
     C.save();
@@ -176,7 +210,8 @@ const rewards = (() => {
     C.save();
     fiesta(t, 164, Math.min(3, index - 1));
     C.translate(W / 2, 163);
-    C.globalAlpha = clamp((BONUS_INTERVAL - t) / 0.13, 0, 1);
+    const fade = clamp((BONUS_INTERVAL - t) / 0.17, 0, 1);
+    C.globalAlpha = fade * fade * (3 - 2 * fade);
     if (!reduced.matches) {
       // Add more glints with each pop, keeping the center clear for the award.
       const count = 4 + Math.min(index, 20) * 2;
@@ -205,11 +240,12 @@ const rewards = (() => {
     }
     title('БОНУС', -6, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
     badge(index + 1, 53, t, 0.9);
-    title('+' + award, 106, 23, '#ffffff');
+    points(award, t, 117, 41);
     C.restore();
   }
   function overlay(hideBanner = false) {
-    if (!banner && !bursts.length) return;
+    if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
+    if (!banner && !bursts.length && !popup) return;
     C.save();
     C.beginPath();
     C.roundRect(L - 1, 82, W - 2 * L + 2, 582, 26);
@@ -233,6 +269,7 @@ const rewards = (() => {
     }
     bursts.length = count;
     C.restore();
+    if (popup && !popup.banner) floatingPoints();
     if (!banner || hideBanner) return;
     const { rank, start, baseY, chain } = banner,
       u = time.now - start,
@@ -258,6 +295,11 @@ const rewards = (() => {
       C.fillText(title, 0, 0);
     }
     if (chain > 1) badge(chain, h / 2 + 35, u);
+    if (popup?.banner === banner) {
+      const age = time.now - popup.start;
+      C.globalAlpha *= clamp((0.88 - age) / 0.23, 0, 1);
+      points(popup.value, age, h / 2 + (chain > 1 ? 98 : 35), 34);
+    }
     C.restore();
   }
   return {

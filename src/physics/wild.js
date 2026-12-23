@@ -12,6 +12,7 @@ import { wakePile } from './pile.js';
 export const magnets = [
   { x: L + 46, y: FLOOR - 48, v: 2, radius: 130 },
   { x: 180, y: 409, v: 4, radius: 116 },
+  { x: W - L - 46, y: FLOOR - 48, v: 2, radius: 130 },
 ];
 export const sides = [L + 63, W - L - 63];
 export const ropeTop = 132;
@@ -105,11 +106,19 @@ function swing(w) {
 export function wildForce(j, preview) {
   let ax, ay;
   if (s.mode === Mode.MAGNET) {
-    const m = magnets.find(m => m.v === j.v);
-    if (!m) return;
-    const dx = m.x - j.x, dy = m.y - j.y;
-    if (!j.caught && dx * dx + dy * dy > m.radius ** 2) return;
-    j.caught = true;
+    if (!j.caught) {
+      let best = Infinity;
+      for (const m of magnets) {
+        if (m.v !== j.v) continue;
+        const distance = (m.x - j.x) ** 2 + (m.y - j.y) ** 2;
+        if (distance <= m.radius ** 2 && distance < best) {
+          j.caught = m;
+          best = distance;
+        }
+      }
+    }
+    if (!j.caught) return;
+    const dx = j.caught.x - j.x, dy = j.caught.y - j.y;
     ax = clamp(dx * 0.036 - j.vx * 0.32, -3, 3);
     ay = clamp(dy * 0.036 - j.vy * 0.32, -3, 3);
   } else {

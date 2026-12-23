@@ -139,16 +139,10 @@ function render() {
   if (input.tool < 0 && !session.finishing && !rewards.active()) tutorial();
   buttons();
   lossClock();
-  // капли и очки
+  // Particles and expanding rings
   for (const p of session.effects) {
     ctx.globalAlpha = Math.max(0, p.l);
-    if (p.k === 1) {
-      ctx.fillStyle = p.c || '#fff';
-      ctx.font = '700 ' + 18 * (p.s || 1) + 'px Oswald,system-ui';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(p.txt, p.x, p.y);
-    } else if (p.k === 2) {
+    if (p.k === 2) {
       ctx.strokeStyle = p.c;
       ctx.lineWidth = 4 * p.l;
       ctx.beginPath();

@@ -205,7 +205,7 @@ function startingRow(mode) {
     case Mode.BUTTON:
       return [[36, 4], [91, 2], [270, 8], [324, 4]];
     case Mode.MAGNET:
-      return [[90, 8], [166, 16], [245, 2], [306, 4]];
+      return [[111, 8], [180, 16], [180, 2, 562], [242, 4]];
     case Mode.BOWL:
       return [[90, 2, 500], [180, 8, 560], [270, 4, 500]];
     case Mode.BRIDGE:

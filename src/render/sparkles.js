@@ -1,13 +1,13 @@
 import { Mode } from '../core/modes.js';
 import { clamp, session, time } from '../core/state.js';
 import { L, W } from '../core/viewport.js';
-import { C, dot, grad, label } from './drawing.js';
+import { C, dot, grad, label, withContext } from './drawing.js';
 import { outline, path } from './blobs.js';
 import { pal } from './palette.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hues = ['#67fff6', '#ffd753', '#ff73c0', '#a8ff63', '#b592ff', '#67bcff'];
-let ghosts = [], heart, nextHeart, lastScore, scoreTime, tint;
+let ghosts = [], heart, nextHeart, lastScore, scoreFrom, scoreTime, tint;
 let seed = 173;
 function random() {
   // Cosmetic decisions never advance the throw sequence.
@@ -20,7 +20,7 @@ export function resetSparkles() {
   heart = null;
   nextHeart = 0;
   scoreTime = -1;
-  lastScore = 0;
+  lastScore = scoreFrom = 0;
   tint = 0;
 }
 
@@ -33,7 +33,7 @@ export function rememberPair(a, b) {
   if (ghosts.length > 10) ghosts.splice(0, ghosts.length - 10);
   if (!a.rain && time.now >= nextHeart && random() < 0.095) {
     heart = {
-      start: time.now, x: clamp((a.x + b.x) / 2 + (a.x < 180 ? 31 : -31), L + 20, W - L - 20),
+      start: time.now, x: clamp((a.x + b.x) / 2 + (a.x < 180 ? 31 : -31), L + 49, W - L - 49),
       y: Math.max(211, Math.min(a.y, b.y) - Math.max(a.r, b.r) - 8),
     };
     nextHeart = time.now + 3;
@@ -65,16 +65,29 @@ export function afterglow() {
   ghosts.length = alive;
 }
 
+// A short fan of hearts shares one timer and the original spawn chance.
 export function drawHeart() {
   if (!heart) return;
-  const t = (time.now - heart.start) / 0.62;
-  if (t >= 1) { heart = null; return; }
-  C.save();
-  C.translate(heart.x + Math.sin(t * 5) * 6, heart.y - 58 * t);
-  C.rotate(-0.15 + 0.25 * t);
-  C.globalAlpha = Math.min(1, (1 - t) * 3);
-  const pop = 1 - Math.exp(-7 * t) * Math.cos(16 * t);
-  C.scale(pop, pop);
+  const age = time.now - heart.start;
+  if (age >= 1.04) { heart = null; return; }
+  for (let i = 0; i < 5; i++) {
+    const t = (age - i * 0.055) / 0.82;
+    if (t <= 0 || t >= 1) continue;
+    const lane = [0, -1, 1, -0.5, 0.5][i];
+    const x = heart.x + lane * (13 + 28 * t) + Math.sin(t * 5 + i) * 4;
+    const y = heart.y - (96 - Math.abs(lane) * 30) * t;
+    const pop = (1 - Math.exp(-7 * t) * Math.cos(16 * t)) * (i ? i < 3 ? 0.68 : 0.46 : 1);
+    C.save();
+    C.translate(x, y);
+    C.rotate(lane * 0.35 - 0.15 + 0.25 * t);
+    C.globalAlpha = Math.min(1, (1 - t) * 3);
+    C.scale(pop, pop);
+    paintHeart();
+    C.restore();
+  }
+}
+
+function paintHeart() {
   C.beginPath();
   C.moveTo(0, 13);
   C.bezierCurveTo(-26, -3, -9, -21, 0, -9);
@@ -85,7 +98,6 @@ export function drawHeart() {
   C.fillStyle = grad(-12, 24, '#ffb1df', '#ff3878', '#d22455');
   C.fill();
   dot(-6, -7, 2.4, '#ffffffdc');
-  C.restore();
 }
 
 // Sample positions on simulation ticks so the ribbon follows curved flights
@@ -124,16 +136,29 @@ export function trails() {
   }
 }
 
+export function countUp(value, age, duration = 0.36) {
+  if (reduced.matches || age >= duration) return value;
+  const t = clamp(age / duration, 0, 1);
+  return Math.floor(value * t * (2 - t));
+}
+
+// A new award starts at the currently visible count, even mid-chain.
 export function scoreLabel(value) {
   if (value !== lastScore) {
+    const age = time.now - scoreTime;
+    scoreFrom = value < lastScore ? value : scoreFrom + countUp(lastScore - scoreFrom, age);
+    if (age > 0.1) tint = (tint + 1) % hues.length;
     lastScore = value;
     scoreTime = time.now;
-    tint = (tint + 1) % hues.length;
   }
-  const t = clamp((time.now - scoreTime) / 0.42, 0, 1);
+  const age = time.now - scoreTime;
+  const t = clamp(age / 0.42, 0, 1);
   const bounce = reduced.matches ? 0 : 2.5 * Math.sin(Math.PI * t) * (1 - t);
   const size = value > 99999 ? 15 : value > 9999 ? 18 : 21;
-  label(value, 45, 40 - bounce, size + bounce, t < 1 ? hues[tint] : '#fff', 'left');
+  // Droplet points already arrive individually.
+  const instant = session.finishing || session.dead || session.mode === Mode.COLLECTOR;
+  const shown = instant ? value : scoreFrom + countUp(value - scoreFrom, age);
+  label(shown, 45, 40 - bounce, size + bounce, t < 1 ? hues[tint] : '#fff', 'left');
 }
 
 const points = Array.from({ length: 10 }, (_, i) => {
@@ -153,11 +178,29 @@ function starPath() {
   C.closePath();
 }
 
+// Apply opacity once to the finished star. Fading individual strokes
+// lets the purple backing and text outlines bleed through their fills.
+let badgeLayer;
 export function badge(multiplier, y, age, size = 1) {
   C.save();
   C.translate(0, y);
   const bounce = reduced.matches ? 1 : 1 - 0.86 * Math.exp(-12 * age) * Math.cos(23 * age);
   C.scale(bounce * size, bounce * size);
+  if (C.globalAlpha < 1) {
+    if (!badgeLayer) {
+      badgeLayer = document.createElement('canvas');
+      badgeLayer.width = badgeLayer.height = 288;
+    }
+    const layer = badgeLayer.getContext('2d');
+    layer.setTransform(3, 0, 0, 3, 144, 144);
+    layer.clearRect(-48, -48, 96, 96);
+    withContext(layer, () => paintBadge(multiplier, age));
+    C.drawImage(badgeLayer, -48, -48, 96, 96);
+  } else paintBadge(multiplier, age);
+  C.restore();
+}
+
+function paintBadge(multiplier, age) {
   C.save();
   if (!reduced.matches) C.rotate(Math.sin(14 * age) * 0.24 * Math.exp(-4 * age));
   C.lineJoin = 'round';
@@ -179,6 +222,8 @@ export function badge(multiplier, y, age, size = 1) {
   C.fillStyle = grad(-27, 55, '#fffac1', '#ffeb4b', '#ffb118');
   C.fill();
   C.restore();
+  C.save();
+  C.lineJoin = 'round';
   C.font = '700 ' + (multiplier < 10 ? 25 : multiplier < 100 ? 20 : 16) + 'px Oswald,sans-serif';
   C.textBaseline = 'middle';
   C.textAlign = 'center';

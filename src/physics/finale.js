@@ -16,11 +16,11 @@ function gearAt(x, y, dir, options, source) {
     g.tx = source.tx; g.ty = source.ty;
     g.angle = source.angle;
   }
-  const parts = [Bodies.circle(0, 0, 27 * gearScale, options)];
+  const parts = [Bodies.circle(0, 0, 30.5 * gearScale, options)];
   for (let i = 0; i < teeth; i++) {
     const angle = i * 2 * Math.PI / teeth;
-    parts.push(Bodies.rectangle(32 * gearScale * Math.cos(angle), 32 * gearScale * Math.sin(angle),
-      19 * gearScale, 14 * gearScale,
+    parts.push(Bodies.rectangle(34 * gearScale * Math.cos(angle), 34 * gearScale * Math.sin(angle),
+      15 * gearScale, 18 * gearScale,
       { ...options, angle, chamfer: { radius: 3 * gearScale } }));
   }
   g.body = Body.create({ parts, isStatic: true });

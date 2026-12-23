@@ -64,7 +64,6 @@ function advanceSweep() {
   s.lastPop = time.now;
   bonusSound(s.index);
   s.ticks = popTicks;
-  session.notice = 'За серию  +' + s.points;
   rewards.burst(j.x, j.y, j.r, pal(j.v).base, Math.min(3, s.index - 1));
 }
 

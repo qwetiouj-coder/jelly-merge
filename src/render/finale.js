@@ -1,3 +1,4 @@
+import { jungleSprite } from './art.js';
 import { Mode } from '../core/modes.js';
 import { session as s, input } from '../core/state.js';
 import { L, W, FLOOR } from '../core/viewport.js';
@@ -22,6 +23,14 @@ function gear(g) {
   C.scale(gearScale, gearScale);
   const mint = g.dir < 0;
   if (input.drag?.gear === g) dot(0, 0, 46, '#aaffff66');
+  C.save();
+  C.rotate(g.angle);
+  const loaded = jungleSprite(mint ? 'jade' : 'amber', -43, -43, 86, 86);
+  C.restore();
+  if (loaded) {
+    C.restore();
+    return;
+  }
   const dark = mint ? '#125572' : '#873a1f';
   const face = mint ? ['#b2ffda', '#2dd5ac', '#098989'] : ['#fff8a0', '#ffbc38', '#ed6814'];
   C.save();

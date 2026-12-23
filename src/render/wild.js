@@ -1,3 +1,4 @@
+import { jungleSprite } from './art.js';
 import { finaleHint, drawFinale, finaleOverlay } from './finale.js';
 import { hazardHint, weather, weatherOverlay } from './hazards.js';
 import { Mode } from '../core/modes.js';
@@ -25,29 +26,54 @@ export function jungleHint() {
   }
 }
 
-function metal(x, y, angle, hot = false) {
+function pipe(x, y, angle, length) {
   C.save();
   C.translate(x, y);
   C.rotate(angle);
-  const fill = hot ? ['#fff999', '#ffb330', '#a24119'] : ['#cbfff2', '#4adfc9', '#11638e'];
-  box(-17, -10, 34, 48, 6, grad(-10, 48, ...fill), '#132e48');
-  box(-23, -15, 46, 16, 5, grad(-15, 16, ...fill), '#163354');
-  box(-19, -15, 38, 6, 3, '#093647', '#f7ffff');
-  box(-12, 4, 5, 23, 2, '#fff8');
-  dot(16, -4, 2, '#fff7b2');
-  dot(-16, -4, 2, '#fff7b2');
+  const lip = length * 0.13;
+  if (!jungleSprite('pipe', -26, -lip, 52, length)) {
+    box(-18, 0, 36, length, 5, '#199d87', '#132e48');
+    box(-24, -lip, 48, 16, 5, '#ffc535', '#854826');
+    box(-18, -3, 36, 7, 3, '#093647');
+  }
   C.restore();
 }
 
-function jet(x, t) {
-  const h = Math.min(1, t / 6, (31 - t) / 5) * 218;
-  const g = grad(FLOOR - h, h, '#afffff25', '#66eeffb0', '#18a8ffdb');
-  box(x - 20, FLOOR - h, 40, h, 19, g);
-  for (let i = 0; i < 13; i++) {
-    const k = ((i * 13 + 30 - t) % 17) / 17;
-    dot(x + Math.sin(i * 42) * (10 + 20 * k), FLOOR - k * h, 2 + i % 4, '#deffffcc');
+function geyser(x, t) {
+  const y = FLOOR - 23;
+  if (!jungleSprite('spring', x - 39, FLOOR - 55, 78, 57)) {
+    for (let i = -2; i <= 2; i++) dot(x + i * 12, FLOOR - 8, 11, '#86544b');
+    dot(x, y, 13, '#60eaff');
   }
-  box(x - 11, FLOOR - h * 0.9, 6, h, 3, '#dfffffa0');
+  for (let i = 0; i < 6; i++) {
+    const phase = (s.elapsed * 0.85 + i / 6) % 1;
+    const px = x + Math.sin(i * 42 + phase) * 17;
+    const py = y - phase * 54;
+    dot(px, py, 4 * (1 - phase), '#73faffcd');
+    dot(px - 1, py - 1, 1.8 * (1 - phase), '#fff');
+  }
+  if (!t) return;
+  const h = Math.min(1, t / 6, (30 - t) / 5) * 210;
+  C.save();
+  C.translate(x, y);
+  C.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) {
+    const side = i * 24 + Math.sin(t * 0.4) * 5, top = h * (1 - Math.abs(i) * 0.24);
+    C.beginPath();
+    C.moveTo(i * 5, 0);
+    C.quadraticCurveTo(i * 4, -top * 0.63, side, -top);
+    C.lineWidth = i ? 14 : 22;
+    C.strokeStyle = grad(-top, top, '#cfffffc2', '#18dffff0', '#0d9eda91');
+    C.stroke();
+    C.lineWidth = 4;
+    C.strokeStyle = '#eaffffae';
+    C.stroke();
+    for (let n = 0; n < 7; n++) {
+      const k = ((30 - t + n * 4) % 28) / 28;
+      dot(side + (n - 3) * 5 * k, -top + k * k * 47 - 21 * k, 5 - 3 * k, '#bfffffee');
+    }
+  }
+  C.restore();
 }
 
 function magnet(m) {
@@ -63,21 +89,22 @@ function magnet(m) {
   C.restore();
   C.save();
   C.translate(x, y);
-  C.rotate(v === 2 ? 0.65 : -0.35);
-  C.beginPath();
-  C.moveTo(-22, -18);
-  C.lineTo(-22, 3);
-  C.arc(0, 3, 22, Math.PI, 0, true);
-  C.lineTo(22, -18);
-  for (const [width, color] of [[17, '#152841'], [13, c], [5, '#fff6']]) {
-    C.lineWidth = width;
-    C.strokeStyle = color;
+  C.rotate(v === 2 ? Math.sign(180 - x) * 0.52 : 0);
+  if (!jungleSprite('magnet', -30, -25, 60, 60)) {
+    C.beginPath();
+    C.moveTo(-20, -18);
+    C.lineTo(-20, 6);
+    C.arc(0, 6, 20, Math.PI, 0, true);
+    C.lineTo(20, -18);
+    C.lineWidth = 16;
+    C.strokeStyle = '#ef3455';
     C.stroke();
   }
-  for (const a of [-22, 22])
-    box(a - 7, -25, 14, 14, 3, grad(-25, 14, '#fff', '#88bded'), '#18486e');
   C.restore();
-  label(v, x, y - 2, 19, c);
+  dot(x, y - 2, 11.5, '#232349');
+  dot(x, y - 2, 10, c);
+  label(v, x, y - 1, 16, '#30204e');
+
 }
 
 function basin() {
@@ -106,23 +133,20 @@ export function drawWild() {
   C.save();
   switch (s.mode) {
     case Mode.GEYSER:
-      for (const x of sides) {
-        if (w.jet) jet(x, w.jet);
-        for (let i = 0; i < 5; i++)
-          dot(x + Math.sin(i * 7) * 16, FLOOR - 14 - (s.elapsed * 22 + i * 7) % 35, 3, '#aaffff90');
-        metal(x, FLOOR - 1, 0);
-      }
+      for (const x of sides) geyser(x, w.jet);
       break;
     case Mode.MAGNET:
       magnets.forEach(magnet);
       break;
-    case Mode.BUTTON:
-      metal(L + 15, 402, Math.PI / 2, true);
-      metal(W - L - 15, 402, -Math.PI / 2, true);
-      box(134, FLOOR - (w.latched ? 9 : 18), 92, 22, 8, grad(645, 18, '#ffaa7d', '#fb2947', '#891939'), '#361832');
-      box(127, FLOOR - 6, 106, 12, 5, '#f9c039', '#63341a');
-      label('256+', 180, FLOOR - 12, 11);
+    case Mode.BUTTON: {
+      pipe(L + 30, 402, Math.PI / 2, 46);
+      pipe(W - L - 30, 402, -Math.PI / 2, 46);
+      const y = FLOOR - (w.latched ? 16 : 27);
+      if (!jungleSprite('plate', 129, y, 102, 32))
+        box(134, y, 92, 27, 8, grad(y, 22, '#ffca47', '#d46916', '#536279'), '#361832');
+      label('256+', 180, y + 11, 12, '#5e2e10');
       break;
+    }
     case Mode.RESIN:
       for (const { x, angle } of w.ropes) {
         C.save();
@@ -146,9 +170,8 @@ export function drawWild() {
     case Mode.PIPES:
       for (const x of sides) {
         const dir = x < 180 ? 1 : -1;
-        box(dir > 0 ? L : x, 269, x < 180 ? x - L : W - L - x, 34, 6, '#277d8e', '#97ecdc');
-        metal(x - dir * 12, 286, dir * Math.PI / 2);
-        metal(x, FLOOR - 3, 0);
+        pipe(x, 286, dir * Math.PI / 2, 79);
+        pipe(x, FLOOR - 29, 0, 52);
         for (let i = 0; i < 4; i++) {
           const t = (s.elapsed * 1.4 + i / 4) % 1;
           dot(x + dir * (pipeReach * (1 - t) + 5), 286 + Math.sin(i * 5) * 25 * (1 - t), 3, '#affff9aa');
@@ -161,18 +184,26 @@ export function drawWild() {
         C.beginPath();
         C.moveTo(x, FLOOR + 14);
         C.lineTo(x, y + 11);
-        stem(22);
+        C.lineWidth = 24;
+        C.strokeStyle = '#14543c';
+        C.stroke();
+        const green = C.createLinearGradient(x - 11, 0, x + 11, 0);
+        for (const [t, c] of [[0, '#408d24'], [0.26, '#c5f956'], [0.57, '#8ad522'], [1, '#318732']])
+          green.addColorStop(t, c);
+        C.lineWidth = 21;
+        C.strokeStyle = green;
+        C.stroke();
         for (let i = 0; y + 32 + i * 36 < FLOOR; i++)
           leaf(x, y + 32 + i * 36, i % 2 ? 3.9 : -0.5, 1.65);
       }
       const pulse = Math.sin((20 - w.pulse) * 0.41) * w.pulse / 20;
       C.translate(x, y + 10);
       C.scale(1 + pulse * 0.16, 1 - pulse * 0.3);
-      box(-29, -20, 58, 20, 10, grad(-20, 20, '#edff7a', '#8dda30', '#269b54'), '#125541');
-      leaf(0, -6, -0.25, 1.55);
-      leaf(0, -6, 3.75, 1.55);
-      dot(0, -10, 5, '#fff791');
-      dot(-1, -12, 2, '#fff');
+      if (!jungleSprite('bud', -33, -27, 66, 29)) {
+        leaf(0, -6, -0.25, 1.55);
+        leaf(0, -6, 3.75, 1.55);
+        dot(0, -10, 5, '#fff791');
+      }
       break;
     }
     case Mode.BOWL:

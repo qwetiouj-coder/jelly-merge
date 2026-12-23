@@ -5,6 +5,7 @@ import { C, box, dot, grad, star } from './drawing.js';
 // Vector artwork in logical canvas coordinates.
 const jellyUI = Object.fromEntries(
   Object.entries({
+    jungle: 'assets/jungle-objects.webp?v=1',
     rainforest: 'assets/rainforest.webp?v=19',
     cup: 'assets/cup.webp',
     next: 'assets/ui/counter/night-idle.svg',
@@ -23,6 +24,19 @@ const jellyUI = Object.fromEntries(
     return [name, img];
   }),
 );
+// Source rectangles include a few transparent pixels around the bevels.
+const jungleFrames = {
+  relic: [26, 31, 228, 227], brick: [293, 83, 248, 146], spring: [562, 54, 256, 197],
+  magnet: [28, 301, 235, 234], pipe: [312, 290, 204, 242], plate: [552, 360, 276, 107],
+  bud: [7, 619, 272, 132], amber: [283, 552, 261, 257], jade: [557, 551, 265, 257],
+};
+export function jungleSprite(name, x, y, w, h) {
+  const img = jellyUI.jungle;
+  if (!img.complete || !img.naturalWidth) return false;
+  C.drawImage(img, ...jungleFrames[name], x, y, w, h);
+  return true;
+}
+
 function jellyImage(name, x, y, w, h) {
   const img = jellyUI[name];
   if (!img?.complete || !img.naturalWidth) return false;

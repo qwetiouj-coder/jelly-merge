@@ -58,14 +58,6 @@ function mergeEffects(n) {
       c: P.base,
     });
   }
-  session.effects.push({
-    k: 1,
-    x,
-    y: y - n.r,
-    l: 1,
-    txt: '+' + v,
-    s: 1 + Math.min(session.combo - 1, 4) * 0.15,
-  });
   if (session.combo === 1 && v < 256)
     try {
       navigator.vibrate && navigator.vibrate(8);

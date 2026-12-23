@@ -6,8 +6,32 @@ import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
-import { scoreLabel } from './sparkles.js';
+import { countUp, scoreLabel } from './sparkles.js';
 import { jungleHint } from './wild.js';
+
+// Center the visible ink, including asymmetric side bearings and Oswald's
+// extra space below the baseline. Re-measure once the webfont is ready.
+const stockMetrics = new Map();
+document.fonts?.addEventListener('loadingdone', () => stockMetrics.clear());
+function stockCount(value, x, y) {
+  const text = String(value);
+  C.save();
+  C.font = '700 11px Oswald,system-ui';
+  C.textBaseline = 'alphabetic';
+  C.textAlign = 'left';
+  let m = stockMetrics.get(text);
+  if (!m) {
+    m = C.measureText(text);
+    stockMetrics.set(text, m);
+  }
+  const left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || m.width;
+  const scale = Math.min(1, 13.5 / (left + right));
+  C.translate(x, y);
+  C.scale(scale, scale);
+  C.fillStyle = '#fff';
+  C.fillText(text, (left - right) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  C.restore();
+}
 
 function buttons() {
   for (let i = 0; i < 2; i++) {
@@ -18,8 +42,8 @@ function buttons() {
     if (!player.stock[i]) C.globalAlpha = 0.5;
     bubbleTool(i, input.tool === i);
     C.restore();
-    if (!jellyImage('badge', x + 6, y + 5, 20, 20)) dot(x + 15, y + 14, 9, '#152c65');
-    label(player.stock[i], x + 16, y + 14, 11, '#fff');
+    if (!jellyImage('badge', x + 6, y + 5, 20, 20)) dot(x + 16, y + 15, 9, '#152c65');
+    stockCount(player.stock[i], x + 16, y + 15);
   }
   if (input.cut && input.tool === 0) {
     C.save();
@@ -131,7 +155,11 @@ function panel() {
       13,
       '#ffafb8',
     );
-  else if (!session.mode && time.now < session.noticeUntil)
+  else if (session.sweep?.index) {
+    const { points, award, lastPop } = session.sweep;
+    const total = points - award + countUp(award, time.now - lastPop);
+    label('За серию  +' + total, 180, 686, 18, '#89ffde');
+  } else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots)
     label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);

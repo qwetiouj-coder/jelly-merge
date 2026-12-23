@@ -1,3 +1,4 @@
+import { jungleSprite } from './art.js';
 import { Mode } from '../core/modes.js';
 import { session, time } from '../core/state.js';
 import { L, W } from '../core/viewport.js';
@@ -87,13 +88,26 @@ function rock(s, pyramid, index) {
   C.save();
   C.translate(x, y);
   const w = s.w, h = s.h;
-  box(0, 0, w, h, 8, '#364655', '#182f39');
-  box(2, 1, w - 4, h - 7, 7, grad(0, h, '#ced2b5', '#909d90', '#697987'), '#485f66');
-  box(4, 5, w - 8, 3, 1.5, '#fffdd967');
+  if (pyramid) {
+    // Tile the long tiers so the corners and spiral carvings keep their shape.
+    const count = Math.max(1, Math.round(w / 78)), width = w / count;
+    for (let i = 0; i < count; i++) {
+      if (!jungleSprite('brick', i * width - 2, -1.5, width + 4, h + 3))
+        box(i * width, 0, width, h, 7, grad(0, h, '#ced2b5', '#697987'), '#283a52');
+    }
+    const active = s === session.engine.stones[0];
+    const y = h / 2;
+    box(w / 2 - 27, y - 11, 54, 23, 8, '#14243be6', active ? '#ffdb69' : '#90bac4');
+    label(String(index * 2000), w / 2, y + 1, 14, active ? '#ffe879' : '#ebffff');
+    C.restore();
+    return;
+  }
+  if (!jungleSprite('relic', -2, -2, w + 4, h + 4))
+    box(0, 0, w, h, 9, grad(0, h, '#baddc8', '#426369'), '#182f39');
   C.strokeStyle = '#465760';
   C.lineWidth = 2.2;
   C.lineJoin = 'round';
-  for (let i = 0; i < (pyramid ? 1 : s.hits); i++) {
+  for (let i = 0; i < s.hits; i++) {
     C.beginPath();
     const a = i % 2 ? 0 : w, b = i % 2 ? 1 : -1;
     const q = h * [0.34, 0.57, 0.68, 0.27, 0.87][i];
@@ -101,37 +115,21 @@ function rock(s, pyramid, index) {
     C.lineTo(a + b * 10, q - 5);
     C.lineTo(a + b * 15, q + 2);
     C.lineTo(a + b * (22 + i * 3), q - 9);
-    if (!pyramid) {
-      C.lineTo(w / 2, h / 2);
-      C.moveTo(a + b * 15, q + 2);
-      C.lineTo(a + b * 19, q + 11);
-      C.lineWidth = 2 + s.hits * 0.4;
-      C.strokeStyle = '#26333e';
-    }
+    C.lineTo(w / 2, h / 2);
+    C.moveTo(a + b * 15, q + 2);
+    C.lineTo(a + b * 19, q + 11);
+    C.lineWidth = 2 + s.hits * 0.4;
+    C.strokeStyle = '#1c3542';
+    C.stroke();
+    C.lineWidth = 0.9;
+    C.strokeStyle = '#e3ffff88';
     C.stroke();
   }
-  for (let i = 0; i < w / 23; i++) {
-    const u = 8 + (i * 43) % (w - 16), v = h * 0.33 + (i * 29) % (h * 0.45);
-    box(u - 3, v, 7, 4, 2, '#47576657');
-  }
-  C.beginPath();
-  C.moveTo(1, h * 0.48);
-  C.quadraticCurveTo(6, -2, w * 0.46, 3);
-  C.quadraticCurveTo(w - 10, 9, w, 1);
-  stem(5);
-  for (let i = 0; i < w - 9; i += 21) leaf(i, 3, i % 2 ? 0.44 : 0.9, 0.89);
-  leaf(w - 3, 5, 1.72, 1.26);
-  if (!pyramid) {
-    C.beginPath();
-    C.moveTo(5, 7);
-    C.bezierCurveTo(30, 11, -9, 51, 14, 63);
-    stem(4);
-    leaf(8, 39, 2.54);
-    leaf(10, 57, 0.71);
-    if (time.now - s.flash < 0.2) box(0, 0, w, h, 8, '#ffffbb5e');
-  } else {
-    box(w / 2 - 28, 12, 56, 22, 8, '#25393ccc');
-    label(String(index * 2000), w / 2, 23, 13, '#ffeb9c');
+  if (time.now - s.flash < 0.2) box(0, 0, w, h, 8, '#ffffbb5e');
+  if (s.hits) {
+    box(w / 2 - 22, h - 13, 44, 10, 5, '#153034cf');
+    for (let i = 0; i < 5; i++)
+      dot(w / 2 + (i - 2) * 8, h - 8, 2.5, i < 5 - s.hits ? '#ffdf64' : '#526678');
   }
   C.restore();
 }

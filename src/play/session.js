@@ -141,13 +141,13 @@ function tick() {
 function ageEffects() {
   let alive = 0;
   for (const p of session.effects) {
-    p.l -= p.k === 1 ? 0.018 : p.k === 2 ? 0.045 : 0.03;
+    p.l -= p.k === 2 ? 0.045 : 0.03;
     if (p.k === 0) {
       p.x += p.vx;
       p.y += p.vy;
       p.vy += 0.12;
       p.vx *= 0.98;
-    } else if (p.k === 1) p.y -= 0.7;
+    }
     if (p.l > 0) session.effects[alive++] = p;
   }
   session.effects.length = alive;

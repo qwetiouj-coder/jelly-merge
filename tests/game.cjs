@@ -13,7 +13,7 @@ const drawing = new Proxy(() => drawing, {
       ? () => hitPath
       : key === 'fillText'
         ? (text) => printed?.push(text)
-        : ['width', 'height', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent'].includes(key)
+        : ['width', 'height', 'actualBoundingBoxLeft', 'actualBoundingBoxRight', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent'].includes(key)
           ? 42
           : drawing,
 });
@@ -481,6 +481,17 @@ async function run() {
   assert.ok(s.engine.wild.jet && s.items.some(j => j.vy < -4));
   nextJungle();
   assert.equal(s.mode, 38);
+  const { magnets, wildForce } = await import('../src/physics/wild.js');
+  assert.equal(magnets.length, 3);
+  for (const [x, target] of [[60, magnets[0]], [300, magnets[2]]]) {
+    const probe = createBlob(x, 550, 2);
+    addBody(probe, 0, 0, build(true).world);
+    wildForce(probe, true);
+    assert.equal(probe.caught, target);
+    const wrong = createBlob(x, 550, 4);
+    wildForce(wrong, true);
+    assert.ok(!wrong.caught);
+  }
   const attracted = createBlob(240, 400, 4);
   addBody(attracted);
   step(115);
@@ -795,15 +806,24 @@ async function run() {
   for (let i = 0; i < 420 && s.sweep; i++) {
     const count = s.items.length;
     step();
-    if (count === s.items.length) continue;
+    if (count === s.items.length) {
+      if (s.sweep?.index && s.sweep.ticks === 23) {
+        printed = [];
+        render();
+        assert.ok(printed.includes('+' + s.sweep.award));
+        assert.ok(printed.includes('За серию  +' + s.sweep.points));
+        printed = null;
+      }
+      continue;
+    }
     assert.equal(count - s.items.length, 1);
     pops.push([i, s.score, s.sweep.award]);
     printed = [];
     render();
     assert.ok(printed.includes('БОНУС'));
     assert.ok(printed.includes('×' + (s.sweep.index + 1)));
-    assert.ok(printed.includes('+' + s.sweep.award));
-    assert.ok(printed.includes('За серию  +' + s.sweep.points));
+    assert.ok(printed.includes('+0'));
+    assert.ok(printed.includes('За серию  +' + (s.sweep.points - s.sweep.award)));
     printed = null;
     show(false);
     step(100);
@@ -1085,6 +1105,18 @@ async function run() {
   tool(1, 145, 520, 145, 520);
   assert.equal(s.items.length, 0);
   assert.equal(total(), inventory - 2);
+  const { countUp } = await import('../src/render/sparkles.js');
+  assert.equal(countUp(128, 0), 0);
+  assert.ok(countUp(128, 0.1) > 0 && countUp(128, 0.1) < 128);
+  assert.equal(countUp(128, 0.4), 128);
+  rewards.reset();
+  rewards.merge(150, 500, 35, 32, 1);
+  rewards.merge(164, 490, 44, 64, 2);
+  time.now += 0.4;
+  printed = [];
+  rewards.overlay();
+  assert.deepEqual(printed.filter(t => String(t).startsWith('+')), ['+64']);
+  printed = null;
   // A fast chain keeps incrementing the badge even at the highest banner rank.
   rewards.reset();
   for (const chain of [2, 3, 4, 5, 6, 12]) {
