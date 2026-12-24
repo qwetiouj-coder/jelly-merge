@@ -17,7 +17,6 @@ function createSession(level) {
     score: 0,
     combo: 0,
     lastMerge: -9,
-    recorded: false,
     shots: 0,
     bestBlob: 0,
     finalTicks: 0,
@@ -52,6 +51,7 @@ function createSession(level) {
     twinForecast: null,
     guide: [],
     secondGuide: [],
+    motionDirty: false,
     dirty: true,
     motionDirty: false,
     elapsed: 0,
@@ -87,3 +87,4 @@ export {
   session,
   time,
 };
+

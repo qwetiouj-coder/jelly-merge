@@ -1,7 +1,7 @@
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
-import { player, toolCount } from '../core/storage.js';
+import { bestFor, player, toolCount } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
@@ -110,10 +110,10 @@ function panel() {
   if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
   label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    collecting ? 2048 : session.mode ? targetText(session.mode) : player.best,
+    collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(Mode.ENDLESS),
     151,
     40,
-    player.best > 99999 ? 16 : 21,
+    !session.mode && bestFor(Mode.ENDLESS) > 99999 ? 16 : 21,
     'white',
     'left',
   );
@@ -279,3 +279,4 @@ function trajectory(pj, guide) {
 }
 
 export { buttons, panel, trajectory, tutorial };
+

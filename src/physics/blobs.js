@@ -35,7 +35,6 @@ function createBlob(x, y, v, pop, shape = 'circle') {
     y,
     vx: 0,
     vy: 0,
-    gv: 0,
     top: y,
     sc: pop ? 0.7 : 1,
     sv: 0,
@@ -44,7 +43,6 @@ function createBlob(x, y, v, pop, shape = 'circle') {
     parts: [],
     hub: null,
     cons: [],
-    h: null,
   };
 }
 // Связанные частицы контура и упругое ядро не сталкиваются внутри одной фигуры.
@@ -160,3 +158,4 @@ function pruneRemoved() {
 }
 
 export { addBody, anim, bead, createBlob, profile, pruneRemoved, removeBlob, sync };
+

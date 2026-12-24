@@ -102,15 +102,14 @@ function outline(j, k = 1, pad = 1.5) {
     cx = j.x;
     cy = j.y;
   } else {
-    const r = j.r * k,
-      s = clamp(Math.abs(j.gv) * 0.03, 0, 0.2);
+    const r = j.r * k;
     h = [];
     cx = j.x;
     cy = j.y;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2,
         q = r * (1 + 0.045 * Math.sin(3 * a + time.now * 5));
-      h.push([cx + Math.cos(a) * q * (1 + s), cy + Math.sin(a) * q * (1 - s * 0.6)]);
+      h.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]);
     }
   }
   return h.map(([x, y]) => {
@@ -328,3 +327,4 @@ function draw(j, k = 1) {
 }
 
 export { draw, inside, outline, path, poke, smoothSkin };
+

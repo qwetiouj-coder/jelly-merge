@@ -71,7 +71,7 @@ function droplet(d) {
   C.translate(x, FLOOR);
   C.scale(1 + pulse * 0.1, 1 - pulse * 0.09);
   C.translate(-x, -FLOOR);
-  draw({ x, y, r, shape: 'circle', rain: 1, gv: 0, sc: 1 }, 1);
+  draw({ x, y, r, shape: 'circle', rain: 1, sc: 1 }, 1);
   C.restore();
   for (const f of d.flights) {
     const launched = Math.min(f.count, Math.ceil((f.age + 1) * f.count / f.duration));
@@ -141,3 +141,4 @@ export function finaleOverlay(w) {
   }
   C.restore();
 }
+

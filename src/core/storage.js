@@ -1,31 +1,45 @@
 import { jungleFirst, jungleLast, places } from './rules.js';
 import { session } from './state.js';
 
-function readValue(key, fallback) {
+// Only the preview HTML opts in. URL parameters cannot unlock the release.
+export const testMap = document.documentElement.dataset.openLevels === 'all';
+const storageKey = key => testMap ? 'jelly.preview.' + key : key;
+
+function readValue(key, fallback, legacy = false) {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    const raw = localStorage.getItem(storageKey(key));
+    // Carry existing progress forward on Pages, never write back into release saves.
+    return JSON.parse(raw ?? (testMap && legacy ? localStorage.getItem(key) : null)) ?? fallback;
   } catch {
     return fallback;
   }
 }
 function saveValue(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(storageKey(key), JSON.stringify(value));
   } catch {
     /* Storage may be disabled. Keep playing in memory. */
   }
 }
 const validCount = (x) => Number.isSafeInteger(x) && x >= 0;
-const savedTools = readValue('jtools', null);
-const savedRecord = readValue('jbest', 0);
+const savedTools = readValue('jtools', null, true);
+// jbest mixed all modes. Leave it intact as an archive instead of guessing its origin.
+const scores = new Map();
+const scoreKey = mode => 'jelly.best.' + mode;
+export function bestFor(mode) {
+  if (!scores.has(mode)) {
+    const score = readValue(scoreKey(mode), 0);
+    scores.set(mode, validCount(score) ? score : 0);
+  }
+  return scores.get(mode);
+}
 const progressKey = 'jelly.campaign.v1';
-const savedLevels = readValue(progressKey, 0);
+const savedLevels = readValue(progressKey, 0, true);
 const jungleKey = 'jelly.jungle.completed';
-const savedJungle = readValue(jungleKey, 0);
-const firstWon = readValue('jelly.jungle.1', 0) === 1;
+const savedJungle = readValue(jungleKey, 0, true);
+const firstWon = readValue('jelly.jungle.1', 0, true) === 1;
 const player = {
-  muted: readValue('jmute', 0) === 1,
-  best: validCount(savedRecord) ? savedRecord : 0,
+  muted: readValue('jmute', 0, true) === 1,
   stock:
     Array.isArray(savedTools) && [2, 3].includes(savedTools.length) && savedTools.every(validCount)
       ? [savedTools[0], savedTools[1], savedTools[2] ?? 3]
@@ -36,10 +50,10 @@ const player = {
 };
 function addScore(points) {
   session.score += points;
-  if (session.score > player.best) {
-    session.recorded = true;
-    player.best = session.score;
-    saveValue('jbest', player.best);
+  const { mode, score } = session;
+  if (score > bestFor(mode)) {
+    scores.set(mode, score);
+    saveValue(scoreKey(mode), score);
   }
 }
 function saveStock() {
@@ -63,8 +77,35 @@ function grantTool() {
   return '+1 ' + tools[i].name;
 }
 
+// The preview allows arbitrary wins. Keep them separate from sequential unlocks.
+const previews = testMap ? readValue('wins', []) : [];
+const extraWins = new Set(Array.isArray(previews)
+  ? previews.filter(n => Number.isInteger(n) && n >= 1 && n <= jungleLast) : []);
+export function cleared(n) {
+  return extraWins.has(n) || (n < jungleFirst
+    ? n <= player.completed : n < jungleFirst + player.jungleCompleted);
+}
+export function chapterCount(first) {
+  if (!testMap) return first === 1 ? player.completed : player.jungleCompleted;
+  return places.reduce((sum, _, i) => sum + Number(cleared(first + i)), 0);
+}
+
+function syncPreviewProgress() {
+  while (player.completed < places.length && cleared(player.completed + 1)) player.completed++;
+  while (jungleFirst + player.jungleCompleted <= jungleLast && cleared(jungleFirst + player.jungleCompleted))
+    player.jungleCompleted++;
+}
+if (testMap) syncPreviewProgress();
+
 function completeLevel(n) {
-  if (n >= jungleFirst && n <= jungleLast && n === jungleFirst + player.jungleCompleted) {
+  if (!Number.isInteger(n) || n < 1 || n > jungleLast || cleared(n)) return;
+  if (testMap) {
+    extraWins.add(n);
+    saveValue('wins', [...extraWins]);
+    syncPreviewProgress();
+    return;
+  }
+  if (player.completed === places.length && n === jungleFirst + player.jungleCompleted) {
     player.jungleCompleted++;
     saveValue(jungleKey, player.jungleCompleted);
     if (n === jungleFirst) saveValue('jelly.jungle.1', 1);
@@ -75,3 +116,4 @@ function completeLevel(n) {
 }
 
 export { addScore, completeLevel, grantTool, player, saveStock, saveValue };
+

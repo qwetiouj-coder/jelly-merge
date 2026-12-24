@@ -1,5 +1,4 @@
-import { Mode } from '../core/modes.js';
-import { SPLIT_DELAY } from '../core/modes.js';
+import { Mode, SPLIT_DELAY } from '../core/modes.js';
 import { ground, insetAt } from '../core/rules.js';
 import { clamp, session } from '../core/state.js';
 import { L, W } from '../core/viewport.js';
@@ -120,3 +119,4 @@ function softenPile() {
 }
 
 export { releaseTrapped, settle, softenPile, wakePile };
+

@@ -103,7 +103,7 @@ export { beginTool, finishTool };
 // Freeze the rest of the pile during the pull, as during a jungle swap.
 function startMagnet(focus) {
   const eligible = j => !j.ice && !j.gold && !j.cursed && !j.gray && !j.rain && !j.wild &&
-    j.v < 16384 && (session.mode !== Mode.DIVIDER || j.side === focus.side);
+    !j.gone && j.v < 16384 && (session.mode !== Mode.DIVIDER || j.side === focus.side);
   if (!eligible(focus)) return false;
   const group = [focus, ...session.items.filter(j => j !== focus && j.v === focus.v && eligible(j))];
   if (group.length < 2) return false;
@@ -153,10 +153,11 @@ export function advanceMagnet() {
     const angle = 2 * Math.PI * i / results.length;
     const dx = Math.sin(angle), dy = Math.cos(angle);
     const r = Math.min(115, results[0].r / Math.sin(Math.PI / results.length));
-    const span = (session.mode === Mode.DIVIDER ? 85 : 170) - j.r;
+    const span = (session.mode === Mode.DIVIDER ? 85 : W / 2 - L - insetAt(session.elapsed)) - j.r;
     move(j, cx + Math.min(r, Math.max(0, span)) * dx, cy + r * dy, dx * 2, dy * 2);
   });
   session.magnet = null;
   session.dirty = true;
   wakePile();
 }
+

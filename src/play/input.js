@@ -81,6 +81,7 @@ function bindInput() {
       session.dead ||
       session.paused ||
       input.drag ||
+      e.isPrimary === false ||
       e.button !== 0
     )
       return;
@@ -156,3 +157,4 @@ function bindInput() {
 }
 
 export { bindInput, cancel };
+

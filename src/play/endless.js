@@ -1,7 +1,8 @@
 import { bonusSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
-import { addScore, grantTool } from '../core/storage.js';
+import { goalReached } from '../core/rules.js';
+import { addScore, completeLevel, grantTool } from '../core/storage.js';
 import { pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
@@ -69,32 +70,44 @@ function advanceSweep() {
 
 export { advanceSweep, clearSmall };
 
-// Lock the outcome before awarding the remaining pile, even on a loss.
-export function beginUltra(result) {
+// Persist as soon as the goal is met, even if the player leaves during the animation.
+function checkVictory() {
+  if (!session.won && goalReached()) {
+    session.won = true;
+    completeLevel(session.mode);
+    session.ultra.prize = grantTool();
+  }
+}
+
+export function beginUltra() {
   cancel();
   session.finishing = true;
   syncAmbience();
   session.danger = 0;
-  session.ultra = { result, queue: null, points: 0, index: 0, wait: 12, hearts: [] };
+  session.ultra = { queue: null, points: 0, index: 0, wait: 12, hearts: [], prize: '' };
+  checkVictory();
 }
 
 export function advanceUltra() {
   const u = session.ultra;
   if (!u.queue) {
+    // Pending collector flights may have arrived after the loss line triggered.
+    checkVictory();
     if (rewards.active()) return;
     rewards.reset();
     u.queue = session.items.slice().sort((a, b) => b.r - a.r || b.v - a.v);
     u.start = time.now;
-    if (!u.queue.length) return u.result;
+    if (!u.queue.length) return session.won ? 'win' : 'loss';
   }
   u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
   if (--u.wait > 0) return;
-  if (u.index === u.queue.length) return u.result;
+  if (u.index === u.queue.length) return session.won ? 'win' : 'loss';
   const j = u.queue[u.index++];
   u.lastPop = time.now;
   u.award = j.rain ? 0 : j.v;
   u.points += u.award;
   addScore(u.award);
+  checkVictory();
   u.hearts.push({ x: j.x, y: j.y, start: time.now, sign: u.index % 2 ? 1 : -1 });
   removeBlob(j);
   pruneRemoved();
@@ -103,3 +116,4 @@ export function advanceUltra() {
   u.wait = remaining ? 3 + Math.round(25 * remaining ** 2 * Math.exp(-0.19 * (u.index - 1))) : 49;
   bonusSound(u.index, u.wait / FPS, !remaining);
 }
+

@@ -3,9 +3,9 @@ import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
-import { goal, inJungle, places } from '../core/rules.js';
+import { goal, inJungle, places, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
-import { player, toolCount } from '../core/storage.js';
+import { bestFor, toolCount } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar } from './art.js';
@@ -29,7 +29,7 @@ function scenery() {
     C.setLineDash([]);
   } else {
     drawHome();
-    label('Рекорд  ' + player.best, 180, 591, 16, '#fff');
+    label('Рекорд  ' + bestFor(Mode.ENDLESS), 180, 591, 16, '#fff');
   }
 }
 
@@ -108,7 +108,7 @@ function render() {
   panel();
   if (session.mode) {
     label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, toolCount() === 3 ? 202 : 180, 106, 13);
-    jellyBar(20, 54, 320, 18, (session.mode === Mode.TARGET || session.mode === Mode.GOLD ? session.bestBlob : session.score) / goal(session.mode));
+    jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
     trajectory(session.current, session.guide);
@@ -180,3 +180,4 @@ function render() {
 }
 
 export { render, scenery };
+

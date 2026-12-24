@@ -2,14 +2,11 @@ import { prizeSound, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { screen, session } from '../core/state.js';
-import { completeLevel, grantTool, player, tools } from '../core/storage.js';
+import { bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { reset } from '../play/session.js';
 import { releaseHome } from './home.js';
-
-const testMap = document.documentElement.dataset?.openLevels === 'all' ||
-  new URLSearchParams(location.search).get('unlock') === 'all';
 
 function unlocked(n) {
   if (!Number.isInteger(n) || n < 1 || n > jungleLast) return false;
@@ -27,7 +24,7 @@ function chooseJungle(n) {
   $('chapterStatus').setAttribute('aria-label', n === Mode.TARGET || n === Mode.GOLD ? 'Собери ' + target : 'Цель ' + target + ' очков');
   [...$('jungleNodes').children].forEach((node, i) => {
     const id = jungleFirst + i;
-    const done = i < player.jungleCompleted;
+    const done = cleared(id);
     node.disabled = !unlocked(id);
     node.className = id === n ? 'sel' : done ? 'done' : '';
     node.setAttribute('aria-label', 'Джунгли, уровень ' + (i + 1) +
@@ -40,14 +37,15 @@ function choose(n) {
   $('goal').textContent = targetText(n);
   $('goal').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
   ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;
-  $('progress').textContent = 'Пройдено ' + player.completed + ' из ' + places.length;
+  $('progress').textContent = 'Пройдено ' + chapterCount(1) + ' из ' + places.length;
   [...$('nodes').children].forEach((b, i) => {
     const tool = tools.find(t => t.level === i + 1);
+    const done = cleared(i + 1);
     b.disabled = !unlocked(i + 1);
-    b.className = i + 1 === n ? 'sel' : i < player.completed ? 'done' : '';
+    b.className = i + 1 === n ? 'sel' : done ? 'done' : '';
     b.setAttribute(
       'aria-label',
-      'Уровень ' + (i + 1) + (tool ? ', ' + tool.name : '') + (b.disabled ? ', закрыт' : i < player.completed ? ', пройден' : ''),
+      'Уровень ' + (i + 1) + (tool ? ', ' + tool.name : '') + (b.disabled ? ', закрыт' : done ? ', пройден' : ''),
     );
   });
 }
@@ -71,7 +69,7 @@ function closeDialog() {
   main.inert = false;
   $('over').style.display = 'none';
 }
-function page(name) {
+function page(name, fromHome = false) {
   cancelDrag();
   releaseHome();
   screen.page = name;
@@ -87,7 +85,7 @@ function page(name) {
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
     jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
-    setChapter(session.mode >= jungleFirst);
+    setChapter(fromHome ? player.completed === places.length : session.mode >= jungleFirst);
   } else main.classList.remove('upper', 'browsing');
 }
 
@@ -102,15 +100,13 @@ function play(n) {
   page('');
   restart();
 }
-$('levels').onclick = () => {
-  page('map');
-};
+$('levels').onclick = () => page('map', true);
 $('infinite').onclick = () => play(0);
 $('start').onclick = () => play(screen.selected);
 $('back').onclick = () => (main.classList.contains('upper') ? setChapter(false) : page('home'));
 $('mainMenu').onclick = () => page(session.mode ? 'map' : 'home');
 $('advance').onclick = () => {
-  if (session.won && session.mode) {
+  if (session.dead && session.won && session.mode) {
     if (session.mode === places.length || session.mode === jungleLast) {
       page('map');
       setChapter(true);
@@ -128,12 +124,12 @@ function show(end) {
   session.paused = !end;
   soundScene();
   $('fs').textContent = session.score;
-  $('record').textContent = player.best;
+  $('record').textContent = bestFor(session.mode);
   document.querySelector('h2').textContent = !end ? 'Пауза' : session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
   main.inert = true;
   $('over').style.display = 'flex';
   $('resume').style.display = end ? 'none' : 'grid';
-  $('rb').classList.toggle('primary', end);
+  $('rb').classList.toggle('primary', end && !session.won);
   $(end ? 'rb' : 'resume').focus({ preventScroll: true });
 }
 $('pause').onclick = () => {
@@ -154,16 +150,16 @@ document.addEventListener('visibilitychange', () => {
 function finish(result) {
   if (session.dead || screen.page) return;
   session.won = result === 'win';
-  if (session.won) completeLevel(session.mode);
   show(true);
   if (!session.won) return;
-  $('prize').textContent = grantTool();
+  $('prize').textContent = session.ultra.prize;
   prizeSound();
   $('rb').before($('advance'));
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
   document.querySelector('h2').textContent = 'Уровень пройден!';
+  $('advance').focus({ preventScroll: true });
 }
 
 const route = $('route').getContext('2d');
@@ -190,7 +186,7 @@ function setChapter(upper) {
   $('trail').inert = locked;
   $('jungleProgress').textContent = locked
     ? 'Глава 2'
-    : 'Пройдено ' + player.jungleCompleted + ' из ' + (jungleLast - jungleFirst + 1);
+    : 'Пройдено ' + chapterCount(jungleFirst) + ' из ' + (jungleLast - jungleFirst + 1);
   if (locked) $('chapterStatus').textContent = 'Пройди уровень с ключом';
   else chooseJungle(jungleSelected);
 }
@@ -237,7 +233,10 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointercancel', (e) => {
   if (chapterDrag?.id === e.pointerId) cancelDrag();
 });
-addEventListener('blur', cancelDrag);
+addEventListener('blur', () => {
+  cancelDrag();
+  if (!screen.page && !session.paused && !session.dead) show(false);
+});
 addEventListener(
   'pointerup',
   (e) => {
@@ -274,3 +273,4 @@ addEventListener('keydown', (e) => {
 });
 
 export { finish, page, play, show };
+

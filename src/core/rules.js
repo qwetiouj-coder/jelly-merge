@@ -41,6 +41,14 @@ function goal(n) {
   return n === Mode.RED ? 14000 : 10000;
 }
 
+function progressValue() {
+  const { mode, bestBlob, score } = session;
+  return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
+}
+function goalReached() {
+  return session.mode !== Mode.ENDLESS && progressValue() >= goal(session.mode);
+}
+
 const stages = [
   { from: 0, value: null },
   { from: 2000, value: 2, name: 'двойки' },
@@ -140,6 +148,8 @@ export {
   floorY,
   formatPoints,
   goal,
+  goalReached,
+  progressValue,
   ground,
   inJungle,
   insetAt,
@@ -157,3 +167,4 @@ export {
   switchGravity,
   targetText,
 };
+

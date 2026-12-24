@@ -11,12 +11,10 @@ const jellyUI = Object.fromEntries(
     cup: 'assets/cup.webp',
     next: 'assets/ui/counter/night-idle.svg',
     track: 'assets/ui/bars/track.svg',
-    fill: 'assets/ui/bars/lime.svg',
     power: 'assets/ui/bars/mango.svg',
     knifeFrame: 'assets/ui/boost/sky.svg',
     hammerFrame: 'assets/ui/boost/mango.svg',
-    knifeActive: 'assets/ui/boost/lime.svg',
-    hammerActive: 'assets/ui/boost/lime.svg',
+    toolActive: 'assets/ui/boost/lime.svg',
     badge: 'assets/ui/round/grape-idle.svg',
     star: 'assets/star.webp',
   }).map(([name, src]) => {
@@ -153,7 +151,7 @@ function bubbleTool(i, active) {
   C.save();
   C.lineCap = 'round';
   C.lineJoin = 'round';
-  const frame = active ? (i ? 'hammerActive' : 'knifeActive') : i ? 'hammerFrame' : 'knifeFrame';
+  const frame = active ? 'toolActive' : i ? 'hammerFrame' : 'knifeFrame';
   if (jellyImage(frame, -24, -24, 49, 49)) {
     if (active) {
       C.beginPath();
@@ -306,3 +304,4 @@ function trampoline() {
 }
 
 export { bubbleTool, cup, facet, goldStar, ice, jellyBar, jellyImage, metal, trampoline };
+

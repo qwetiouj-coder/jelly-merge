@@ -97,9 +97,11 @@ async function run() {
   const random = Math.random;
   let seed = 812;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (process.argv.includes('--preview')) document.documentElement.dataset.openLevels = 'all';
+  else location.search = '?unlock=all'; // Must not bypass the release locks.
   await import('../src/game.js');
   const { session: s, screen, input, time } = await import('../src/core/state.js');
-  const { player } = await import('../src/core/storage.js');
+  const { player, bestFor } = await import('../src/core/storage.js');
   const { play, page, finish, show } = await import('../src/ui/navigation.js');
   const { tick, reset } = await import('../src/play/session.js');
   const { spawn, launch, predict, updateGuide } = await import('../src/play/shots.js');
@@ -216,7 +218,8 @@ async function run() {
   const { toolCount } = await import('../src/core/storage.js');
   const total = () => player.stock.reduce((sum, n) => sum + n, 0);
   const available = () => get('nodes').children.filter((b) => !b.disabled).length;
-  assert.equal(player.best, 10482);
+  assert.equal(bestFor(0), 0);
+  assert.equal(storage.get('jbest'), '10482');
   assert.deepEqual(player.stock, [0, 2, 3]);
   assert.ok(Math.abs((innerWidth - (W - 2 * (L - 2)) * S) / 2 - 4) < 0.001);
   const canvas = get('c');
@@ -224,6 +227,188 @@ async function run() {
     const e = { pointerId: 7, button: 0, clientX: (x + extra) * S, clientY: y * S };
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
+  }
+  if (process.argv.includes('--preview')) {
+    page('map');
+    assert.equal(available(), 27);
+    for (const mode of [27, 38, 27, 2, 1]) {
+      play(mode);
+      s.score = goal(mode);
+      step();
+      assert.ok(s.won, 'save at the start of the celebration');
+      finishSequence();
+    }
+    page('map');
+    assert.equal(get('progress').textContent, 'Пройдено 3 из 27');
+    assert.equal(get('jungleProgress').textContent, 'Пройдено 1 из 27');
+    assert.equal(get('nodes').children[26].className, 'done');
+    assert.equal(get('jungleNodes').children[10].className, 'done');
+    const again = await import('../src/core/storage.js?previewReload');
+    assert.equal(again.player.completed, 2);
+    assert.ok(again.cleared(38) && !again.cleared(37));
+    assert.equal(again.bestFor(38), bestFor(38));
+    assert.equal(storage.get('jtools'), '[0,2]');
+    document.documentElement.dataset.openLevels = '';
+    const release = await import('../src/core/storage.js?releaseReload');
+    assert.equal(release.player.completed, 0);
+    assert.equal(release.chapterCount(28), 0);
+    assert.equal(release.bestFor(38), 0);
+    console.log('Passed out-of-order preview wins, reload and release isolation');
+    return;
+  }
+  if (process.argv.includes('--audit')) {
+    const { Mode, MOVE_LIMIT } = await import('../src/core/modes.js');
+    const { LOSS_TICKS } = await import('../src/core/state.js');
+    const { addScore } = await import('../src/core/storage.js');
+    const { floorY } = await import('../src/core/rules.js');
+    const { sendPoints } = await import('../src/physics/finale.js');
+    const check = () => {
+      for (const j of s.items) {
+        assert.ok(Number.isFinite(j.x + j.y + j.vx + j.vy), 'invalid state on ' + s.mode);
+        assert.ok(j.x >= L - 1 && j.x <= W - L + 1 && j.y >= 0 && j.y <= floorY() + 1,
+          'escaped on ' + s.mode + ' at ' + j.x + ', ' + j.y);
+      }
+    };
+    if (process.argv.includes('--stress')) {
+      screen.page = '';
+      for (let mode = 0; mode <= 54; mode++) {
+        seed = 801 + mode;
+        s.mode = mode;
+        reset();
+        for (let frame = 0; frame < 900 && !s.dead; frame++) {
+          if (s.current && !s.finishing && frame % 43 === 0) {
+            const x = 25 + s.shots * 97 % 310;
+            const end = x + (s.shots % 2 ? 115 : -115);
+            pointer('down', x, 280);
+            pointer('move', end, 358);
+            pointer('up', end, 358);
+          }
+          step();
+          if (frame % 60 === 0) render();
+          check();
+        }
+        assert.ok(s.shots >= 5 || s.dead, 'no input on ' + mode);
+      }
+      console.log('Passed physics stress in 54 levels and endless');
+      return;
+    }
+    page('map');
+    assert.equal(available(), 1);
+    play(0);
+    addScore(123);
+    const danger = () => {
+      const high = createBlob(108, 189, 4);
+      addBody(high);
+      high.age = 100;
+      s.resting = true;
+      s.danger = LOSS_TICKS - 1;
+    };
+    let actions = 0;
+    for (let mode = 1; mode <= 54; mode++) {
+      play(mode);
+      assert.equal(s.mode, mode);
+      pointer('down', 130, 275);
+      pointer('move', 180, 370);
+      get('pause').onclick();
+      const elapsed = s.elapsed;
+      step(5);
+      assert.equal(s.elapsed, elapsed);
+      get('resume').onclick();
+      pointer('up', 180, 370);
+      assert.equal(s.shots, 0);
+      pointer('down', 132, 272);
+      pointer('up', 132, 272);
+      step(45);
+      assert.equal(s.shots, 1);
+      check();
+      render();
+      events.blur();
+      assert.ok(s.paused);
+      get('rb').onclick();
+      assert.equal(s.shots + s.score + s.danger, 0);
+      assert.ok(!s.paused && !s.finishing && !s.magnet && !s.sweep);
+      // Exercise unlocked boosters on a controlled pair with this level's real geometry.
+      for (let id = 0; id < 3; id++) {
+        reset();
+        player.stock[id] = 2;
+        pointer('down', 47 + id * 51, 108);
+        pointer('up', 47 + id * 51, 108);
+        if (id >= toolCount()) {
+          assert.equal(input.tool, -1);
+          assert.equal(player.stock[id], 2);
+          continue;
+        }
+        assert.equal(input.tool, id);
+        s.items.forEach(removeBlob);
+        pruneRemoved();
+        const a = createBlob(105, 300, 8), b = createBlob(235, 300, 8);
+        addBody(a);
+        addBody(b);
+        if (mode === Mode.DIVIDER && id === 2) {
+          pointer('down', 105, 300);
+          pointer('up', 105, 300);
+          assert.equal(player.stock[id], 2); // Cannot pull through the divider.
+          addBody(createBlob(75, 420, 8));
+        }
+        pointer('down', 105, id ? 300 : 240);
+        pointer('up', 105, id ? 300 : 360);
+        assert.equal(player.stock[id], 1, 'charge ' + mode + '/' + id);
+        if (id === 2) step(55);
+        assert.ok(a.gone);
+        if (!id) assert.equal(s.items.filter(j => j.v === 4).length, 2);
+        if (id === 1) assert.deepEqual(s.items, [b]);
+        if (id === 2) assert.ok(b.gone === (mode !== Mode.DIVIDER) && s.score === 16 && !s.magnet);
+        step(10);
+        check();
+        actions++;
+      }
+      const target = mode === Mode.TARGET || mode === Mode.GOLD;
+      reset();
+      s.items.forEach(removeBlob);
+      pruneRemoved();
+      if (mode === Mode.TARGET) {
+        s.shots = MOVE_LIMIT;
+        s.resting = true;
+      } else danger();
+      if (target) addScore(99999);
+      finishSequence();
+      assert.ok(!s.won && s.dead, 'loss ' + mode);
+      assert.ok(get('advance').hidden);
+      get('mainMenu').onclick();
+      assert.equal(screen.page, 'map');
+      play(mode);
+      s.items.forEach(removeBlob);
+      pruneRemoved();
+      if (target) {
+        s.bestBlob = 2048;
+      } else {
+        addScore(goal(mode) - 4);
+        danger();
+      }
+      finishSequence();
+      assert.ok(s.won, 'win ' + mode);
+      assert.equal(get('record').textContent, bestFor(mode));
+      assert.equal(bestFor(0), 123);
+      if (!target) assert.equal(s.score, goal(mode));
+      get('advance').onclick();
+      if (mode === 27 || mode === 54) assert.equal(screen.page, 'map');
+      else assert.equal(s.mode, mode + 1);
+    }
+    play(Mode.COLLECTOR);
+    s.items.forEach(removeBlob);
+    pruneRemoved();
+    danger();
+    addScore(9990);
+    sendPoints(s.engine.wild.drop, createBlob(140, 470, 16));
+    finishSequence();
+    assert.ok(s.won && s.score === 10010);
+    const reloaded = await import('../src/core/storage.js?audit');
+    assert.equal(reloaded.bestFor(0), 123);
+    assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
+    assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
+    assert.equal(actions, 143);
+    console.log('Passed 54 win/loss pairs, pause, restart, transitions and ' + actions + ' booster uses');
+    return;
   }
   // Home uses a real-time clock for each toy, independently of paused game time.
   const realClock = globalThis.performance;
@@ -1336,7 +1521,7 @@ async function run() {
   localStorage.getItem = (key) =>
     ({ jtools: '{}', jbest: '"Infinity"', 'jelly.campaign.v1': '65535' })[key];
   const fallback = await import('../src/core/storage.js?invalid');
-  assert.equal(fallback.player.best, 0);
+  assert.equal(fallback.bestFor(0), 0);
   assert.deepEqual(fallback.player.stock, [3, 3, 3]);
   assert.equal(fallback.player.completed, 0);
   localStorage.getItem = previous;
@@ -1349,3 +1534,4 @@ run().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
+

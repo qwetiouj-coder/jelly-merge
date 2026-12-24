@@ -1,5 +1,5 @@
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
-import { fanLevel, goal, movingLevel } from '../core/rules.js';
+import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
 import { anim, sync } from '../physics/blobs.js';
 import { bounce, fan, glue, keepSide, pulse, seedLevel, spring, unsafe } from '../physics/challenges.js';
@@ -111,10 +111,7 @@ function tick() {
     return;
   }
   const limited = session.mode === Mode.TARGET;
-  const progress = limited || session.mode === Mode.GOLD ? session.bestBlob : session.score;
-  if (session.mode && progress >= goal(session.mode)) {
-    return beginUltra('win');
-  }
+  if (goalReached()) return beginUltra();
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;
   if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt && !session.gust) pulse();
@@ -128,13 +125,13 @@ function tick() {
     if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
   }
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
-  if (session.danger >= LOSS_TICKS) return beginUltra('loss');
+  if (session.danger >= LOSS_TICKS) return beginUltra();
   if (limited && session.shots >= MOVE_LIMIT) {
     // The last throw and all resulting chain merges still count.
     session.finalTicks++;
     if (session.resting || (session.finalTicks > 360 && time.now - session.lastMerge > 2)) {
       session.outOfMoves = true;
-      return beginUltra('loss');
+      return beginUltra();
     }
   } else if (session.cooldown > 0 && !--session.cooldown) spawn();
 }
@@ -154,3 +151,4 @@ function ageEffects() {
 }
 
 export { reset, stepPhysics, tick };
+
