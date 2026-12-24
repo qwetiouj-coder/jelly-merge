@@ -1,8 +1,9 @@
+import { drawValue } from '../core/balance.js';
 import { dryOut, quakeGravity } from '../physics/hazards.js';
 import { arrivalSound } from '../sound/effects.js';
 import { Mode } from '../core/modes.js';
 import { floorY, launchBound, onesStage, randomShape } from '../core/rules.js';
-import { FPS, SUBSTEPS, clamp, input, randomValue, session } from '../core/state.js';
+import { FPS, SUBSTEPS, clamp, input, session } from '../core/state.js';
 import { L, TOP, W } from '../core/viewport.js';
 import { addBody, createBlob, sync } from '../physics/blobs.js';
 import { freeFlight } from '../physics/flight.js';
@@ -27,7 +28,7 @@ function nextShotValue() {
   if (session.mode === Mode.BRIDGE && session.engine.bridge)
     return [4, 8, 8, 16, 16, 32][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
-  if (session.mode !== Mode.TUTORIAL) return randomValue();
+  if (session.mode !== Mode.TUTORIAL) return drawValue(session);
   if (!session.shots) return 4;
   const values = [4, 8, 16, 32, 32, 64];
   return values[Math.floor(Math.random() * values.length)];
@@ -64,7 +65,7 @@ function spawn() {
   );
   if (session.mode === Mode.DIVIDER) {
     session.twin = createBlob(265.5, TOP, session.rightNext);
-    session.rightNext = randomValue();
+    session.rightNext = drawValue(session, session.secondaryBag);
     session.previewB = createBlob(322, 106, session.rightNext);
   }
   session.current.masked = session.mode === Mode.MYSTERY;
@@ -76,7 +77,7 @@ function spawn() {
   if (session.current.masked) session.current.r = 31;
   session.bonus = session.mode === Mode.EXTRA_SHOT && Math.random() < 0.5;
   if (session.mode === Mode.EXTRA_SHOT)
-    session.twin = session.bonus ? createBlob(270, TOP, randomValue()) : null;
+    session.twin = session.bonus ? createBlob(270, TOP, drawValue(session, session.secondaryBag)) : null;
   if (session.bonus) session.current.x = 105;
   session.current.wild = session.wildNext;
   session.wildNext = session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);

@@ -21,9 +21,9 @@ function seedChallenge() {
     }
   }
   if (session.mode === Mode.TARGET) {
-    // Every ten throws supply 1152 total value. Shuffle without replacement.
+    // Every ten throws supply 1408 total value. Shuffle without replacement.
     while (session.deck.length < MOVE_LIMIT) {
-      const bag = [32, 32, 64, 64, 64, 128, 128, 128, 256, 256];
+      const bag = [64, 64, 64, 64, 128, 128, 128, 256, 256, 256];
       while (bag.length) session.deck.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
     }
     session.nextValue = session.deck[0];

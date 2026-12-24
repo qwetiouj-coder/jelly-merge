@@ -1,3 +1,4 @@
+import { COMBO_WINDOW, ONES_BONUS, maxCombo } from '../core/balance.js';
 import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
@@ -111,9 +112,10 @@ function doMerges() {
     addBody(n, vx, vy); // всплеск при слиянии
     if (vine && v < 32) hang(n, vine);
     thaw(n);
-    session.combo = time.now - session.lastMerge < 1.6 ? session.combo + 1 : 1;
+    session.combo = time.now - session.lastMerge < COMBO_WINDOW
+      ? Math.min(maxCombo(session.mode), session.combo + 1) : 1;
     session.lastMerge = time.now;
-    const award = v * session.combo;
+    const award = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
     addScore(award);
     session.bestBlob = Math.max(session.bestBlob, v);
     damageStones(n);

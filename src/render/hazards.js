@@ -13,7 +13,7 @@ export function hazardHint(w) {
   switch (s.mode) {
     case Mode.QUAKE: return w.shake ? 'Землетрясение!' : 'До землетрясения · ' + left(quakePeriod) + ' с';
     case Mode.LIGHTNING: return w.bolt ? 'Молния делит блобы пополам!' : 'До молнии · ' + left(stormPeriod) + ' с';
-    case Mode.DROUGHT: return 'Засуха · старые блобы уменьшаются до 1';
+    case Mode.DROUGHT: return 'При броске числа на поле делятся на 2';
     case Mode.MONKEY: return w.visit ? 'Обезьянка забирает самый большой блоб!' : 'Ходов до кражи · ' + (5 - s.shots % 5);
   }
 }

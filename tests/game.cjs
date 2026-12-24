@@ -228,6 +228,153 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--balance')) {
+    const { Mode } = await import('../src/core/modes.js');
+    const { drawValue } = await import('../src/core/balance.js');
+    const { addScore } = await import('../src/core/storage.js');
+    const { beginUltra } = await import('../src/play/endless.js');
+    const goals = Array.from({ length: 54 }, (_, i) => goal(i + 1));
+    assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
+    assert.deepEqual(goals.slice(0, 5), [3000, 4000, 5000, 6000, 7000]);
+    assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
+    const sorted = values => values.slice().sort((a, b) => a - b);
+    const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
+    for (const [mode, score, expected] of [
+      [2, 0, starter], [14, 0, [2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 32]],
+      [0, 49999, starter], [0, 50000, [...starter, 64]], [0, 100000, [...starter, 64, 128]],
+    ]) {
+      const state = { mode, score, bag: [] };
+      assert.deepEqual(sorted(expected.map(() => drawValue(state))), expected);
+      assert.equal(state.bag.length, 0);
+    }
+    screen.page = '';
+    s.mode = Mode.TARGET;
+    reset();
+    for (const offset of [0, 10]) {
+      assert.deepEqual(sorted(s.deck.slice(offset, offset + 10)),
+        [64, 64, 64, 64, 128, 128, 128, 256, 256, 256]);
+    }
+    for (const [mode, cap, bonus] of [[2, 8, 0], [9, 8, 140], [0, 12, 0]]) {
+      s.mode = mode;
+      reset();
+      empty();
+      const pair = () => {
+        const a = createBlob(130, 450, 2), b = createBlob(158, 450, 2);
+        addBody(a);
+        addBody(b);
+        a.age = b.age = 10;
+        touch({ bodyA: a.hub, bodyB: b.hub });
+        doMerges();
+      };
+      s.lastMerge = time.now;
+      s.combo = cap;
+      pair();
+      assert.equal(s.combo, cap);
+      assert.equal(s.score, 4 * cap + bonus);
+      time.now += 1.61;
+      pair();
+      assert.equal(s.combo, 1);
+      assert.equal(s.score, 4 * (cap + 1) + 2 * bonus);
+    }
+    player.completed = 9;
+    player.stock = [4, 1, 3];
+    for (let i = 0; i < 2; i++) {
+      screen.page = '';
+      s.mode = 10;
+      reset();
+      addScore(goal(10));
+      finishSequence();
+      assert.deepEqual(player.stock, [4, 2, 3]);
+    }
+    for (const milestone of [50000, 100000]) {
+      screen.page = '';
+      s.mode = 0;
+      reset();
+      empty();
+      const before = total();
+      s.nextClear = milestone;
+      s.score = milestone - 1;
+      addBody(createBlob(110, FLOOR - 15, 8));
+      addBody(createBlob(250, FLOOR - 25, 16));
+      s.resting = true;
+      addScore(1);
+      step(450);
+      assert.equal(s.nextClear, milestone + 10000);
+      assert.equal(s.sweep, null);
+      assert.equal(s.score, milestone + 16);
+      assert.equal(total(), before + 1);
+      assert.deepEqual(s.items.map(j => j.v), [16]);
+    }
+    reset();
+    empty();
+    for (let i = 0; i < 40; i++) addBody(createBlob(55 + i % 8 * 35, 340 + Math.floor(i / 8) * 40, 2));
+    beginUltra();
+    let ticks = 0;
+    while (!s.dead && ticks < 240) { step(); ticks++; }
+    assert.ok(s.dead && s.score === 80 && !s.items.length);
+    console.log('Passed campaign goals, decks, combo caps, rewards, 50k/100k and 40-blob finale in', ticks, 'ticks');
+    return;
+  }
+  if (process.argv.includes('--simulate')) {
+    const { Mode } = await import('../src/core/modes.js');
+    const { clamp } = await import('../src/core/state.js');
+    const levels = process.argv[3] || '';
+    const [interval = 60, limit = 180, trial = 1] = process.argv.slice(4).map(Number);
+    assert.ok(/^\d+(,\d+)*$/.test(levels), 'Expected comma-separated level IDs');
+    assert.ok([interval, limit, trial].every(n => Number.isSafeInteger(n) && n > 0));
+    screen.page = '';
+    for (const mode of levels.split(',').map(Number)) {
+      assert.ok(Object.values(Mode).includes(mode), 'Unknown mode ' + mode);
+      s.mode = mode;
+      seed = 1939 + 173 * mode + 4999 * trial;
+      reset();
+      let previous = -Infinity, result, raw;
+      const trace = [];
+      const aim = () => {
+        const j = s.current;
+        if (mode === Mode.COLLECTOR) return 180;
+        if (mode === Mode.MYSTERY) return 46 + Math.random() * 268;
+        if (mode === Mode.DIVIDER) return 120;
+        const bound = launchBound(j);
+        const candidates = Array.from({length: 11}, (_, i) => bound + i * (W - 2*bound) / 10);
+        let best = -Infinity, choice;
+        for (const x of candidates) {
+          let y = FLOOR, hit;
+          for (const b of s.items) {
+            const h = (j.r + b.r) ** 2 - (x - b.x) ** 2;
+            if (h <= 0) continue;
+            const top = b.y - Math.sqrt(h);
+            if (top < y) { y = top; hit = b; }
+          }
+          const match = hit && !hit.ice && !hit.gray && !hit.cursed && !hit.rain && (hit.v === (mode === Mode.DROUGHT ? j.v * 2 : j.v) || j.wild);
+          let score = y + Math.random() * 18;
+          if (match) score = 1300 - y - Math.abs(x - hit.x) * 2;
+          if (mode === Mode.LEDGES && (x < L + 78 || x > W - L - 78)) score -= 320;
+          if (mode === Mode.HOURGLASS && Math.abs(x - 180) > 48) score -= 500;
+          if (score > best) { best = score; choice = x; }
+        }
+        return mode === Mode.TUTORIAL && !s.shots ? 97 : choice;
+      };
+      for (let frame = 0; frame < limit * (interval + 60) + 2000; frame++) {
+        if (s.current && !s.finishing && !s.sweep && !s.engine.wild?.swap &&
+            s.shots < limit && frame - previous >= interval) {
+          const x = aim();
+          pointer('down', x, 250);
+          if (mode === Mode.MOON || mode === Mode.MOON_FAN) pointer('up', x, 360);
+          else if (mode === Mode.DIVIDER || mode === Mode.GRAVITY || mode === Mode.CROSS) {
+            pointer('up', x + (s.shots % 2 ? 26 : -26), 356);
+          } else pointer('up', x, 250);
+          previous = frame;
+          if (s.shots === (trace.length + 1) * 20) trace.push(s.score);
+        }
+        result = tick();
+        if (s.finishing) raw ??= s.score;
+        if (result || (!s.finishing && !s.sweep && s.shots >= limit && frame - previous > (mode === Mode.TARGET ? 600 : 160))) break;
+      }
+      console.log(mode, s.shots, result || 'cap', raw ?? s.score, s.score, s.bestBlob, trace.join(','));
+    }
+    return;
+  }
   if (process.argv.includes('--preview')) {
     page('map');
     assert.equal(available(), 27);
@@ -398,10 +545,10 @@ async function run() {
     s.items.forEach(removeBlob);
     pruneRemoved();
     danger();
-    addScore(9990);
+    addScore(goal(s.mode) - 10);
     sendPoints(s.engine.wild.drop, createBlob(140, 470, 16));
     finishSequence();
-    assert.ok(s.won && s.score === 10010);
+    assert.ok(s.won && s.score === goal(s.mode) + 10);
     const reloaded = await import('../src/core/storage.js?audit');
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
@@ -509,7 +656,7 @@ async function run() {
   assert.equal(screen.page, '');
   assert.equal(s.mode, 28);
   render();
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.1'), '1');
   assert.equal(storage.get('jelly.jungle.completed'), '1');
@@ -547,7 +694,7 @@ async function run() {
   }
   Math.random = oldRandom;
   reset();
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.completed'), '2');
   get('advance').onclick();
@@ -585,7 +732,7 @@ async function run() {
   assert.ok(hanging.y > 580);
   assert.equal(s.items.filter(j => j.suspended).length, 2);
   const nextJungle = () => {
-    s.score = 10000;
+    s.score = goal(s.mode);
     finishSequence();
     assert.ok(s.won);
     get('advance').onclick();
@@ -669,7 +816,7 @@ async function run() {
   const combined = combine(drops[0], rainBlob(150, 200, 2));
   assert.equal(combined.rain, 3);
   assert.equal(s.score, beforeRain);
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.completed'), '9');
   get('advance').onclick();
@@ -794,7 +941,7 @@ async function run() {
   step(150);
   assert.ok(s.engine.world.bodies.filter(b => b.jungleWall && !b.friction).length >= 30);
   assert.ok(s.items.every(j => j.y < 660 && Math.abs(j.x - 180) < 120));
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.completed'), '19');
   get('advance').onclick();
@@ -857,7 +1004,7 @@ async function run() {
   assert.ok(s.engine.wild.visit);
   reset();
   assert.ok(!s.engine.wild.visit && s.shots === 0);
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.completed'), '23');
   get('advance').onclick();
@@ -909,12 +1056,12 @@ async function run() {
   render();
   reset();
   assert.equal(s.engine.wild.drop.total, 0);
-  s.score = 9999;
+  s.score = goal(s.mode) - 1;
   toss();
   finishSequence();
   assert.ok(s.won);
   assert.equal(s.engine.wild.drop.total, 64);
-  assert.equal(s.score, 10063 + s.ultra.points);
+  assert.equal(s.score, goal(s.mode) + 63 + s.ultra.points);
   get('advance').onclick();
   assert.equal(s.mode, 53);
   const gold = s.items[0];
@@ -965,7 +1112,7 @@ async function run() {
   assert.equal(cursed().length, 4);
   reset();
   assert.equal(cursed().length, 1);
-  s.score = 10000;
+  s.score = goal(s.mode);
   finishSequence();
   assert.equal(storage.get('jelly.jungle.completed'), '27');
   assert.equal(get('advance').textContent, 'К карте');
@@ -1172,7 +1319,7 @@ async function run() {
   get('start').onclick();
   assert.equal(s.mode, 9);
   assert.equal(s.current.v, 1);
-  s.score = 1998;
+  s.score = 1858;
   pointer('down', 0, 230);
   pointer('move', 0, 310);
   const power = input.power;
@@ -1419,9 +1566,9 @@ async function run() {
   assert.equal(s.dead, false);
   assert.equal(s.danger, 0);
   play(1);
-  s.score = 9999;
+  s.score = goal(1) - 1;
   step();
-  assert.equal(s.won, false);
+  assert.ok(!s.won && !s.finishing);
   play(18);
   s.score = 10000;
   step();

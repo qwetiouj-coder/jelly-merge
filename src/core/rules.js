@@ -1,3 +1,4 @@
+import { goal } from './balance.js';
 import { Mode, SPLIT_DELAY } from './modes.js';
 import { screen, session } from './state.js';
 import { FLOOR, L, W } from './viewport.js';
@@ -35,12 +36,6 @@ const places = [
   [98, 473],
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
-function goal(n) {
-  if (n === Mode.TARGET || n === Mode.GOLD) return 2048;
-  if (n === Mode.ONES) return 16000;
-  return n === Mode.RED ? 14000 : 10000;
-}
-
 function progressValue() {
   const { mode, bestBlob, score } = session;
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;

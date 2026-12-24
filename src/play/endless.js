@@ -2,7 +2,7 @@ import { bonusSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { goalReached } from '../core/rules.js';
-import { addScore, completeLevel, grantTool } from '../core/storage.js';
+import { addScore, cleared, completeLevel, grantTool } from '../core/storage.js';
 import { pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
@@ -74,8 +74,8 @@ export { advanceSweep, clearSmall };
 function checkVictory() {
   if (!session.won && goalReached()) {
     session.won = true;
+    if (!cleared(session.mode)) session.ultra.prize = grantTool();
     completeLevel(session.mode);
-    session.ultra.prize = grantTool();
   }
 }
 
@@ -113,7 +113,9 @@ export function advanceUltra() {
   pruneRemoved();
   rewards.burst(j.x, j.y, j.r, pal(j.v).base);
   const remaining = 1 - u.index / u.queue.length;
-  u.wait = remaining ? 3 + Math.round(25 * remaining ** 2 * Math.exp(-0.19 * (u.index - 1))) : 49;
+  // Preserve the slow opening, then shorten the tail on crowded boards.
+  const gap = u.queue.length > 20 ? 2 : 3;
+  u.wait = remaining ? gap + Math.round(22 * remaining ** 2 * Math.exp(-0.27 * (u.index - 1))) : 44;
   bonusSound(u.index, u.wait / FPS, !remaining);
 }
 

@@ -1,3 +1,4 @@
+import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
@@ -72,7 +73,7 @@ function tutorial() {
     16,
   );
   label(
-    ['Две двойки дадут четвёрку', 'Чем дальше, тем сильнее бросок', 'Набери 10 000 очков'][
+    ['Две двойки дадут четвёрку', 'Чем дальше, тем сильнее бросок', 'Набери ' + targetText(session.mode) + ' очков'][
       session.shots
     ],
     180,
@@ -187,7 +188,7 @@ function panel() {
     const hint = next
       ? 'С ' + formatPoints(next.from) + ' очков — только ' + next.name
       : 'До конца уровня — только восьмёрки';
-    label(hint, 180, 686, 13);
+    label('+' + ONES_BONUS + ' за слияние · ' + hint, 180, 686, 12);
   } else if (session.mode === Mode.DIVIDER) label('Один жест — два броска', 180, 686, 13);
   else if (session.mode === Mode.GRAVITY) {
     const arrow = (n) => ['↓', '←', '→'][Math.floor(n / 5) % 3];

@@ -71,7 +71,10 @@ export function toolCount() {
 function grantTool() {
   const count = toolCount();
   if (!count) return '';
-  const i = Math.floor(Math.random() * count);
+  const stock = player.stock.slice(0, count);
+  const least = Math.min(...stock);
+  const choices = stock.map((_, i) => i).filter(i => stock[i] === least);
+  const i = choices[Math.floor(Math.random() * choices.length)];
   player.stock[i]++;
   saveStock();
   return '+1 ' + tools[i].name;
