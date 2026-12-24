@@ -1,3 +1,4 @@
+import { bestFor } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -29,6 +30,7 @@ function reset() {
     Engine.clear(session.engine);
   }
   Object.assign(session, createSession(session.mode));
+  session.previousBest = bestFor(session.mode);
   rewards.reset();
   session.engine = build();
   Events.on(session.engine, 'collisionStart', (e) => {

@@ -1,3 +1,4 @@
+import { rating } from './stars.js';
 import { jungleFirst, jungleLast, places } from './rules.js';
 import { session } from './state.js';
 
@@ -120,3 +121,52 @@ function completeLevel(n) {
 
 export { addScore, completeLevel, grantTool, player, saveStock, saveValue };
 
+
+// Legacy victories have no throw count. Give credit for the win only.
+const savedRuns = readValue('jelly.throws.v1', [], true);
+const throws = Array.from({ length: jungleLast }, (_, i) => {
+  const n = Array.isArray(savedRuns) && savedRuns[i];
+  return cleared(i + 1) && validCount(n) && n > 0 ? n : null;
+});
+export const bestThrows = mode => throws[mode - 1];
+export function stars(mode) {
+  return bestThrows(mode) ? rating(mode, bestThrows(mode)) : Number(cleared(mode));
+}
+export function chapterStars(first) {
+  return places.reduce((sum, _, i) => sum + stars(first + i), 0);
+}
+export function campaignStats() {
+  let levels = 0, perfect = 0, score = 0, next = 0;
+  for (let i = 1; i <= jungleLast; i++) {
+    if (!cleared(i)) continue;
+    levels++;
+    score += bestFor(i);
+    if (stars(i) === 3) perfect++;
+    else if (!next) next = i;
+  }
+  return { levels, perfect, score, next, total: chapterStars(1) + chapterStars(jungleFirst) };
+}
+export function saveVictory() {
+  const { mode, shots, ultra } = session;
+  const first = mode < jungleFirst ? 1 : jungleFirst;
+  const before = chapterStars(first);
+  const firstWin = !cleared(mode);
+  if (firstWin) ultra.prize = grantTool();
+  completeLevel(mode);
+  if (!cleared(mode) || !shots) return;
+  session.rating = rating(mode, shots);
+  if (bestThrows(mode) && bestThrows(mode) <= shots) return;
+  throws[mode - 1] = shots;
+  saveValue('jelly.throws.v1', throws);
+  if (before < 81 && chapterStars(first) === 81) {
+    player.stock = player.stock.map(n => n + 1);
+    saveStock();
+    ultra.prize += (ultra.prize ? ' · ' : '') + '81 ★  +1 каждого бустера';
+  }
+}
+
+// A platform adapter can read the best score later, without submitting test scores.
+export function leaderboardEntry() {
+  const score = bestFor(0);
+  return testMap || !score ? null : { board: 'endless', score };
+}

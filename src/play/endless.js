@@ -2,7 +2,7 @@ import { bonusSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { goalReached } from '../core/rules.js';
-import { addScore, cleared, completeLevel, grantTool } from '../core/storage.js';
+import { addScore, saveVictory, grantTool } from '../core/storage.js';
 import { pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
@@ -74,8 +74,7 @@ export { advanceSweep, clearSmall };
 function checkVictory() {
   if (!session.won && goalReached()) {
     session.won = true;
-    if (!cleared(session.mode)) session.ultra.prize = grantTool();
-    completeLevel(session.mode);
+    saveVictory();
   }
 }
 

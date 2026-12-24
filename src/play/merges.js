@@ -115,6 +115,8 @@ function doMerges() {
     session.combo = time.now - session.lastMerge < COMBO_WINDOW
       ? Math.min(maxCombo(session.mode), session.combo + 1) : 1;
     session.lastMerge = time.now;
+    session.mergesMade++;
+    session.peakCombo = Math.max(session.peakCombo, session.combo);
     const award = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
     addScore(award);
     session.bestBlob = Math.max(session.bestBlob, v);

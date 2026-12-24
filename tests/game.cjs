@@ -228,6 +228,60 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--stars')) {
+    const { starLimits, rating } = await import('../src/core/stars.js');
+    const { stars, campaignStats, bestThrows, leaderboardEntry, addScore } = await import('../src/core/storage.js');
+    const win = (mode, shots) => {
+      play(mode);
+      s.shots = shots;
+      s.score = goal(mode);
+      if (mode === 32 || mode === 53) s.bestBlob = 2048;
+      step();
+      assert.ok(s.won);
+      finishSequence();
+    };
+    for (let mode = 1; mode <= 54; mode++) {
+      const [two, three] = starLimits(mode);
+      assert.ok(two > three && three > 0);
+      assert.equal(rating(mode, two + 1), 1);
+      assert.equal(rating(mode, two), 2);
+      assert.equal(rating(mode, three), 3);
+      win(mode, mode === 2 ? two + 1 : three);
+      assert.equal(stars(mode), mode === 2 ? 1 : 3);
+      assert.equal(get('summary').hidden, mode !== 54);
+    }
+    assert.equal(campaignStats().total, 160);
+    assert.ok(!get('collect').hidden);
+    get('collect').onclick();
+    assert.equal(screen.selected, 2);
+    assert.equal(screen.page, 'map');
+    const before = total();
+    win(2, 45);
+    assert.equal(total(), before + 3);
+    assert.equal(campaignStats().total, 162);
+    assert.ok(get('collect').hidden && !get('summary').hidden);
+    win(2, 85);
+    assert.equal(total(), before + 3);
+    assert.equal(bestThrows(2), 45);
+    assert.equal(stars(2), 3);
+    assert.equal(s.rating, 1);
+    const reload = await import('../src/core/storage.js?stars');
+    assert.equal(reload.campaignStats().total, 162);
+    storage.delete('jelly.throws.v1');
+    const legacy = await import('../src/core/storage.js?preStars');
+    assert.equal(legacy.campaignStats().total, 54);
+    assert.equal(leaderboardEntry(), null);
+    for (const score of [700, 700, 600, 800]) {
+      play(0);
+      const old = bestFor(0);
+      addScore(score);
+      finish('loss');
+      assert.equal(get('newBest').hidden, score <= old);
+      assert.deepEqual(leaderboardEntry(), { board: 'endless', score: Math.max(old, score) });
+    }
+    console.log('Passed 162 stars, replay, reward, summary, legacy saves and endless records');
+    return;
+  }
   if (process.argv.includes('--balance')) {
     const { Mode } = await import('../src/core/modes.js');
     const { drawValue } = await import('../src/core/balance.js');
@@ -392,6 +446,9 @@ async function run() {
     assert.equal(get('jungleNodes').children[10].className, 'done');
     const again = await import('../src/core/storage.js?previewReload');
     assert.equal(again.player.completed, 2);
+    assert.equal(again.leaderboardEntry(), null);
+    assert.equal(again.chapterStars(1), 3);
+    assert.equal(again.chapterStars(28), 1);
     assert.ok(again.cleared(38) && !again.cleared(37));
     assert.equal(again.bestFor(38), bestFor(38));
     assert.equal(storage.get('jtools'), '[0,2]');

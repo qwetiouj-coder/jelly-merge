@@ -137,6 +137,7 @@ function bindInput() {
     if (session.twin) launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
+    if (!session.mode) session.bestBlob = Math.max(session.bestBlob, session.current.v);
     if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;
     session.effects.push({
       k: 2,
