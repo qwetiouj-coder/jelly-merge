@@ -71,7 +71,7 @@ function createSession(level) {
   };
 }
 const session = createSession(0);
-const input = { drag: null, cut: null, tool: -1, aim: false, power: 0, dx: 0, dy: 1 };
+const input = { guardUntil: 0, drag: null, press: null, cut: null, tool: -1, aim: false, power: 0, dx: 0, dy: 1 };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 function randomValue() {

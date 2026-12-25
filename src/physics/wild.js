@@ -159,7 +159,7 @@ export function swapPoint(path, u) {
 export function advanceSwap() {
   const w = s.engine.wild;
   if (!w.swap) {
-    if (s.score < w.threshold || s.score >= goal(s.mode) || s.items.length < 4 || input.cut || input.drag) return false;
+    if (s.score < w.threshold || s.score >= goal(s.mode) || s.items.length < 4 || input.press || input.cut || input.drag) return false;
     const pool = s.items.slice(), selected = [];
     while (selected.length < 4) selected.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     w.swap = { selected, pair: 0, tick: 0 };

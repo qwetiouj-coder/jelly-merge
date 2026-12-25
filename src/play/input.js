@@ -1,3 +1,4 @@
+import { guideThrow } from '../core/guide.js';
 import { gearRadius } from '../physics/finale.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { insetAt, launchBound, switchGravity } from '../core/rules.js';
@@ -6,7 +7,7 @@ import { L, TOP, W, cv, pos } from '../core/viewport.js';
 import { Body } from '../physics/matter.js';
 import { wakePile } from '../physics/pile.js';
 import { inside, outline, poke } from '../render/blobs.js';
-import { beginTool, finishTool } from './boosters.js';
+import { beginTool, finishTool, selectTool } from './boosters.js';
 import { launch } from './shots.js';
 
 import { launchSound, release, stretch } from '../sound/effects.js';
@@ -14,6 +15,7 @@ import { launchSound, release, stretch } from '../sound/effects.js';
 function cancel() {
   release();
   input.cut = null;
+  input.press = null;
   input.tool = -1;
   input.drag = null;
   session.forecast = session.twinForecast = null;
@@ -35,8 +37,16 @@ function startAim(id, x, y) {
   session.dirty = true;
 }
 function move(e) {
+  if (input.press?.id === e.pointerId) {
+    const [x, y] = pos(e);
+    const p = input.press;
+    if (Math.hypot(x - p.x, y - p.y) > 16) p.moved = true;
+    return;
+  }
   if (input.cut?.id === e.pointerId) {
     [input.cut.u, input.cut.v] = pos(e);
+    const c = input.cut;
+    if (input.tool !== 0 && Math.hypot(c.x - c.u, c.y - c.v) > 22) c.moved = true;
     return;
   }
   if (!input.drag || input.drag.id !== e.pointerId) return;
@@ -54,7 +64,8 @@ function move(e) {
     startAim(d.id, d.x, d.y);
   }
   const u = x - input.drag.x,
-    v = Math.max(0, y - input.drag.y),
+    // A thumb near the bottom can build power without leaving the screen.
+    v = input.drag.y >= 430 ? Math.abs(y - input.drag.y) : Math.max(0, y - input.drag.y),
     d = Math.hypot(u, v);
   const power = clamp((d - 5) / 115, 0, 1);
   const edge = (u < 0 ? session.current.x : W - session.current.x) - L - insetAt(session.elapsed),
@@ -71,12 +82,14 @@ function move(e) {
 function bindInput() {
   cv.onpointerdown = (e) => {
     if (
+      performance.now() < input.guardUntil ||
       session.magnet ||
       session.sweep ||
       session.engine?.wild?.swap ||
       session.finishing ||
       (session.mode === Mode.TARGET && session.shots >= MOVE_LIMIT) ||
       screen.page ||
+      input.press ||
       input.cut ||
       session.dead ||
       session.paused ||
@@ -86,7 +99,7 @@ function bindInput() {
     )
       return;
     const [x, y] = pos(e);
-    if (beginTool(e, x, y)) return;
+    if (beginTool(e, x, y) || y < 138) return;
     const gear = session.engine.wild?.gears?.find(g => Math.hypot(x - g.x, y - g.y) <= gearRadius + 2);
     if (gear) {
       input.drag = { id: e.pointerId, gear, dx: x - gear.x, dy: y - gear.y };
@@ -118,6 +131,13 @@ function bindInput() {
   };
   cv.onpointermove = move;
   cv.onpointerup = (e) => {
+    if (session.dead || session.finishing || session.paused || screen.page || session.sweep ||
+        session.magnet || session.engine?.wild?.swap) return;
+    if (input.press?.id === e.pointerId) {
+      move(e);
+      selectTool(e);
+      return;
+    }
     if (input.cut?.id === e.pointerId) {
       finishTool(e);
       return;
@@ -137,6 +157,7 @@ function bindInput() {
     if (session.twin) launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
+    guideThrow(input.power);
     if (!session.mode) session.bestBlob = Math.max(session.bestBlob, session.current.v);
     if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;
     session.effects.push({
@@ -152,7 +173,7 @@ function bindInput() {
     cancel();
   };
   cv.onlostpointercapture = cv.onpointercancel = (e) => {
-    if (input.cut?.id === e.pointerId || input.drag?.id === e.pointerId) cancel();
+    if (input.press?.id === e.pointerId || input.cut?.id === e.pointerId || input.drag?.id === e.pointerId) cancel();
   };
   cv.oncontextmenu = (e) => e.preventDefault();
 }

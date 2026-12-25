@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=92" />
+    <link rel="stylesheet" href="src/game.css?v=93" />
   </head>
   <body>
     <main>
@@ -91,6 +91,8 @@
           <div id="newBest" hidden>Новый рекорд!</div>
           Счёт <b id="fs"></b> · Рекорд <b id="record"></b>
           <div id="runStats"></div>
+          <div id="lesson" hidden></div>
+          <div id="unlocked" hidden></div>
           <div id="summary" hidden></div>
           <div id="prize" style="color: #ffdc81"></div>
           <button id="collect" class="primary" hidden><span>За звёздами</span></button>
@@ -104,53 +106,54 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/core/balance.js": "./src/core/balance.js?v=92",
-          "./src/core/stars.js": "./src/core/stars.js?v=92",
-          "./src/core/modes.js": "./src/core/modes.js?v=92",
-          "./src/core/rules.js": "./src/core/rules.js?v=92",
-          "./src/core/state.js": "./src/core/state.js?v=92",
-          "./src/core/storage.js": "./src/core/storage.js?v=92",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=92",
-          "./src/physics/blobs.js": "./src/physics/blobs.js?v=92",
-          "./src/physics/challenges.js": "./src/physics/challenges.js?v=92",
-          "./src/physics/cross.js": "./src/physics/cross.js?v=92",
-          "./src/physics/flight.js": "./src/physics/flight.js?v=92",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=92",
-          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=92",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=92",
-          "./src/physics/water.js": "./src/physics/water.js?v=92",
-          "./src/physics/world.js": "./src/physics/world.js?v=92",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=92",
-          "./src/play/endless.js": "./src/play/endless.js?v=92",
-          "./src/play/input.js": "./src/play/input.js?v=92",
-          "./src/play/merges.js": "./src/play/merges.js?v=92",
-          "./src/play/session.js": "./src/play/session.js?v=92",
-          "./src/play/shots.js": "./src/play/shots.js?v=92",
-          "./src/render/art.js": "./src/render/art.js?v=92",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=92",
-          "./src/render/drawing.js": "./src/render/drawing.js?v=92",
-          "./src/render/field.js": "./src/render/field.js?v=92",
-          "./src/render/hud.js": "./src/render/hud.js?v=92",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=92",
-          "./src/render/obstacles.js": "./src/render/obstacles.js?v=92",
-          "./src/render/palette.js": "./src/render/palette.js?v=92",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=92",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=92",
-          "./src/render/scene.js": "./src/render/scene.js?v=92",
-          "./src/ui/home.js": "./src/ui/home.js?v=92",
-          "./src/physics/finale.js": "./src/physics/finale.js?v=92",
-          "./src/render/finale.js": "./src/render/finale.js?v=92",
-          "./src/physics/hazards.js": "./src/physics/hazards.js?v=92",
-          "./src/render/hazards.js": "./src/render/hazards.js?v=92",
-          "./src/physics/wild.js": "./src/physics/wild.js?v=92",
-          "./src/render/wild.js": "./src/render/wild.js?v=92",
-          "./src/sound/music.js": "./src/sound/music.js?v=92",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=92",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=92"
+          "./src/core/balance.js": "./src/core/balance.js?v=93",
+          "./src/core/stars.js": "./src/core/stars.js?v=93",
+          "./src/core/guide.js": "./src/core/guide.js?v=93",
+          "./src/core/modes.js": "./src/core/modes.js?v=93",
+          "./src/core/rules.js": "./src/core/rules.js?v=93",
+          "./src/core/state.js": "./src/core/state.js?v=93",
+          "./src/core/storage.js": "./src/core/storage.js?v=93",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=93",
+          "./src/physics/blobs.js": "./src/physics/blobs.js?v=93",
+          "./src/physics/challenges.js": "./src/physics/challenges.js?v=93",
+          "./src/physics/cross.js": "./src/physics/cross.js?v=93",
+          "./src/physics/flight.js": "./src/physics/flight.js?v=93",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=93",
+          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=93",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=93",
+          "./src/physics/water.js": "./src/physics/water.js?v=93",
+          "./src/physics/world.js": "./src/physics/world.js?v=93",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=93",
+          "./src/play/endless.js": "./src/play/endless.js?v=93",
+          "./src/play/input.js": "./src/play/input.js?v=93",
+          "./src/play/merges.js": "./src/play/merges.js?v=93",
+          "./src/play/session.js": "./src/play/session.js?v=93",
+          "./src/play/shots.js": "./src/play/shots.js?v=93",
+          "./src/render/art.js": "./src/render/art.js?v=93",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=93",
+          "./src/render/drawing.js": "./src/render/drawing.js?v=93",
+          "./src/render/field.js": "./src/render/field.js?v=93",
+          "./src/render/hud.js": "./src/render/hud.js?v=93",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=93",
+          "./src/render/obstacles.js": "./src/render/obstacles.js?v=93",
+          "./src/render/palette.js": "./src/render/palette.js?v=93",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=93",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=93",
+          "./src/render/scene.js": "./src/render/scene.js?v=93",
+          "./src/ui/home.js": "./src/ui/home.js?v=93",
+          "./src/physics/finale.js": "./src/physics/finale.js?v=93",
+          "./src/render/finale.js": "./src/render/finale.js?v=93",
+          "./src/physics/hazards.js": "./src/physics/hazards.js?v=93",
+          "./src/render/hazards.js": "./src/render/hazards.js?v=93",
+          "./src/physics/wild.js": "./src/physics/wild.js?v=93",
+          "./src/render/wild.js": "./src/render/wild.js?v=93",
+          "./src/sound/music.js": "./src/sound/music.js?v=93",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=93",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=93"
         }
       }
     </script>
-    <script type="module" src="src/game.js?v=92"></script>
+    <script type="module" src="src/game.js?v=93"></script>
   </body>
 </html>
 

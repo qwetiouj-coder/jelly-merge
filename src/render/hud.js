@@ -1,3 +1,5 @@
+import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
+import { LINE } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
@@ -34,6 +36,7 @@ function stockCount(value, x, y) {
   C.restore();
 }
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function buttons() {
   if (session.finishing) return;
   for (let i = 0, count = toolCount(); i < count; i++) {
@@ -41,11 +44,25 @@ function buttons() {
       y = 108;
     C.save();
     C.translate(x, y);
+    if (session.learning && !session.shots && i === unlockTool(session.mode) && input.tool < 0) {
+      dot(0, 0, reduced.matches ? 24 : 24 + Math.sin(time.now * 5), '#ffe974');
+    }
     if (!player.stock[i]) C.globalAlpha = 0.5;
     bubbleTool(i, input.tool === i);
     C.restore();
     if (!jellyImage('badge', x + 6, y + 5, 20, 20)) dot(x + 16, y + 15, 9, '#152c65');
     stockCount(player.stock[i], x + 16, y + 15);
+  }
+  if (input.cut && input.tool === 1 && !input.cut.moved) {
+    const { u, v } = input.cut;
+    dot(u, v, 52, '#ffaf422f');
+    C.save();
+    C.beginPath();
+    C.arc(u, v, 52, 0, 2 * Math.PI);
+    C.lineWidth = 2;
+    C.strokeStyle = '#ffdb72';
+    C.stroke();
+    C.restore();
   }
   if (input.cut && input.tool === 0) {
     C.save();
@@ -60,27 +77,57 @@ function buttons() {
   }
 }
 
+function tip([title, detail], y = 229) {
+  box(24, y, 312, 60, 17, '#102b63f2', '#87dfff');
+  C.textAlign = 'center';
+  C.textBaseline = 'middle';
+  C.font = '700 15px Oswald,system-ui';
+  C.fillStyle = '#fff3b1';
+  C.fillText(title, 180, y + 19, 292);
+  C.font = '700 13px Oswald,system-ui';
+  C.fillStyle = '#e4faff';
+  C.fillText(detail, 180, y + 41, 292);
+}
+
 function tutorial() {
-  if (session.mode !== Mode.TUTORIAL || input.aim || session.shots >= 3 || !session.current) return;
-  const u = Math.min(1, (time.now % 2.1) / 1.35),
-    x = session.shots ? 155 + u * 50 : 97,
-    y = 330 + (session.shots ? u * 95 : 0);
-  box(26, 224, 308, 67, 20, '#102b63de', '#87dfff');
-  label(
-    ['Коснись поля над двойкой', 'Потяни в сторону броска', 'Соединяй одинаковые числа'][session.shots],
-    180,
-    247,
-    16,
-  );
-  label(
-    ['Две двойки дадут четвёрку', 'Чем дальше, тем сильнее бросок', 'Набери ' + targetText(session.mode) + ' очков'][
-      session.shots
-    ],
-    180,
-    271,
-    12,
-    '#adeeff',
-  );
+  const { mode, learning, shots, current } = session;
+  if (!learning || input.aim || !current || session.danger || session.sweep || session.magnet) return;
+  if (mode !== Mode.TUTORIAL) {
+    if (!shots) tip(ruleFor(mode));
+    return;
+  }
+  if (shots === 3) {
+    tip(dangerRule);
+    C.save();
+    C.lineWidth = 3;
+    C.strokeStyle = '#ffae8b';
+    C.beginPath();
+    C.moveTo(55, LINE);
+    C.lineTo(305, LINE);
+    C.stroke();
+    C.restore();
+    return;
+  }
+  const drag = shots === 1 && !session.triedDrag;
+  const match = session.items.find(j => !j.gone && j.v === current.v);
+  const u = reduced.matches ? 0.6 : Math.min(1, (time.now % 2.1) / 1.35);
+  const x = drag ? 145 + u * (match && match.x < 145 ? -50 : 50) : match?.x ?? 180;
+  const y = 365 + (drag ? u * 95 : 0);
+  if (!shots) tip(['Коснись поля над двойкой', 'Две двойки дадут четвёрку']);
+  else if (drag) tip([session.mergesMade ? 'Получилось! Теперь потяни и отпусти' : 'Потяни в сторону четвёрки и отпусти',
+    'Чем дальше тянешь, тем сильнее бросок']);
+  else tip([session.mergesMade ? 'Слияния приносят очки' : 'Соединяй одинаковые числа',
+    'Набери ' + targetText(mode) + ' очков']);
+  if (match) {
+    C.save();
+    C.beginPath();
+    C.arc(match.x, match.y, match.r + 4 + 3 * u, 0, 2 * Math.PI);
+    C.lineWidth = 2.5;
+    C.strokeStyle = '#ffeb76';
+    C.stroke();
+    C.restore();
+  }
+  if (!drag && !match) return;
   C.save();
   C.translate(x, y);
   C.globalAlpha = 0.85;
@@ -145,9 +192,11 @@ function panel() {
     draw(session.preview, 12 / session.preview.r);
     if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
   }
-  if (input.tool >= 0)
-    label(input.tool === 2 ? 'Выбери блоб для притяжения' : input.tool ? 'Удар по области · выбери точку' : 'Проведи линию через блобы', 180, 686, 14);
-  else if (input.aim) {
+  if (input.tool >= 0) {
+    const [title, detail] = toolRules[input.tool];
+    label(title, 180, 678, 13, '#ffefab');
+    label(detail + ' · Ещё раз по значку — отмена', 180, 696, 11);
+  } else if (input.aim) {
     jellyBar(61, 678, 188, 15, input.power, 'power');
     label(Math.round(input.power * 100) + '%', 278, 686, 14);
   } else if (session.danger)
@@ -164,8 +213,14 @@ function panel() {
     label('За серию  +' + total, 180, 686, 18, '#89ffde');
   } else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
+  else if (!session.mode && session.shots && session.shots <= 3 && session.nextClear === STEP)
+    label('Бонусная серия · за каждый блоб ×2, ×3, ×4…', 180, 686, 13, '#89ffde');
   else if (!session.mode && session.shots)
     label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
+  else if (session.learning && !session.shots && unlockTool(session.mode) >= 0)
+    label(toolRules[unlockTool(session.mode)][0], 180, 686, 13, '#ffed90');
+  else if (session.mode === Mode.TUTORIAL && session.learning)
+    label('Внизу поля можно тянуть вверх', 180, 686, 13, '#ccedff');
   else if (session.mode === Mode.WATER)
     label('Маленькие всплывают, большие тонут', 180, 686, 13);
   else if (session.mode === Mode.HOVER && session.items.some((j) => j.suspended))

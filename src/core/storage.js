@@ -6,7 +6,7 @@ import { session } from './state.js';
 export const testMap = document.documentElement.dataset.openLevels === 'all';
 const storageKey = key => testMap ? 'jelly.preview.' + key : key;
 
-function readValue(key, fallback, legacy = false) {
+export function readValue(key, fallback, legacy = false) {
   try {
     const raw = localStorage.getItem(storageKey(key));
     // Carry existing progress forward on Pages, never write back into release saves.
@@ -151,7 +151,10 @@ export function saveVictory() {
   const first = mode < jungleFirst ? 1 : jungleFirst;
   const before = chapterStars(first);
   const firstWin = !cleared(mode);
-  if (firstWin) ultra.prize = grantTool();
+  if (firstWin) {
+    ultra.prize = grantTool();
+    if (mode < jungleLast && !cleared(mode + 1)) ultra.next = mode + 1;
+  }
   completeLevel(mode);
   if (!cleared(mode) || !shots) return;
   session.rating = rating(mode, shots);

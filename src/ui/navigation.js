@@ -1,7 +1,8 @@
+import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
 import { prizeSound, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
-import { screen, session } from '../core/state.js';
+import { input, screen, session } from '../core/state.js';
 import { starLimits } from '../core/stars.js';
 import { bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
@@ -85,6 +86,40 @@ places.forEach(([x, y], i) => {
   node.onclick = () => chooseJungle(jungleFirst + i);
   $('jungleNodes').append(node);
 });
+// Guard the dialog against the last gameplay tap, including a press
+// that starts during the guard but ends after it. Keep keyboard activation.
+let readyAt = 0, earlyPress = false;
+$('over').addEventListener('pointerdown', e => {
+  earlyPress = e.isPrimary === false || performance.now() < readyAt;
+}, true);
+$('over').addEventListener('click', e => {
+  if (!session.dead || !e.detail) return;
+  if (earlyPress || performance.now() < readyAt) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  input.guardUntil = performance.now() + 260;
+}, true);
+
+let pendingUnlock = 0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+function revealLevel(upper) {
+  if (!pendingUnlock || (pendingUnlock >= jungleFirst) !== upper) return;
+  const id = pendingUnlock;
+  pendingUnlock = 0;
+  if (reduced.matches || cleared(id)) return;
+  const node = $(upper ? 'jungleNodes' : 'nodes').children[id - (upper ? jungleFirst : 1)];
+  node.animate([
+    { transform: 'scale(.65)', opacity: .4 },
+    { transform: 'scale(1.2)', filter: 'brightness(1.5)', offset: .55 },
+    { transform: 'scale(1)', opacity: 1 },
+  ], { duration: 540, delay: upper ? 360 : 0, easing: 'ease-out' });
+  if (id === jungleFirst) $('jungleProgress').animate(
+    [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'translateY(0)' }],
+    { duration: 520, delay: 350, fill: 'backwards' });
+}
+
 function closeDialog() {
   main.inert = false;
   $('over').style.display = 'none';
@@ -170,6 +205,19 @@ function stats(end) {
 
 function show(end) {
   if (session.dead || screen.page) return;
+  earlyPress = false;
+  readyAt = end ? performance.now() + 420 : 0;
+  $('unlocked').hidden = true;
+  $('lesson').hidden = end;
+  if (!end) {
+    const id = unlockTool(session.mode);
+    const lines = [...ruleFor(session.mode)];
+    if (id >= 0) lines.push(...toolRules[id]);
+    if (session.mode === Mode.ENDLESS) lines.push('После слияний блобы лопаются по одному', 'Множитель растёт от ×2 до конца серии');
+    if (session.mode === Mode.TUTORIAL) lines.push('Внизу поля для сильного броска тяни вверх');
+    if (session.mode !== Mode.TARGET) lines.push(dangerRule[1]);
+    $('lesson').textContent = lines.join('\n');
+  }
   $('prize').textContent = '';
   $('advance').hidden = true;
   $('over').dataset.state = end ? (session.won ? 'win' : 'loss') : 'pause';
@@ -208,6 +256,14 @@ function finish(result) {
   show(true);
   if (!session.won) return;
   $('prize').textContent = session.ultra.prize;
+  if (session.ultra.next) {
+    const next = pendingUnlock = session.ultra.next;
+    const tool = tools.find(t => t.level === next);
+    const title = next === jungleFirst ? 'Открыты Джунгли!' :
+      'Открыт уровень ' + (next >= jungleFirst ? next - jungleFirst + 1 : next);
+    $('unlocked').textContent = title + (tool ? ' · ' + tool.name : '');
+    $('unlocked').hidden = false;
+  }
   prizeSound();
   $('rb').before($('advance'));
   $('advance').hidden = false;
@@ -245,6 +301,7 @@ function setChapter(upper) {
     : 'Пройдено ' + chapterCount(jungleFirst) + ' из ' + (jungleLast - jungleFirst + 1);
   if (locked) $('chapterStatus').textContent = 'Пройди уровень с ключом';
   else chooseJungle(jungleSelected);
+  revealLevel(upper);
 }
 $('jungleStart').onclick = () => play(jungleSelected);
 const lock = $('chapterLock');
@@ -311,7 +368,7 @@ addEventListener(
 addEventListener(
   'click',
   (e) => {
-    if (suppressTap && e.detail) {
+    if (e.detail && (suppressTap || performance.now() < input.guardUntil)) {
       suppressTap = false;
       e.preventDefault();
       e.stopImmediatePropagation();

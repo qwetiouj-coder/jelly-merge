@@ -2,7 +2,7 @@ import { Mode } from '../core/modes.js';
 import { ground, inJungle, insetAt, radiusFor, randomShape } from '../core/rules.js';
 import { clamp, input, session } from '../core/state.js';
 import { player, saveStock, toolCount } from '../core/storage.js';
-import { L, TOP, W, cv, pos } from '../core/viewport.js';
+import { FLOOR, L, TOP, W, cv, pos } from '../core/viewport.js';
 import { addBody, createBlob, pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { wakePile } from '../physics/pile.js';
 import { inside, outline } from '../render/blobs.js';
@@ -16,22 +16,42 @@ import { tap } from '../sound/effects.js';
 function beginTool(e, x, y) {
   for (let i = 0, count = toolCount(); i < count; i++)
     if (Math.hypot(x - 47 - 51 * i, y - 108) < 24) {
-      tap();
-      input.tool = input.tool === i || !player.stock[i] ? -1 : i;
+      input.press = { id: e.pointerId, i, x, y };
+      cv.setPointerCapture(e.pointerId);
       return true;
     }
   if (input.tool < 0) return false;
+  if (!onBoard(x, y)) {
+    input.tool = -1;
+    return true;
+  }
   input.cut = { x, y, u: x, v: y, id: e.pointerId };
   cv.setPointerCapture(e.pointerId);
   return true;
 }
+function onBoard(x, y) {
+  const edge = L + insetAt(session.elapsed);
+  return x >= edge && x <= W - edge && y >= 138 && y <= FLOOR;
+}
+export function selectTool(e) {
+  const { i, moved } = input.press;
+  input.press = null;
+  const [x, y] = pos(e);
+  if (moved || Math.hypot(x - 47 - 51 * i, y - 108) >= 24) return;
+  tap();
+  input.tool = input.tool === i || !player.stock[i] ? -1 : i;
+}
 function finishTool(e) {
   const [u, v] = pos(e),
-    { x, y } = input.cut,
+    { x, y, moved } = input.cut,
     dx = u - x,
     dy = v - y,
     len = Math.hypot(dx, dy);
   input.cut = null;
+  if (!onBoard(u, v) || moved || (input.tool === 0 ? len < 16 : len > 22)) {
+    input.tool = -1;
+    return;
+  }
   if (input.tool < 0 || input.tool >= toolCount() || !player.stock[input.tool]) return;
   if (input.tool === 2) {
     const focus = session.items.findLast(j => Math.hypot(u - j.x, v - j.y) < j.r * 0.55 || inside(outline(j), u, v));
@@ -42,7 +62,7 @@ function finishTool(e) {
     if (j.ice || j.gold || j.cursed) return false;
     if (input.tool === 1)
       return Math.hypot(j.x - u, j.y - v) < 52 + j.r * 0.55 || inside(outline(j), u, v);
-    if (len < 8 || j.v < 2) return false;
+    if (j.v < 2) return false;
     const h = outline(j);
     if (inside(h, x, y) || inside(h, u, v)) return true;
     return h.some(([a, b], i) => {

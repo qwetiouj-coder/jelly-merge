@@ -195,3 +195,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #newBest{animation:medal .5s backwards}
 @keyframes medal{from{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.13) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){#over #medals i,#newBest{animation:none}}
+
+#lesson,#unlocked{margin:2cqw auto;padding:2cqw 3cqw;border-radius:3cqw;font-size:4cqw;line-height:1.45;white-space:pre-line}
+#lesson{background:#25144163;color:#e3fcff}
+#lesson::first-line{color:#ffdc76;font-size:4.5cqw}
+#unlocked{background:linear-gradient(100deg,#145983,#157d90);color:#fff3aa;font-size:4.7cqw}
+#unlocked::before{content:"";display:inline-block;width:6cqw;height:6cqw;vertical-align:middle;margin-right:2cqw;background:url(../assets/key.webp) center/contain no-repeat}
+@media(prefers-reduced-motion:no-preference){
+ #unlocked{animation:reveal .55s .25s backwards}
+ #unlocked::before{animation:keyTurn .65s .3s backwards}
+}
+@keyframes reveal{from{opacity:0;transform:translateY(2cqw) scale(.8)}65%{transform:scale(1.04)}}
+@keyframes keyTurn{from{transform:rotate(-60deg)}70%{transform:rotate(22deg)}}
