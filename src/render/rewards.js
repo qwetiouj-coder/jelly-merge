@@ -1,3 +1,4 @@
+import { options } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
@@ -41,7 +42,7 @@ const rewards = (() => {
       rank: recent ? Math.max(rank, banner.rank) : rank, start: time.now, x, y, chain,
       baseY: recent ? banner.baseY : y < 325 ? 424 : 269,
     };
-    if (!reduced.matches)
+    if (options.vibration && !reduced.matches)
       try {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
       } catch {}
@@ -349,6 +350,16 @@ export function drawUltra(u) {
   C.fillStyle = grad(47, 47, '#fff', '#fff4a8', '#ffb21a');
   C.fillText('+' + value, 0, 70);
   C.restore();
+  if (!u.fast) {
+    C.save();
+    C.font = '700 13px Oswald,sans-serif';
+    C.textAlign = 'center';
+    C.fillStyle = '#fff';
+    C.shadowColor = '#20164b';
+    C.shadowBlur = 5;
+    C.fillText('Коснись, чтобы ускорить', 180, 453);
+    C.restore();
+  }
   for (const heart of u.hearts) {
     const t = (time.now - heart.start) / 0.72;
     const k = Math.min(1, t * 9) * (1.45 - t * 0.7);

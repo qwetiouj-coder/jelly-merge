@@ -1,10 +1,10 @@
 import { Mode } from '../core/modes.js';
 import { FPS, screen, session } from '../core/state.js';
 import { musicScene, startMusic } from './music.js';
-import { player, saveValue } from '../core/storage.js';
+import { player, saveValue, options } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 
-let ctx, master, bonusBus, blobFilter, rubber, nextHit = 0, nextMerge = 0;
+let ctx, master, effects, bonusBus, blobFilter, rubber, nextHit = 0, nextMerge = 0;
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
@@ -32,6 +32,9 @@ function unlock() {
       ctx = new Audio({ latencyHint: 'interactive' });
       master = ctx.createGain();
       master.gain.value = 0.8;
+      effects = ctx.createGain();
+      effects.gain.value = options.effects / 100;
+      effects.connect(master);
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -6;
       limiter.knee.value = 4;
@@ -54,12 +57,12 @@ function unlock() {
       bellsLimiter.ratio.value = 12;
       bellsLimiter.attack.value = 0;
       bellsLimiter.release.value = 0.065;
-      bonusBus.connect(bellsLimiter).connect(master);
+      bonusBus.connect(bellsLimiter).connect(effects);
       blobFilter = ctx.createBiquadFilter();
       blobFilter.type = 'highshelf';
       blobFilter.frequency.value = 2400;
       blobFilter.gain.value = -8;
-      blobFilter.connect(master);
+      blobFilter.connect(effects);
       ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, 'bonus_ultra'].forEach(loadEffect);
     } catch {
       ctx = null;
@@ -179,7 +182,7 @@ function makeSample(name) {
   return buffer;
 }
 
-function sound(name, volume = 1, rate = 1, delay = 0, output = master) {
+function sound(name, volume = 1, rate = 1, delay = 0, output = effects) {
   if (!audible()) return;
   if (!bank.has(name)) bank.set(name, makeSample(name));
   const source = ctx.createBufferSource(), gain = ctx.createGain();
@@ -207,7 +210,7 @@ export function stretch(power) {
     tone.type = 'triangle';
     tone.frequency.value = 142;
     gain.gain.value = 0;
-    tone.connect(gain).connect(master);
+    tone.connect(gain).connect(effects);
     tone.start();
     rubber = { tone, gain };
   }
@@ -351,6 +354,10 @@ const loops = {
 };
 let ambience, loading, nextBounce = 0;
 
+export function applyVolume() {
+  if (effects) effects.gain.setTargetAtTime(options.effects / 100, ctx.currentTime, .02);
+  musicScene();
+}
 export function soundScene() {
   musicScene();
   syncAmbience();
@@ -384,7 +391,7 @@ export async function syncAmbience() {
   source.buffer = bank.get(name);
   source.loop = true;
   gain.gain.value = 0;
-  source.connect(gain).connect(master);
+  source.connect(gain).connect(effects);
   source.start();
   gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.19);
   ambience = { loop, source, gain };

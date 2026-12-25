@@ -21,10 +21,19 @@ const maxGrowth = 330;
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // Both the outline and collision segments follow the same ellipse.
-export const arc = Array.from({ length: 51 }, (_, i) => {
+const makeArc = () => Array.from({ length: 51 }, (_, i) => {
   const a = (i - 25) * Math.PI / 32;
   return { x: 180 + (177 - L) * Math.sin(a), y: 404 + 254 * Math.cos(a) };
 });
+
+export let arc = makeArc();
+export function refreshLayout() {
+  sides[0] = L + 63;
+  sides[1] = W - L - 63;
+  magnets[0].x = L + 46;
+  magnets[2].x = W - L - 46;
+  arc = makeArc();
+}
 
 function addStem(e, growth) {
   const w = e.wild, y = FLOOR - growth;

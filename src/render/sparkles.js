@@ -158,7 +158,7 @@ export function scoreLabel(value) {
   // Droplet points already arrive individually.
   const instant = session.finishing || session.dead || session.mode === Mode.COLLECTOR;
   const shown = instant ? value : scoreFrom + countUp(value - scoreFrom, age);
-  label(shown, 45, 40 - bounce, size + bounce, t < 1 ? hues[tint] : '#fff', 'left');
+  label(shown, 45, 40 - bounce, size + bounce, t < 1 ? hues[tint] : '#fff', 'left', 700, 64);
 }
 
 const points = Array.from({ length: 10 }, (_, i) => {

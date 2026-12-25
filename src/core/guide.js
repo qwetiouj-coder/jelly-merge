@@ -74,6 +74,10 @@ export const unlockTool = mode => tools.findIndex(t => t.level === mode);
 const key = 'jelly.guide.v1';
 const saved = readValue(key, []);
 const seen = new Set(Array.isArray(saved) ? saved.filter(n => ruleFor(n)) : []);
+export function replayGuide() {
+  seen.clear();
+  saveValue(key, []);
+}
 export function startGuide() {
   session.learning = !seen.has(session.mode);
   session.triedDrag = false;

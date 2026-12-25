@@ -92,14 +92,15 @@ export function advanceUltra() {
   if (!u.queue) {
     // Pending collector flights may have arrived after the loss line triggered.
     checkVictory();
-    if (rewards.active()) return;
+    if (!u.fast && rewards.active()) return;
     rewards.reset();
     u.queue = session.items.slice().sort((a, b) => b.r - a.r || b.v - a.v);
     u.start = time.now;
     if (!u.queue.length) return session.won ? 'win' : 'loss';
   }
   u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
-  if (--u.wait > 0) return;
+  u.wait -= u.fast ? 5 : 1;
+  if (u.wait > 0) return;
   if (u.index === u.queue.length) return session.won ? 'win' : 'loss';
   const j = u.queue[u.index++];
   u.lastPop = time.now;

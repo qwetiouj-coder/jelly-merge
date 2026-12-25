@@ -2,6 +2,8 @@ import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
 import { prizeSound, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
+import { bindMenu, recordRun, updateHome, startNew } from './menu.js';
+import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { input, screen, session } from '../core/state.js';
 import { starLimits } from '../core/stars.js';
 import { bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
@@ -80,6 +82,7 @@ places.forEach(([x, y], i) => {
   b.onclick = () => choose(i + 1);
   $('nodes').append(b);
   const node = b.cloneNode(true);
+  if (i === places.length - 1) node.innerHTML = '<span>27</span>';
   const tool = tools.find(t => t.level === i + 1);
   if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">';
   node.disabled = !unlocked(jungleFirst + i);
@@ -115,6 +118,13 @@ function revealLevel(upper) {
     { transform: 'scale(1.2)', filter: 'brightness(1.5)', offset: .55 },
     { transform: 'scale(1)', opacity: 1 },
   ], { duration: 540, delay: upper ? 360 : 0, easing: 'ease-out' });
+  if (id === jungleFirst) {
+    const chains = $('jungle');
+    chains.classList.add('breaking');
+    chains.addEventListener('animationend', e => {
+      if (e.animationName === 'breakChain') chains.classList.remove('breaking');
+    });
+  }
   if (id === jungleFirst) $('jungleProgress').animate(
     [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'translateY(0)' }],
     { duration: 520, delay: 350, fill: 'backwards' });
@@ -136,7 +146,8 @@ function page(name, fromHome = false) {
   $('home').hidden = name !== 'home';
   $('map').hidden = name !== 'map';
   $('pause').hidden = !!name;
-  if (name) soundScene();
+  if (name) { boardWidth(); soundScene(); }
+  if (name === 'home') updateHome();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
     jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
@@ -145,6 +156,8 @@ function page(name, fromHome = false) {
 }
 
 function restart() {
+  discardCheckpoint();
+  boardWidth();
   reset();
   soundScene();
   closeDialog();
@@ -155,11 +168,21 @@ function play(n) {
   page('');
   restart();
 }
+bindMenu(play, () => {
+  const data = checkpoint();
+  if (!data || (data.mode && !unlocked(data.mode))) return;
+  session.mode = data.mode;
+  page('');
+  if (restoreCheckpoint()) {
+    input.guardUntil = performance.now() + 200;
+    soundScene();
+  } else page('home');
+});
 $('levels').onclick = () => page('map', true);
-$('infinite').onclick = () => play(0);
-$('start').onclick = () => play(screen.selected);
+$('infinite').onclick = () => startNew(() => play(0));
+$('start').onclick = () => startNew(() => play(screen.selected));
 $('back').onclick = () => (main.classList.contains('upper') ? setChapter(false) : page('home'));
-$('mainMenu').onclick = () => page(session.mode ? 'map' : 'home');
+$('mainMenu').onclick = () => page(session.dead && session.mode ? 'map' : 'home');
 $('advance').onclick = () => {
   if (session.dead && session.won && session.mode) {
     if (session.mode === places.length || session.mode === jungleLast) {
@@ -175,7 +198,7 @@ function stats(end) {
   $('medals').hidden = !win;
   $('medals').dataset.count = rating;
   $('medals').setAttribute('aria-label', 'Звёзд за партию ' + rating + ' из 3');
-  $('newBest').hidden = !end || !!mode || score <= previousBest;
+  $('newBest').hidden = !end || score <= previousBest;
   $('summary').hidden = true;
   $('collect').hidden = true;
   const text = $('runStats');
@@ -203,6 +226,22 @@ function stats(end) {
   }
 }
 
+let countId = 0;
+function resultScore(end) {
+  const id = ++countId;
+  const target = session.score;
+  const from = target - (session.ultra?.points || 0);
+  $('fs').textContent = target;
+  if (!end || reduced.matches || from === target) return;
+  const start = performance.now();
+  function count(now) {
+    if (id !== countId || !session.dead || screen.page) return;
+    const t = Math.max(0, Math.min(1, (now - start) / 550));
+    $('fs').textContent = Math.round(target - (target - from) * (1 - t) ** 3);
+    if (t < 1) requestAnimationFrame(count);
+  }
+  requestAnimationFrame(count);
+}
 function show(end) {
   if (session.dead || screen.page) return;
   earlyPress = false;
@@ -226,9 +265,16 @@ function show(end) {
   session.paused = !end;
   soundScene();
   stats(end);
-  $('fs').textContent = session.score;
+  if (end) {
+    discardCheckpoint();
+    if (!session.mode) recordRun(session.score);
+  } else saveCheckpoint();
+  resultScore(end);
   $('record').textContent = bestFor(session.mode);
-  document.querySelector('h2').textContent = !end ? 'Пауза' : session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
+  $('dialog-title').textContent = !end ? 'Пауза' : !session.mode ? 'Игра окончена' :
+    session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
+  const exit = $('mainMenu').firstElementChild || $('mainMenu');
+  exit.textContent = !end && !session.finishing ? 'Сохранить и выйти' : end && session.mode ? 'К уровням' : 'В меню';
   main.inert = true;
   $('over').style.display = 'flex';
   $('resume').style.display = end ? 'none' : 'grid';
@@ -246,6 +292,9 @@ $('resume').onclick = () => {
 $('rb').onclick = () => {
   restart();
 };
+addEventListener('pagehide', () => {
+  if (!screen.page && !session.paused && !session.dead) show(false);
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !session.dead && !screen.page) show(false);
 });
@@ -269,7 +318,7 @@ function finish(result) {
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
-  document.querySelector('h2').textContent = $('summary').hidden ? 'Уровень пройден!' :
+  $('dialog-title').textContent = $('summary').hidden ? 'Уровень пройден!' :
     $('collect').hidden ? 'Все 162 звезды!' : 'Игра пройдена!';
   $('advance').focus({ preventScroll: true });
 }
@@ -303,7 +352,7 @@ function setChapter(upper) {
   else chooseJungle(jungleSelected);
   revealLevel(upper);
 }
-$('jungleStart').onclick = () => play(jungleSelected);
+$('jungleStart').onclick = () => startNew(() => play(jungleSelected));
 const lock = $('chapterLock');
 let shake;
 lock.onclick = () => {
@@ -325,7 +374,7 @@ function cancelDrag() {
   main.classList.remove('pulling');
 }
 addEventListener('pointerdown', (e) => {
-  if (screen.page !== 'map' || !e.isPrimary || e.button !== 0) return;
+  if (screen.page !== 'map' || $('replaceRun').open || !e.isPrimary || e.button !== 0) return;
   suppressTap = false;
   const handle = e.target.closest('.chapterHandle');
   handle?.setPointerCapture(e.pointerId);
@@ -377,10 +426,10 @@ addEventListener(
   true,
 );
 addEventListener('wheel', (e) => {
-  if (screen.page === 'map' && Math.abs(e.deltaY) > 3) setChapter(e.deltaY < 0);
+  if (screen.page === 'map' && !$('replaceRun').open && Math.abs(e.deltaY) > 3) setChapter(e.deltaY < 0);
 });
 addEventListener('keydown', (e) => {
-  if (screen.page !== 'map') return;
+  if (screen.page !== 'map' || $('replaceRun').open) return;
   if (['ArrowUp', 'PageUp'].includes(e.key)) setChapter(true);
   if (['ArrowDown', 'PageDown', 'Escape'].includes(e.key)) setChapter(false);
 });

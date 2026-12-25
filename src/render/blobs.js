@@ -319,8 +319,15 @@ function draw(j, k = 1) {
   C.textAlign = 'center';
   C.textBaseline = 'alphabetic';
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  C.fillStyle = '#ffffff68';
-  C.fillText(str, 0, offset + 2);
+  if (j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+    C.lineJoin = 'round';
+    C.lineWidth = 3;
+    C.strokeStyle = P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
+    C.strokeText(str, 0, offset);
+  } else {
+    C.fillStyle = '#ffffff68';
+    C.fillText(str, 0, offset + 2);
+  }
   C.fillStyle = P.tx;
   C.fillText(str, 0, offset);
   C.restore();

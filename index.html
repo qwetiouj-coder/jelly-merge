@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=93" />
+    <link rel="stylesheet" href="src/game.css?v=94" />
   </head>
   <body>
     <main>
@@ -17,8 +17,18 @@
 
       <div id="menu">
         <div id="home">
+          <div id="shortcuts">
+            <button id="settings" aria-label="Настройки">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round">
+                <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3"/>
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+              </svg>
+            </button>
+            <button id="ranking" aria-label="Таблица лидеров"><img src="assets/cup.webp" alt=""></button>
+          </div>
           <h1>Jelly<span>Merge</span></h1>
           <div id="choices">
+            <button class="pill mint" id="continueRun" hidden><span>Продолжить</span><small id="savedInfo"></small></button>
             <button class="pill mint" id="levels"><span>По уровням</span></button
             ><button class="pill" id="infinite"><span>Бесконечный</span></button>
           </div>
@@ -89,7 +99,7 @@
           <h2 id="dialog-title"></h2>
           <div id="medals" hidden><i></i><i></i><i></i></div>
           <div id="newBest" hidden>Новый рекорд!</div>
-          Счёт <b id="fs"></b> · Рекорд <b id="record"></b>
+          <div id="totals"><div>Счёт<b id="fs"></b></div><div>Рекорд<b id="record"></b></div></div>
           <div id="runStats"></div>
           <div id="lesson" hidden></div>
           <div id="unlocked" hidden></div>
@@ -101,59 +111,90 @@
         </section>
       </div>
     </div>
+    <dialog id="replaceRun" aria-labelledby="replaceTitle">
+      <section>
+        <h2 id="replaceTitle">Новая партия?</h2>
+        <p>Если начать заново, сохранённая партия исчезнет. Звёзды и рекорды останутся.</p>
+        <button id="replaceNo" class="primary" autofocus>Назад</button>
+        <button id="replaceYes">Начать заново</button>
+      </section>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="panelTitle">
+      <section>
+        <h2 id="panelTitle">Настройки</h2>
+        <div id="settingsPane">
+          <button id="enableSound" hidden>Включить звук</button>
+          <label for="music">Музыка <output id="musicValue" for="music"></output></label>
+          <input type="range" min="0" max="100" step="1" id="music">
+          <label for="effects">Звуки <output id="effectsValue" for="effects"></output></label>
+          <input type="range" min="0" max="100" step="1" id="effects">
+          <label>Вибрация <input type="checkbox" id="vibration"></label>
+          <label>Графика <select id="quality">
+            <option value="1">Экономная</option><option value="2">Средняя</option><option value="3">Высокая</option>
+          </select></label>
+          <button id="learnAgain">Повторить обучение</button>
+        </div>
+        <div id="rankingPane" hidden>
+          <p id="boardCaption"></p><ol id="topRuns"></ol>
+        </div>
+        <button id="closePanel" class="primary">Готово</button>
+      </section>
+    </dialog>
     <script src="vendor/matter.min.js"></script>
     <!-- Keep transitive imports on the same release across browser and Pages caches. -->
     <script type="importmap">
       {
         "imports": {
-          "./src/core/balance.js": "./src/core/balance.js?v=93",
-          "./src/core/stars.js": "./src/core/stars.js?v=93",
-          "./src/core/guide.js": "./src/core/guide.js?v=93",
-          "./src/core/modes.js": "./src/core/modes.js?v=93",
-          "./src/core/rules.js": "./src/core/rules.js?v=93",
-          "./src/core/state.js": "./src/core/state.js?v=93",
-          "./src/core/storage.js": "./src/core/storage.js?v=93",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=93",
-          "./src/physics/blobs.js": "./src/physics/blobs.js?v=93",
-          "./src/physics/challenges.js": "./src/physics/challenges.js?v=93",
-          "./src/physics/cross.js": "./src/physics/cross.js?v=93",
-          "./src/physics/flight.js": "./src/physics/flight.js?v=93",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=93",
-          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=93",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=93",
-          "./src/physics/water.js": "./src/physics/water.js?v=93",
-          "./src/physics/world.js": "./src/physics/world.js?v=93",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=93",
-          "./src/play/endless.js": "./src/play/endless.js?v=93",
-          "./src/play/input.js": "./src/play/input.js?v=93",
-          "./src/play/merges.js": "./src/play/merges.js?v=93",
-          "./src/play/session.js": "./src/play/session.js?v=93",
-          "./src/play/shots.js": "./src/play/shots.js?v=93",
-          "./src/render/art.js": "./src/render/art.js?v=93",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=93",
-          "./src/render/drawing.js": "./src/render/drawing.js?v=93",
-          "./src/render/field.js": "./src/render/field.js?v=93",
-          "./src/render/hud.js": "./src/render/hud.js?v=93",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=93",
-          "./src/render/obstacles.js": "./src/render/obstacles.js?v=93",
-          "./src/render/palette.js": "./src/render/palette.js?v=93",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=93",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=93",
-          "./src/render/scene.js": "./src/render/scene.js?v=93",
-          "./src/ui/home.js": "./src/ui/home.js?v=93",
-          "./src/physics/finale.js": "./src/physics/finale.js?v=93",
-          "./src/render/finale.js": "./src/render/finale.js?v=93",
-          "./src/physics/hazards.js": "./src/physics/hazards.js?v=93",
-          "./src/render/hazards.js": "./src/render/hazards.js?v=93",
-          "./src/physics/wild.js": "./src/physics/wild.js?v=93",
-          "./src/render/wild.js": "./src/render/wild.js?v=93",
-          "./src/sound/music.js": "./src/sound/music.js?v=93",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=93",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=93"
+          "./src/core/balance.js": "./src/core/balance.js?v=94",
+          "./src/core/stars.js": "./src/core/stars.js?v=94",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=94",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=94",
+          "./src/core/guide.js": "./src/core/guide.js?v=94",
+          "./src/core/modes.js": "./src/core/modes.js?v=94",
+          "./src/core/rules.js": "./src/core/rules.js?v=94",
+          "./src/core/state.js": "./src/core/state.js?v=94",
+          "./src/core/storage.js": "./src/core/storage.js?v=94",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=94",
+          "./src/physics/blobs.js": "./src/physics/blobs.js?v=94",
+          "./src/physics/challenges.js": "./src/physics/challenges.js?v=94",
+          "./src/physics/cross.js": "./src/physics/cross.js?v=94",
+          "./src/physics/flight.js": "./src/physics/flight.js?v=94",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=94",
+          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=94",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=94",
+          "./src/physics/water.js": "./src/physics/water.js?v=94",
+          "./src/physics/world.js": "./src/physics/world.js?v=94",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=94",
+          "./src/play/endless.js": "./src/play/endless.js?v=94",
+          "./src/play/input.js": "./src/play/input.js?v=94",
+          "./src/play/merges.js": "./src/play/merges.js?v=94",
+          "./src/play/session.js": "./src/play/session.js?v=94",
+          "./src/play/shots.js": "./src/play/shots.js?v=94",
+          "./src/render/art.js": "./src/render/art.js?v=94",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=94",
+          "./src/render/drawing.js": "./src/render/drawing.js?v=94",
+          "./src/render/field.js": "./src/render/field.js?v=94",
+          "./src/render/hud.js": "./src/render/hud.js?v=94",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=94",
+          "./src/render/obstacles.js": "./src/render/obstacles.js?v=94",
+          "./src/render/palette.js": "./src/render/palette.js?v=94",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=94",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=94",
+          "./src/render/scene.js": "./src/render/scene.js?v=94",
+          "./src/ui/home.js": "./src/ui/home.js?v=94",
+          "./src/physics/finale.js": "./src/physics/finale.js?v=94",
+          "./src/render/finale.js": "./src/render/finale.js?v=94",
+          "./src/physics/hazards.js": "./src/physics/hazards.js?v=94",
+          "./src/render/hazards.js": "./src/render/hazards.js?v=94",
+          "./src/physics/wild.js": "./src/physics/wild.js?v=94",
+          "./src/render/wild.js": "./src/render/wild.js?v=94",
+          "./src/sound/music.js": "./src/sound/music.js?v=94",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=94",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=94"
         }
       }
     </script>
-    <script type="module" src="src/game.js?v=93"></script>
+    <script type="module" src="src/game.js?v=94"></script>
   </body>
 </html>
 

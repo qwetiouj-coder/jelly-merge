@@ -2,8 +2,12 @@ const W = 360,
   H = 710,
   TOP = 163,
   LINE = 215,
-  FLOOR = 663,
-  DPR = Math.min(devicePixelRatio || 1, 3);
+  FLOOR = 663;
+let quality = 3;
+export function setQuality(cap) {
+  quality = cap;
+  fit();
+}
 const $ = (id) => document.getElementById(id),
   cv = $('c'),
   ctx = cv.getContext('2d'),
@@ -14,11 +18,20 @@ function availableHeight() {
   const css = getComputedStyle(document.body);
   return innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
 }
-const extra = Math.max(0, Math.min(60, (((innerWidth - 8) * H) / availableHeight() - (W - 8)) / 2));
-const viewWidth = W + 2 * extra,
+const originalWidth = Math.max(0, Math.min(60, (((innerWidth - 8) * H) / availableHeight() - (W - 8)) / 2));
+let extra = originalWidth, viewWidth = W + 2 * extra,
   L = 6 - extra;
+export function useWidth(value = originalWidth) {
+  if (value === extra) return false;
+  extra = value;
+  viewWidth = W + 2 * extra;
+  L = 6 - extra;
+  fit();
+  return true;
+}
 let S;
 function fit() {
+  const DPR = Math.min(devicePixelRatio || 1, quality);
   S = Math.min((innerWidth - 8) / (viewWidth - 8), availableHeight() / H);
   document.documentElement.style.setProperty('--game-width', W * S + 'px');
   main.style.setProperty('--field-width', (viewWidth - 8) * S + 'px');

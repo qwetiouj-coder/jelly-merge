@@ -81,6 +81,11 @@ function move(e) {
 }
 function bindInput() {
   cv.onpointerdown = (e) => {
+    if (session.finishing && !session.paused && !session.dead && !screen.page &&
+        e.button === 0 && e.isPrimary !== false) {
+      session.ultra.fast = true;
+      return;
+    }
     if (
       performance.now() < input.guardUntil ||
       session.magnet ||

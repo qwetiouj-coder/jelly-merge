@@ -14,7 +14,7 @@ export function hang(j, vine) {
 }
 
 const spans = 14;
-const span = (W - 2 * L) / spans;
+
 const bridgeTop = 392;
 export function vineY(sag, x) {
   const u = (x - L) / (W - 2 * L);
@@ -22,6 +22,7 @@ export function vineY(sag, x) {
 }
 
 function bend(bridge) {
+  const span = (W - 2 * L) / spans;
   bridge.parts.forEach((p, i) => {
     const x = L + span * i;
     const a = vineY(bridge.sag, x), b = vineY(bridge.sag, x + span);
@@ -53,7 +54,7 @@ export function installJungle(e, options, preview) {
   }
   if (session.mode === Mode.BRIDGE && (!live || live.bridge)) {
     e.bridge = { sag: live?.bridge.sag ?? 5, speed: 0, parts: Array.from({ length: spans }, () =>
-      Bodies.rectangle(0, 0, span * 1.19, 10, { ...wall, vine: true })) };
+      Bodies.rectangle(0, 0, (W - 2 * L) / spans * 1.19, 10, { ...wall, vine: true })) };
     bend(e.bridge);
     for (const part of e.bridge.parts) Body.setVelocity(part, { x: 0, y: 0 });
     Composite.add(e.world, e.bridge.parts);

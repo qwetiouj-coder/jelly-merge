@@ -3,7 +3,7 @@ import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
 import { session, time } from '../core/state.js';
-import { addScore } from '../core/storage.js';
+import { addScore, options } from '../core/storage.js';
 import { addBody, createBlob, pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
 import { damageStones, hang, rainBlob } from '../physics/obstacles.js';
 import { sticky, thaw } from '../physics/challenges.js';
@@ -59,7 +59,7 @@ function mergeEffects(n, award) {
       c: P.base,
     });
   }
-  if (session.combo === 1 && v < 256)
+  if (options.vibration && session.combo === 1 && v < 256)
     try {
       navigator.vibrate && navigator.vibrate(8);
     } catch (e) {}

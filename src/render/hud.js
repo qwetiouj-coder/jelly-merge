@@ -155,7 +155,7 @@ function panel() {
   const collecting = limited || session.mode === Mode.GOLD;
   label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
-  if (!jellyImage('cup', 113, 13, 35, 35)) cup(130, 31);
+  if (!jellyImage('cup', 114, 15, 32, 32)) cup(130, 31);
   label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
     collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(Mode.ENDLESS),
@@ -163,7 +163,7 @@ function panel() {
     40,
     !session.mode && bestFor(Mode.ENDLESS) > 99999 ? 16 : 21,
     'white',
-    'left',
+    'left', 700, 94,
   );
   if (!session.mode) {
     const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / STEP;

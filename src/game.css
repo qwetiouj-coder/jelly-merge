@@ -207,3 +207,56 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 }
 @keyframes reveal{from{opacity:0;transform:translateY(2cqw) scale(.8)}65%{transform:scale(1.04)}}
 @keyframes keyTurn{from{transform:rotate(-60deg)}70%{transform:rotate(22deg)}}
+
+/* Home shortcuts, saved run and native modal panels */
+#shortcuts{position:absolute;left:3.6%;top:1.55%;display:flex;gap:2cqw}
+#shortcuts button{width:11.5cqw;aspect-ratio:1;border:0;border-radius:0;background:var(--sky-square) center/contain no-repeat;padding-bottom:1cqw}
+#shortcuts svg{fill:none;width:60%;height:60%}
+#shortcuts #ranking{background-image:var(--mango-square)}
+#ranking img{width:72%;pointer-events:none}
+#choices.saved{top:54%}
+#menu #choices.saved .pill{height:14cqw;margin-bottom:1.7cqw;width:68%;font-size:4.7cqw}
+#menu #choices.saved #levels{--jelly-idle:var(--sky-wide);--jelly-down:var(--sky-wide-down)}
+#menu #choices.saved #continueRun{display:flex;flex-direction:column;justify-content:center;height:16cqw;line-height:1.08;gap:.45cqw}
+#savedInfo{font:700 3.4cqw/1 Oswald,sans-serif;text-transform:none;text-shadow:0 .25cqw .4cqw #1d5e59}
+#replaceRun,#preferences{container-type:inline-size;width:var(--game-width);max-width:100%;margin:auto;border:0;padding:0;overflow:visible;background:none;color:white}
+#replaceRun::backdrop,#preferences::backdrop{background:#080e32b8;backdrop-filter:blur(6px)}
+#replaceRun section,#preferences section{padding-top:14cqw}
+#preferences label{display:flex;align-items:center;justify-content:space-between;font-size:5cqw;margin-top:3cqw}
+#preferences output{font-variant-numeric:tabular-nums;color:#ffed9d}
+#preferences input[type=range]{width:100%;height:8cqw;accent-color:#94ffcb;cursor:pointer;margin:0}
+#preferences select{font:700 4.3cqw Oswald;color:white;border:1px solid #cceeff80;border-radius:3cqw;background:#47257a;padding:1.2cqw 2cqw}
+#preferences input[type=checkbox]{appearance:none;width:14cqw;height:8cqw;background:#3c2668;border-radius:5cqw;cursor:pointer;padding:1cqw;margin:0}
+#preferences input:checked{background:#26c39b}
+#vibration:before{display:block;content:'';height:6cqw;width:6cqw;border-radius:100%;background:white}
+#vibration:checked:before{transform:translateX(6cqw)}
+#preferences #learnAgain{margin-top:5cqw;font-size:4.2cqw}
+#boardCaption{color:#e0eaff;margin:1cqw 0 3cqw}
+#topRuns{list-style:none;padding:0;margin:0;counter-reset:place}
+#topRuns li{display:flex;align-items:center;justify-content:space-between;counter-increment:place;padding:1.6cqw 4cqw;border-radius:4cqw;margin-bottom:1.5cqw;background:#2c105544;font-size:5cqw}
+#topRuns li:first-child{color:#ffe27e;background:#482057aa}
+#topRuns li:before{content:counter(place);background:var(--sky-round) center/contain no-repeat;width:9cqw;height:9cqw;line-height:8cqw;color:white;font-size:4cqw}
+#topRuns li:first-child:before{background-image:var(--mango-round)}
+#totals{display:flex;gap:2cqw;margin-top:1.5cqw}
+#totals div{flex:1;min-width:0;border-radius:4cqw;background:#2b144f66;color:#e3e1ff;font-size:3.8cqw;padding:1cqw}
+#totals b{display:block;font-size:6cqw;font-variant-numeric:tabular-nums;color:white;line-height:1.24;overflow-wrap:anywhere}
+#totals #fs{color:#ffeb86}
+#over[data-state=loss] #totals #fs{color:#ffd7e8}
+#over[data-state=win] #prize:not(:empty){font-size:4cqw}
+#newBest{font-size:5cqw}
+.nodes button:disabled:not(:last-child) span{opacity:.68}
+.nodes button.sel{filter:drop-shadow(0 0 .7cqw #fff9a6) drop-shadow(0 .6cqw .6cqw #12488b)}
+.nodes button:not([data-stars=""])[data-stars]::after{color:#ffe263;letter-spacing:.1cqw;box-shadow:0 .28cqw .4cqw #1125506e}
+#nodes button:last-child img{width:72%}
+@media(prefers-reduced-motion:no-preference){
+ #menu button:not(.chapterHandle),nav button,section button{transition:transform .11s ease,filter .16s ease}
+ #menu #shortcuts button:active,section button:active,nav button:active,#menu .pill:active{transform:translateY(.5cqw) scale(.96);filter:brightness(.93)}
+ #replaceRun[open] section,#preferences[open] section,#over section,#home:not([hidden]),#map:not([hidden]){animation:panelIn .21s ease-out}
+ #jungle.breaking .chains{display:grid;place-items:center;pointer-events:none;animation:openLock 1.15s forwards}
+ #jungle.breaking #chapterLock{pointer-events:none;animation:openLock 1s .16s forwards}
+ #jungle.breaking .chains:before,#jungle.breaking .chains:after{animation:breakChain .63s .44s both}
+ #jungle.breaking .chains:after{--chain-side:-1}
+}
+@keyframes openLock{0%,55%{opacity:1}to{opacity:0;visibility:hidden}}
+@keyframes breakChain{from{translate:0 0}to{translate:calc(var(--chain-side,1)*125%) 15%}}
+@keyframes panelIn{from{opacity:0;transform:translateY(2.4cqw)}to{opacity:1;transform:translateY(0)}}

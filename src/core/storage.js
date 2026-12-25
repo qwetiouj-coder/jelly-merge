@@ -23,6 +23,15 @@ function saveValue(key, value) {
   }
 }
 const validCount = (x) => Number.isSafeInteger(x) && x >= 0;
+const settings = readValue('jelly.options', {});
+const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
+export const options = {
+  music: volume(settings?.music), effects: volume(settings?.effects),
+  vibration: settings?.vibration !== false,
+  quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,
+};
+export const saveOptions = () => saveValue('jelly.options', options);
+
 const savedTools = readValue('jtools', null, true);
 // jbest mixed all modes. Leave it intact as an archive instead of guessing its origin.
 const scores = new Map();

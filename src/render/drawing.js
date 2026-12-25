@@ -28,12 +28,13 @@ function dot(x, y, r, c) {
   C.fillStyle = c;
   C.fill();
 }
-function label(s, x, y, size, c = '#fff', align = 'center', weight = 700) {
+function label(s, x, y, size, c = '#fff', align = 'center', weight = 700, width) {
   C.font = weight + ' ' + size + 'px Oswald,system-ui';
   C.textAlign = align;
   C.textBaseline = 'middle';
   C.fillStyle = c;
-  C.fillText(s, x, y);
+  if (width) C.fillText(s, x, y, width);
+  else C.fillText(s, x, y);
 }
 function grad(y, h, ...colors) {
   const g = C.createLinearGradient(0, y, 0, y + h);

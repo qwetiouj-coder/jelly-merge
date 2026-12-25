@@ -1,0 +1,95 @@
+import { session, time } from '../core/state.js';
+import { testMap } from '../core/storage.js';
+import { extra, useWidth, L, W } from '../core/viewport.js';
+import { ledges, jungleLast } from '../core/rules.js';
+import { Composite } from '../physics/matter.js';
+import { refreshLayout } from '../physics/wild.js';
+import { reset } from './session.js';
+
+// IndexedDB preserves the shared references between particles, soft links,
+// suspended blobs and level mechanisms. Recreate listeners and caches on load.
+const slot = testMap ? 'preview' : 'release';
+let db, current, generation = 0;
+const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
+function valid(data) {
+  const s = data?.state;
+  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= jungleLast &&
+    Number.isSafeInteger(s.score) && s.score >= 0 && !s.dead && !s.finishing &&
+    data.width >= 0 && data.width <= 60 && Array.isArray(data.bodies) &&
+    Array.isArray(data.constraints) && Array.isArray(s.items) &&
+    s.items.every(j => j.hub?.owner === j && Number.isFinite(j.x + j.y));
+}
+export function loadCheckpoint(refresh) {
+  if (!globalThis.indexedDB) return;
+  try {
+    const open = indexedDB.open('jelly.runs', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('runs');
+    open.onsuccess = () => {
+      db = open.result;
+      if (generation) return write();
+      const request = db.transaction('runs').objectStore('runs').get(slot);
+      request.onsuccess = () => {
+        if (generation || !valid(request.result)) return;
+        current = request.result;
+        refresh();
+      };
+    };
+  } catch { /* Private browsing can restrict storage. */ }
+}
+function write() {
+  if (!db) return;
+  try {
+    const runs = db.transaction('runs', 'readwrite').objectStore('runs');
+    if (current) runs.put(current, slot);
+    else runs.delete(slot);
+  } catch { /* The in-memory copy remains usable. */ }
+}
+export function discardCheckpoint() {
+  generation++;
+  current = null;
+  write();
+}
+export const checkpoint = () => current?.state;
+export function saveCheckpoint() {
+  const s = session, e = s.engine;
+  if (!e || s.dead) return;
+  if (s.finishing) return discardCheckpoint();
+  const state = { ...s, engine: null, forecast: null, twinForecast: null,
+    guide: [], secondGuide: [], dirty: true, effects: [], paused: false };
+  const geometry = Object.fromEntries(mechanisms.map(k => [k, e[k]]));
+  const data = { version: 1, state, geometry, width: extra, clock: time.now,
+    gravity: e.gravity, timestamp: e.timing.timestamp,
+    bodies: e.world.bodies, constraints: e.world.constraints };
+  generation++;
+  // Paused worlds never advance before resume, so old browsers can keep
+  // a direct reference until the next game starts.
+  try { current = structuredClone(data); } catch { current = data; }
+  write();
+}
+export function boardWidth(value) {
+  if (!useWidth(value)) return;
+  ledges[0][0] = L;
+  ledges[1][0] = W - L - 76;
+  refreshLayout();
+}
+export function restoreCheckpoint() {
+  if (!valid(current)) return false;
+  const data = current;
+  boardWidth(data.width);
+  session.mode = data.state.mode;
+  reset();
+  const e = session.engine;
+  Object.assign(session, data.state, { engine: e });
+  Object.assign(e, data.geometry);
+  Object.assign(e.gravity, data.gravity);
+  e.timing.timestamp = data.timestamp;
+  time.now = data.clock;
+  // A fresh tab starts Matter's allocator at zero. Avoid duplicate pair IDs.
+  const nextId = globalThis.Matter.Common.nextId;
+  for (const body of data.bodies) for (const part of body.parts) part.id = nextId();
+  for (const link of data.constraints) link.id = nextId();
+  Composite.clear(e.world, false, true);
+  Composite.add(e.world, [...data.bodies, ...data.constraints]);
+  discardCheckpoint();
+  return true;
+}

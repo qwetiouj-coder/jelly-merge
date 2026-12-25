@@ -38,6 +38,8 @@ function element() {
     },
     cloneNode: element,
     focus: noop,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
     before: noop,
     events: {},
     addEventListener(name, fn) {
@@ -227,6 +229,87 @@ async function run() {
     const e = { pointerId: 7, button: 0, clientX: (x + extra) * S, clientY: y * S };
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
+  }
+  if (process.argv.includes('--resume')) {
+    const { saveCheckpoint, restoreCheckpoint, checkpoint, boardWidth } = await import('../src/play/checkpoint.js');
+    const { options } = await import('../src/core/storage.js');
+    player.completed = player.jungleCompleted = 27;
+    for (let mode = 0; mode <= 54; mode++) {
+      play(mode);
+      pointer('down', 165, 332);
+      pointer('up', 178, 415);
+      step(45);
+      updateGuide();
+      render();
+      show(false);
+      const old = s.items;
+      const snapshot = checkpoint();
+      assert.ok(snapshot && snapshot.items !== old, 'clone ' + mode);
+      assert.equal(snapshot.shots, 1);
+      const points = s.score;
+      const coords = old.map(j => [j.x, j.y, j.v]);
+      get('mainMenu').onclick();
+      assert.equal(screen.page, 'home');
+      assert.ok(!get('continueRun').hidden);
+      get('infinite').onclick();
+      assert.ok(get('replaceRun').open);
+      get('replaceNo').onclick();
+      assert.ok(checkpoint() && !get('replaceRun').open);
+      get('continueRun').onclick();
+      input.guardUntil = 0;
+      assert.equal(screen.page, '');
+      assert.equal(s.score, points);
+      assert.ok(!s.paused && s.mode === mode);
+      assert.deepEqual(s.items.map(j => [j.x, j.y, j.v]), coords);
+      assert.ok(s.items.every(j => j.hub.owner === j && s.engine.world.bodies.includes(j.hub)));
+      updateGuide();
+      render();
+      step(42);
+      assert.ok(s.items.every(j => Number.isFinite(j.x + j.y)));
+      assert.ok(s.current);
+      pointer('down', 165, 270);
+      pointer('up', 175, 315);
+      step(30);
+      assert.equal(s.shots, 2, 'resume throw ' + mode);
+    }
+    play(1);
+    step(40);
+    saveCheckpoint();
+    boardWidth(60);
+    assert.ok(restoreCheckpoint());
+    assert.equal((await import('../src/core/viewport.js')).extra, extra);
+    for (const id of ['music','effects']) {
+      get(id).value = '35';
+      get(id).oninput();
+      assert.equal(options[id], 35);
+    }
+    get('quality').value = '1';
+    const width = canvas.width;
+    get('quality').onchange();
+    assert.ok(canvas.width < width);
+    get('vibration').checked = false;
+    get('vibration').onchange();
+    const reload = await import('../src/core/storage.js?options');
+    assert.deepEqual(reload.options, {music:35, effects:35, vibration:false, quality:1});
+    const { beginUltra } = await import('../src/play/endless.js');
+    let normal;
+    for (const fast of [false, true]) {
+      play(0);
+      s.score = 420;
+      const expected = s.score + s.items.reduce((n,j) => n + j.v, 0);
+      beginUltra();
+      if (fast) pointer('down', 160, 370);
+      let ticks = 0;
+      while (!s.dead && ++ticks < 500) step();
+      assert.equal(s.score, expected);
+      assert.equal(s.shots, 0);
+      if (!fast) normal = ticks;
+      else assert.ok(ticks < normal / 2);
+      assert.equal(checkpoint(), undefined);
+    }
+    assert.equal(JSON.parse(storage.get('jelly.runs.top5')).length, 2);
+    console.log('Passed resume and next shot in 55 modes, saved settings, local rankings and accelerated bonus');
+    return;
   }
   if (process.argv.includes('--guide')) {
     const { ruleFor, dangerRule, toolRules } = await import('../src/core/guide.js');

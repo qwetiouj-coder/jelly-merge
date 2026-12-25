@@ -1,6 +1,6 @@
 import { Mode } from '../core/modes.js';
 import { screen, session } from '../core/state.js';
-import { player } from '../core/storage.js';
+import { player, options } from '../core/storage.js';
 
 // Stream only the active scene. Keep a single media element for mobile
 // autoplay permissions and route it through Web Audio for reliable volume.
@@ -40,6 +40,6 @@ export function musicScene() {
     level.gain.setValueAtTime(0, t);
   }
   const target = !screen.page && session.dead ? volume * 0.48 : volume;
-  level.gain.setTargetAtTime(target, t, 0.15);
+  level.gain.setTargetAtTime(target * options.music / 100, t, 0.15);
   if (track.paused) track.play().catch(() => {}); // Retry on the next gesture.
 }
