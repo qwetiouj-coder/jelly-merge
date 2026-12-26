@@ -793,6 +793,9 @@ async function run() {
     assert.equal(get('jungleProgress').textContent, 'Пройдено 1 из 27');
     assert.equal(get('nodes').children[26].className, 'done');
     assert.equal(get('nodes').children[26].dataset.earned, '1');
+    for (const n of [1, 5, 7, 10, 27]) assert.ok(get('nodes').children[n - 1].innerHTML.includes('<span>' + n + '</span>'));
+    assert.match(get('oceanStars').textContent, /^Рекорд /);
+    assert.doesNotMatch(get('oceanStars').textContent, /≤/);
     assert.equal(get('nodes').children[2].dataset.earned, '0');
     assert.deepEqual([4,6,9].map(i => get('nodes').children[i].dataset.tool), ['knife','hammer','magnet']);
     assert.equal(get('jungleNodes').children[10].className, 'done');

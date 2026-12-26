@@ -8,7 +8,6 @@ import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { forestTheme, input, screen, session } from '../core/state.js';
-import { starLimits } from '../core/stars.js';
 import { gateStars, cloudOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
@@ -26,13 +25,9 @@ let jungleSelected = jungleFirst, skySelected = cloudFirst;
 const onSky = () => main.classList.contains('skyMap');
 function criteria(n) {
   const upper = n >= jungleFirst, sky = n >= cloudFirst;
-  const [two, three] = starLimits(n);
   const el = $(sky ? 'skyStars' : upper ? 'jungleStars' : 'oceanStars');
-  const star = '<i aria-hidden="true"></i>';
-  el.innerHTML = 'Броски   ' + star.repeat(2) + ' ≤ ' + two + '    ' + star.repeat(3) + ' ≤ ' + three;
-  el.setAttribute('aria-label', 'Две звезды до ' + two + ' бросков, три до ' + three);
   const best = bestThrows(n);
-  el.dataset.best = 'Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : '');
+  el.textContent = 'Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : '');
   const counter = $(sky ? 'skyProgress' : upper ? 'jungleProgress' : 'progress');
   const count = chapterStars(sky ? cloudFirst : upper ? jungleFirst : 1);
   const max = sky ? clouds.length * 3 : 81;
@@ -129,18 +124,17 @@ function choose(n) {
 }
 places.forEach(([x, y], i) => {
   const b = document.createElement('button');
-  if (i === places.length - 1) b.innerHTML = '<img src="assets/key.webp" alt="">';
-  else b.innerHTML = '<span>' + (i + 1) + '</span>';
+  b.innerHTML = '<span>' + (i + 1) + '</span>';
   b.disabled = !unlocked(i + 1);
   b.style.left = (x - 21.6) / 3.6 + '%';
   b.style.top = (y - 21.6) / 7.1 + '%';
   b.onclick = () => choose(i + 1);
   $('nodes').append(b);
   const node = b.cloneNode(true);
-  if (i === places.length - 1) node.innerHTML = '<span>27</span>';
+  if (i === places.length - 1) b.innerHTML = '<img src="assets/key.webp" alt="">' + b.innerHTML;
   const tool = tools.find(t => t.level === i + 1);
   if (tool) b.dataset.tool = tool.icon;
-  if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">';
+  if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">' + b.innerHTML;
   appendStars(b);
   appendStars(node);
   node.disabled = !unlocked(jungleFirst + i);
