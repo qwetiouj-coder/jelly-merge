@@ -166,7 +166,7 @@ function panel() {
     'left', 700, 94,
   );
   if (!session.mode) {
-    const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / STEP;
+    const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / session.clearStep;
     jellyBar(20, 54, 320, 18, progress);
   }
   if (session.finishing) return;

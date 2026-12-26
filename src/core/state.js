@@ -39,6 +39,7 @@ function createSession(level) {
     quiet: 0,
     danger: 0,
     nextClear: STEP,
+    clearStep: STEP,
     sweep: null,
     notice: '',
     noticeUntil: 0,

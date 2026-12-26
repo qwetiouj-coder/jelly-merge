@@ -19,6 +19,29 @@ const tau = Math.PI * 2;
 const bells = Array.from({ length: 5 }, (_, i) => 'combo_step_' + (i + 1));
 const inGame = '1_bonus_in_game', endGame = '2_bonus_game_end', victory = '3_level_complete';
 
+const pops = ['pop_1_soft', 'pop_2_crisp', 'pop_3_jelly', 'pop_4_water', 'pop_5_glass', 'pop_6_double'];
+const mini = ['mini_bonus_1_ding', 'mini_bonus_2_triple', 'mini_bonus_3_sparkle', 'mini_bonus_4_bubbles'];
+let sweepLoading = false;
+function prepareSweep() {
+  if (!audible() || screen.page || session.mode !== Mode.ENDLESS || sweepLoading) return;
+  const missing = [...pops, ...mini].filter(name => !bank.has(name));
+  if (!missing.length) return;
+  sweepLoading = true;
+  Promise.all(missing.map(loadEffect))
+    .then(() => { sweepLoading = false; });
+}
+
+export function sweepSound(index, finale = false) {
+  if (!audible()) return;
+  const number = session.sweep?.number ?? 1;
+  const i = (index - 1) % pops.length;
+  const name = finale ? mini[(number - 1) % mini.length] : pops[i];
+  if (!bank.has(name)) return bonusSound(Math.max(1, index), .8, finale);
+  const volume = finale ? .68 : [.58, .69, .48, .6, .69, .65][i];
+  sound(name, volume, 1, 0, 'bell');
+  duckMusic(finale ? .65 : .26);
+}
+
 async function loadEffect(name) {
   try {
     const response = await fetch('assets/sfx/' + name + '.mp3?v=48');
@@ -63,6 +86,7 @@ function unlock() {
     }
   }
   startMusic(ctx, master);
+  prepareSweep();
   syncAmbience();
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
 }
@@ -447,12 +471,14 @@ export function applyVolume() {
     clearVoices('tap');
   }
   musicScene();
+  prepareSweep();
   syncAmbience();
 }
 export function soundScene() {
   if (screen.page || session.paused || !enabled()) silenceGame();
   if (!enabled()) clearVoices('tap');
   musicScene();
+  prepareSweep();
   syncAmbience();
 }
 
