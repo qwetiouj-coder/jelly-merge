@@ -1,4 +1,4 @@
-import { inJungle } from '../core/rules.js';
+import { forestTheme } from '../core/state.js';
 
 const COL = {
   red: '#ff495e',
@@ -39,7 +39,7 @@ const jungleColors = [
 ];
 const cache = {};
 function pal(v) {
-  const forest = inJungle() && v >= 2,
+  const forest = forestTheme() && v >= 2,
     key = forest ? 'j' + v : v;
   if (cache[key]) return cache[key];
   const c = forest ? jungleColors[(Math.log2(v) - 1) % jungleColors.length] : COL[v] || '#ffffff',

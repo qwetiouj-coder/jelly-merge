@@ -1,10 +1,9 @@
-import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
 import { prizeSound, silenceGame, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
-import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
+import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
-import { input, screen, session } from '../core/state.js';
+import { forestTheme, input, screen, session } from '../core/state.js';
 import { starLimits } from '../core/stars.js';
 import { bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
@@ -33,7 +32,7 @@ function criteria(n) {
 }
 function mark(node, n) {
   const count = stars(n);
-  node.dataset.stars = count ? '★'.repeat(count) : '';
+  node.dataset.earned = String(count);
   return count ? ', звёзд ' + count + ' из 3' : '';
 }
 function chooseJungle(n) {
@@ -84,7 +83,15 @@ places.forEach(([x, y], i) => {
   const node = b.cloneNode(true);
   if (i === places.length - 1) node.innerHTML = '<span>27</span>';
   const tool = tools.find(t => t.level === i + 1);
+  if (tool) b.dataset.tool = tool.icon;
   if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">';
+  for (const button of [b, node]) {
+    const trio = document.createElement('span');
+    trio.className = 'trio';
+    trio.setAttribute('aria-hidden', 'true');
+    trio.innerHTML = '<i></i><i></i><i></i>';
+    button.append(trio);
+  }
   node.disabled = !unlocked(jungleFirst + i);
   node.onclick = () => chooseJungle(jungleFirst + i);
   $('jungleNodes').append(node);
@@ -139,7 +146,7 @@ function page(name, fromHome = false) {
   releaseHome();
   screen.page = name;
   document.body.classList.toggle('home', name === 'home');
-  main.classList.toggle('forestGame', inJungle());
+  if (name) main.classList.toggle('forestGame', false);
   cancel();
   closeDialog();
   $('menu').hidden = !name;
@@ -160,6 +167,7 @@ function restart() {
   discardCheckpoint();
   boardWidth();
   reset();
+  main.classList.toggle('forestGame', forestTheme());
   soundScene();
   closeDialog();
 }
@@ -175,6 +183,7 @@ bindMenu(play, () => {
   session.mode = data.mode;
   page('');
   if (restoreCheckpoint()) {
+    main.classList.toggle('forestGame', forestTheme());
     input.guardUntil = performance.now() + 200;
     soundScene();
   } else page('home');
@@ -203,6 +212,8 @@ function stats(end) {
   $('summary').hidden = true;
   $('collect').hidden = true;
   const text = $('runStats');
+  text.hidden = !end;
+  if (!end) return;
   if (!mode) {
     text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
       '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
@@ -248,16 +259,6 @@ function show(end) {
   earlyPress = false;
   readyAt = end ? performance.now() + 420 : 0;
   $('unlocked').hidden = true;
-  $('lesson').hidden = end;
-  if (!end) {
-    const id = unlockTool(session.mode);
-    const lines = [...ruleFor(session.mode)];
-    if (id >= 0) lines.push(...toolRules[id]);
-    if (session.mode === Mode.ENDLESS) lines.push('После слияний блобы лопаются по одному', 'Множитель растёт от ×2 до конца серии');
-    if (session.mode === Mode.TUTORIAL) lines.push('Внизу поля для сильного броска тяни вверх');
-    if (session.mode !== Mode.TARGET) lines.push(dangerRule[1]);
-    $('lesson').textContent = lines.join('\n');
-  }
   $('prize').textContent = '';
   $('advance').hidden = true;
   $('over').dataset.state = end ? (session.won ? 'win' : 'loss') : 'pause';

@@ -16,7 +16,7 @@ const jellyUI = Object.fromEntries(
     hammerFrame: 'assets/ui/boost/mango.svg',
     toolActive: 'assets/ui/boost/lime.svg',
     badge: 'assets/ui/round/grape-idle.svg',
-    star: 'assets/star.webp',
+    scoreBlob: 'assets/ui/score-blob.svg',
   }).map(([name, src]) => {
     const img = new Image();
     img.src = src;

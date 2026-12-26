@@ -43,6 +43,7 @@ function createSession(level) {
     sweep: null,
     notice: '',
     noticeUntil: 0,
+    endlessForest: level === Mode.ENDLESS && Math.random() < .5,
     mixedShapes: level === Mode.ENDLESS && Math.random() < 0.25,
     current: null,
     preview: null,
@@ -72,6 +73,9 @@ function createSession(level) {
   };
 }
 const session = createSession(0);
+// Visual theme only. Shape rules and collision logic still use the actual chapter.
+export const forestTheme = () => !screen.page &&
+  (session.mode >= Mode.JUNGLE || (session.mode === Mode.ENDLESS && session.endlessForest));
 const input = { guardUntil: 0, drag: null, press: null, cut: null, tool: -1, aim: false, power: 0, dx: 0, dy: 1 };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 

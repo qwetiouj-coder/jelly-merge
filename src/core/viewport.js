@@ -29,6 +29,8 @@ export function useWidth(value = originalWidth) {
   fit();
   return true;
 }
+// Render and hit-test the same booster centres, even on wider fields.
+export const toolCenter = i => L + 30 + 51 * i;
 let S;
 function fit() {
   const DPR = Math.min(devicePixelRatio || 1, quality);
