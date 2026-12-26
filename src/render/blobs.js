@@ -4,7 +4,7 @@ import { Mode } from '../core/modes.js';
 import { clamp, screen, session, time } from '../core/state.js';
 import { H, cv, extra, viewWidth } from '../core/viewport.js';
 import { bead, profile } from '../physics/blobs.js';
-import { C, dot, grad, star } from './drawing.js';
+import { C, dot, grad, star, withContext } from './drawing.js';
 import { pal } from './palette.js';
 
 // Filter only the displayed surface. Fast throws still follow the simulation.
@@ -196,7 +196,67 @@ function fits(h, x, y, w, b) {
 }
 
 const metrics = new Map();
-document.fonts?.addEventListener('loadingdone', () => metrics.clear());
+const sprites = new Map();
+document.fonts?.addEventListener('loadingdone', () => {
+  metrics.clear();
+  sprites.clear();
+});
+
+// Test the actual hull, not velocity: a fast throw can still be round,
+// and a stationary blob can be pressed into an irregular gap.
+function nearlyRound(h, x, y, w, b) {
+  if (Math.abs(w - b) > w * .10) return false;
+  const rx = 2 / w, ry = 2 / b;
+  const tolerance = Math.min(.16, 9 / Math.max(w, b));
+  for (const point of h) {
+    const u = (point[0] - x) * rx, v = (point[1] - y) * ry;
+    if (Math.abs(u*u + v*v - 1) > tolerance) return false;
+  }
+  return true;
+}
+
+// One sprite per value, shared by every matching planet. Bake the label
+// only for round bodies, where the label scales with the diameter.
+function roundPlanet(value, color, left, top, w, b) {
+  let tile = sprites.get(value);
+  const diameter = 27 + 11 * Math.log2(value);
+  const pad = 2;
+  if (!tile) {
+    tile = document.createElement('canvas');
+    tile.width = tile.height = (diameter + pad * 2) * 2;
+    const g = tile.getContext('2d');
+    g.scale(2, 2);
+    g.translate(pad, pad);
+    g.beginPath();
+    g.arc(diameter/2, diameter/2, diameter/2 - .45, 0, Math.PI * 2);
+    g.lineWidth = 2;
+    g.strokeStyle = color;
+    g.stroke();
+    g.clip();
+    withContext(g, () => planetTexture(value, 0, 0, diameter, diameter));
+    g.strokeStyle = '#ffffff65';
+    g.lineWidth = 4;
+    g.stroke();
+    const str = String(value);
+    g.font = '700 40px Oswald,sans-serif';
+    g.textAlign = 'center';
+    const m = g.measureText(str);
+    const scale = diameter * Math.min(.74 / m.width, .54 / 40);
+    g.translate(diameter / 2, diameter * .538);
+    const sy = Math.min(diameter * .54 / 40, scale * 1.14);
+    g.scale(scale, sy);
+    g.lineJoin = 'round';
+    g.lineWidth = 4.5;
+    g.strokeStyle = '#312063';
+    g.fillStyle = '#fff';
+    const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    g.strokeText(str, 0, offset);
+    g.fillText(str, 0, offset);
+    sprites.set(value, tile);
+  }
+  const dx = pad * w / diameter, dy = pad * b / diameter;
+  C.drawImage(tile, left - dx, top - dy, w + dx * 2, b + dy * 2);
+}
 
 function draw(j, k = 1) {
   const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
@@ -227,6 +287,12 @@ function draw(j, k = 1) {
     b = bot - top,
     x = (left + right) / 2,
     y = (top + bot) / 2;
+  if (planet && j.hub && j.shape === 'circle' && j.v <= 128 && !j.pull && !j.poke &&
+      !session.faces && k === 1 && j.sc === 1 && nearlyRound(h, x, y, w, b)) {
+    roundPlanet(j.v, planet[1], left, top, w, b);
+    j.textPose = null;
+    return;
+  }
   C.save();
   if (planet && j.v === 256) saturn(x, y, w, b, false);
   if (j.rain) C.globalAlpha *= 0.48;
