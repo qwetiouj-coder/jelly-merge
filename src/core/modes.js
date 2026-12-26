@@ -62,7 +62,7 @@ export const Mode = Object.freeze({
   FLOAT: 59,
   HUNGRY: 60,
   ORBIT: 61,
-  BINARY: 62,
+  ATTRACTION: 62,
   SOLAR_WIND: 63,
   METEORS: 64,
   PORTALS: 65,

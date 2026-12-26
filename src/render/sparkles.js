@@ -1,7 +1,8 @@
 import { Mode } from '../core/modes.js';
-import { clamp, session, time } from '../core/state.js';
+import { galaxy, kingdom, locationFor } from '../core/cloud.js';
+import { clamp, forestTheme, session, time } from '../core/state.js';
 import { L, W } from '../core/viewport.js';
-import { C, dot, grad, label, withContext } from './drawing.js';
+import { C, dot, grad, label, star, withContext } from './drawing.js';
 import { outline, path } from './blobs.js';
 import { pal } from './palette.js';
 
@@ -65,7 +66,7 @@ export function afterglow() {
   ghosts.length = alive;
 }
 
-// A short fan of hearts shares one timer and the original spawn chance.
+// A short fan of location icons shares one timer and the original spawn chance.
 export function drawHeart() {
   if (!heart) return;
   const age = time.now - heart.start;
@@ -82,12 +83,41 @@ export function drawHeart() {
     C.rotate(lane * 0.35 - 0.15 + 0.25 * t);
     C.globalAlpha = Math.min(1, (1 - t) * 3);
     C.scale(pop, pop);
-    paintHeart();
+    paintRewardIcon();
     C.restore();
   }
 }
 
-export function paintHeart() {
+const leaf = new Path2D('M-9 10 Q-20 -9 12 -14 Q16 15 -9 10Z');
+const veins = new Path2D('M-12 14 L7 -8 M-4 5 L-5 -3 M0 0 L6 0');
+const shell = new Path2D('M-5 10 L-14 -2 Q-16 -9 -9 -9 Q-6 -15 0 -12 Q6 -15 9 -9 Q16 -9 14 -2 L5 10 Q9 15 0 13 Q-9 15 -5 10Z');
+const ribs = new Path2D('M-2 8 L-9 -7 M2 8 L9 -7 M0 7 V-10');
+export function paintRewardIcon() {
+  const region = locationFor(session.mode);
+  if (region === galaxy) {
+    C.lineJoin = 'round';
+    C.lineWidth = 3;
+    C.strokeStyle = '#fff8cd';
+    star(0, 0, 14, grad(-14, 28, '#fff68c', '#ffc62d', '#ff8312'), 5);
+    C.stroke();
+    dot(-3, -3, 2, '#fff');
+    return;
+  }
+  if (region !== kingdom) {
+    const green = forestTheme();
+    const icon = green ? leaf : shell;
+    C.lineJoin = C.lineCap = 'round';
+    C.lineWidth = 3;
+    C.strokeStyle = green ? '#eeffd5' : '#fff6e2';
+    C.stroke(icon);
+    C.fillStyle = green ? grad(-14, 26, '#d6ff54', '#75de30', '#0ba96e')
+      : grad(-13, 26, '#fff1c1', '#ffac84', '#fc6385');
+    C.fill(icon);
+    C.lineWidth = 1.8;
+    C.strokeStyle = green ? '#168f51' : '#df5475';
+    C.stroke(green ? veins : ribs);
+    return;
+  }
   C.beginPath();
   C.moveTo(0, 13);
   C.bezierCurveTo(-26, -3, -9, -21, 0, -9);
