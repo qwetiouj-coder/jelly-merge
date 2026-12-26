@@ -1,3 +1,4 @@
+import { spaceArt, onPlanetsReady } from './space.js';
 import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
 import { shakeField } from './hazards.js';
@@ -72,6 +73,7 @@ function paintPile() {
 // One reusable transparent layer at the original pixel density. The animated
 // background, guide and rewards stay outside it. Let labels settle first.
 let layer, cachedItems, cachedPhase, quietFrames = 0;
+onPlanetsReady(() => { cachedItems = null; });
 document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
 function drawPile() {
   const items = session.items;
@@ -118,7 +120,7 @@ function render() {
     jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
-    trajectory(session.current, session.guide);
+    if (!session.vortex) trajectory(session.current, session.guide);
     draw(session.current);
     if (session.twin) {
       trajectory(session.twin, session.secondGuide);
@@ -135,6 +137,7 @@ function render() {
   motionArt();
   decor();
   rewards.field();
+  spaceArt();
   trails();
   afterglow();
   if (session.magnet) {

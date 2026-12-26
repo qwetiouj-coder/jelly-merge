@@ -20,20 +20,20 @@ export const clouds = [
 ];
 
 export const spaceFirst = Mode.ORBIT;
-export const spaceLast = Mode.SUPERNOVA;
+export const spaceLast = Mode.BLACK_HOLE;
 const islands = [
   { title: 'Орбита', hint: 'На орбите слабая гравитация', detail: 'Дождись приземления перед броском',
-    goal: 5000, limits: [95, 70], gravity: .38 },
+    goal: 5000, limits: [95, 70] },
   { title: 'Двойная звезда', hint: 'Одинаковые числа идут парами', detail: 'Целься в первое желе вторым броском',
     goal: 7500, limits: [100, 72] },
   { title: 'Солнечный ветер', hint: 'Ветер меняется после каждого броска', detail: 'Следи за стрелкой и целься против ветра',
     goal: 6000, limits: [110, 82], wind: 8 },
-  { title: 'Кометы', hint: 'Каждый четвёртый блоб — радуга', detail: 'Попади радугой в крупный блоб, чтобы удвоить его',
-    goal: 9500, limits: [85, 58], comet: 4 },
-  { title: 'Пульсар', hint: 'За создание 32 и 64 — двойные очки', detail: 'Гравитация сильнее, блобы падают быстрее',
-    goal: 8500, limits: [110, 80], gravity: 1.65 },
-  { title: 'Сверхновая', hint: 'Слабая гравитация и переменный ветер', detail: 'Каждый пятый бросок даёт радугу',
-    goal: 11000, limits: [105, 75], gravity: .55, wind: 6, comet: 5 },
+  { title: 'Метеориты', hint: 'Броски вдвое мощнее', detail: 'Первый удар слегка отталкивает соседей',
+    goal: 7000, limits: [110, 80] },
+  { title: 'Порталы', hint: 'Порталы связывают пол и стену', detail: 'Освободи выход и направь блоб во вход',
+    goal: 7500, limits: [115, 85] },
+  { title: 'Чёрная дыра', hint: 'Каждые 5 бросков появляется чёрная дыра', detail: 'Она закрутит блобы и отпустит их',
+    goal: 11000, limits: [110, 80] },
 ];
 export const kingdom = {
   id: 'cloud', name: 'Облачное королевство', first: cloudFirst, last: cloudLast, levels: clouds,

@@ -103,7 +103,7 @@ export function paintHeart() {
 // Sample positions on simulation ticks so the ribbon follows curved flights
 // consistently at 30, 60 and 120 Hz. Idle blobs allocate nothing.
 export function trackFall(j) {
-  if (j.v < 8 || j.rain || reduced.matches || j.vy < 2.3) return;
+  if (j.rain || reduced.matches || (session.mode === Mode.METEORS ? !j.meteor : j.v < 8 || j.vy < 2.3)) return;
   const h = j.trail ??= new Float32Array(24);
   if (!h[2] || time.now - h[2] > 0.05 || Math.abs(j.x - h[0]) + Math.abs(j.y - h[1]) > 50) h.fill(-10);
   h.copyWithin(3, 0, 21);
@@ -119,15 +119,17 @@ export function trails() {
     const j = session.items[k], h = j.trail;
     if (!h || time.now - h[2] > 0.14 || h[5] < 0) continue;
     count++;
-    const color = pal(session.mode === Mode.RED ? 'red' : j.v);
+    const meteor = session.mode === Mode.METEORS;
+    const color = meteor ? { base: '#ff722d', lo: '#fff098' } : pal(session.mode === Mode.RED ? 'red' : j.v);
     C.save();
     C.globalCompositeOperation = 'lighter';
     for (let i = 21; i >= 3; i -= 3) {
       const strength = 1 - (time.now - h[i + 2]) / 0.16;
       if (strength <= 0) continue;
       const r = j.r * (0.25 + 0.68 * strength);
-      C.globalAlpha = strength * 0.15;
+      C.globalAlpha = strength * (meteor ? .55 : .15);
       dot(h[i], h[i + 1], r, color.base);
+      if (meteor) dot(h[i], h[i + 1], r * .54, '#ffdf64');
       C.globalAlpha = strength * 0.42;
       dot(h[i] - r * 0.63, h[i + 1], 1.7 + strength, color.lo);
       dot(h[i] + r * 0.62, h[i + 1], 1.3, '#fff');

@@ -1,3 +1,4 @@
+import { hole } from '../physics/space.js';
 import { guideThrow } from '../core/guide.js';
 import { gearRadius } from '../physics/finale.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
@@ -162,6 +163,7 @@ function bindInput() {
     if (session.twin) launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
+    if (session.mode === Mode.BLACK_HOLE && session.shots % hole.period === 0) session.vortex = hole.duration;
     guideThrow(input.power);
     if (!session.mode) session.bestBlob = Math.max(session.bestBlob, session.current.v);
     if (session.mode === Mode.RAIN && session.shots % 5 === 0) session.rainDelay = 12;

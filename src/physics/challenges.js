@@ -199,11 +199,11 @@ function startingRow(mode) {
       return [[55, 16], [132, 8], [228, 8], [305, 16]];
     case Mode.SOLAR_WIND:
       return [[48, 4], [113, 8], [210, 32], [301, 16]];
-    case Mode.COMETS:
+    case Mode.METEORS:
       return [[78, 64], [180, 2], [282, 32]];
-    case Mode.PULSAR:
-      return [[45, 16], [109, 8], [180, 32], [251, 8], [315, 16]];
-    case Mode.SUPERNOVA:
+    case Mode.PORTALS:
+      return [[49, 16], [311, 8]];
+    case Mode.BLACK_HOLE:
       return [[65, 64], [180, 128], [295, 64]];
     case Mode.SLEEPY:
       return [[43, 4], [102, 8], [180, 2], [245, 16], [313, 4]];
