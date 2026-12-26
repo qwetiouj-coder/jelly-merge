@@ -121,8 +121,7 @@ function doMerges() {
     session.lastMerge = time.now;
     session.mergesMade++;
     session.peakCombo = Math.max(session.peakCombo, session.combo);
-    const pulse = session.mode === Mode.PULSAR && (v === 32 || v === 64);
-    const award = v * session.combo * (pulse ? 2 : 1) + (session.mode === Mode.ONES ? ONES_BONUS : 0);
+    const award = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
     addScore(award);
     session.bestBlob = Math.max(session.bestBlob, v);
     damageStones(n);

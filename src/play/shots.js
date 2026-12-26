@@ -15,7 +15,11 @@ import { build, stepWorld } from '../physics/world.js';
 
 import { wildForce, pipeIntake } from '../physics/wild.js';
 
-const SHOT_SPEED = 11;
+// Even a tap launches a meteor. Full draws have twice the normal velocity.
+function speed() {
+  const normal = 11 * input.power;
+  return session.mode === Mode.METEORS ? 2 * (normal || 5) : normal;
+}
 
 function nextShotValue() {
   if (session.mode === Mode.BINARY && session.shots % 2 === 0) return session.nextValue;
@@ -83,8 +87,7 @@ function spawn() {
     session.twin = session.bonus ? createBlob(270, TOP, drawValue(session, session.secondaryBag)) : null;
   if (session.bonus) session.current.x = 105;
   session.current.wild = session.wildNext;
-  session.wildNext = level?.comet ? (session.shots + 2) % level.comet === 0 :
-    session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
+  session.wildNext = session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
   session.current.hard = session.nextHard;
   session.nextHard = session.mode === Mode.DENSE && Math.random() < 0.33;
 
@@ -107,13 +110,14 @@ function launch(world, pj) {
   if (session.mode === Mode.DARK && world === session.engine.world)
     j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
   if (session.mode === Mode.SLEEPY) j.thrown = true;
+  if (session.mode === Mode.METEORS) j.meteor = true;
   j.wild = pj.wild;
   j.wind = session.wind;
   j.hard = pj.hard;
   addBody(
     j,
-    input.dx * input.power * SHOT_SPEED,
-    input.dy * input.power * SHOT_SPEED + (session.mode === Mode.GRAVITY ? 2 : 0),
+    input.dx * speed(),
+    input.dy * speed() + (session.mode === Mode.GRAVITY ? 2 : 0),
     world,
   );
   return j;
@@ -145,7 +149,7 @@ function contact(pair) {
 // keep the full solver, including wall contact, wind and obstacle motion.
 function* forecast(pj, batch) {
   const limit = session.mode === Mode.MOON ? 950 : 350;
-  const direct = freeFlight(pj, input.power * SHOT_SPEED, limit);
+  const direct = freeFlight(pj, speed(), limit);
   if (direct) return direct;
   const sim = build(true), j = launch(sim.world, pj), points = [];
   const start = session.elapsed;

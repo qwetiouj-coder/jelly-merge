@@ -1,3 +1,4 @@
+import { hole } from '../physics/space.js';
 import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
 import { LINE, extra, toolCenter } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
@@ -246,6 +247,11 @@ function panel() {
     label('Собери 256 на лиане, чтобы порвать её', 180, 686, 13);
   else if (session.mode === Mode.RAIN)
     label('Ходов до капли · ' + (5 - session.shots % 5) + '     Капли без очков', 180, 686, 13);
+  else if (session.mode === Mode.BLACK_HOLE && session.shots) {
+    const left = hole.period - session.shots % hole.period;
+    label(session.vortex ? 'Блобы на орбите!' : 'Бросков до чёрной дыры · ' + left, 180, 686, 13,
+      left === 1 ? '#ffb781' : '#ffefbf');
+  }
   else if (session.mode >= Mode.SLEEPY) label(ruleFor(session.mode)[0], 180, 686, 13, '#ffefbf', 'center', 700, 330);
   else if (session.mode >= Mode.GEYSER) label(jungleHint(), 180, 686, 13);
   else if (session.mode === Mode.ONES) {

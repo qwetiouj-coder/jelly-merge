@@ -82,7 +82,14 @@ Object.assign(globalThis, {
   addEventListener(name, fn) { events[name] = fn; },
   requestAnimationFrame: noop,
   matchMedia: () => ({ matches: false }),
-  Image: class {},
+  Image: class {
+    set src(url) {
+      if (url === 'assets/planets.webp') {
+        this.naturalWidth = 800;
+        this.complete = true;
+      }
+    }
+  },
   Path2D: class {
     moveTo() {}
     lineTo() {}
@@ -249,6 +256,61 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--space')) {
+    const { planetFor } = await import('../src/render/space.js');
+    const { draw } = await import('../src/render/blobs.js');
+    const { spaceTick, hole, meteorContact } = await import('../src/physics/space.js');
+    const { move } = await import('../src/physics/wild.js');
+    screen.page = '';
+    s.mode = 65; reset();
+    const names = ['Луна','Меркурий','Марс','Венера','Земля','Нептун','Уран','Сатурн','Юпитер','Солнце','Чёрная дыра','Галактика'];
+    names.forEach((name, i) => {
+      const v = 2 ** (i+1);
+      assert.equal(planetFor(v)[0], name);
+      draw(createBlob(120, 400, v));
+    });
+    assert.equal(planetFor(8192), undefined);
+    for (const left of [false, true]) {
+      reset();
+      s.portal.left = left;
+      s.shots = 1;
+      const j = s.items[0];
+      move(j, s.portal.floor, FLOOR-j.r, 0, 0);
+      spaceTick();
+      assert.equal(Math.round(j.y), Math.round(s.portal.height));
+      assert.ok(left ? j.vx > 0 : j.vx < 0);
+      move(j, left ? L+j.r : W-L-j.r, s.portal.height, 0, 0);
+      s.elapsed += .5;
+      spaceTick();
+      assert.ok(j.y < 500);
+      s.elapsed += 3;
+      spaceTick();
+      assert.ok(j.vy < 0 && Math.abs(j.x-s.portal.floor)<1);
+    }
+    s.mode = 64; reset();
+    const [a,b] = s.items;
+    a.meteor = true;
+    const pair = {bodyA:a.hub,bodyB:b.hub};
+    meteorContact(pair);
+    const vx = b.hub.velocity.x;
+    assert.ok(vx > 0 && vx < 3);
+    meteorContact(pair);
+    assert.equal(b.hub.velocity.x, vx);
+    s.mode = 66; reset();
+    s.vortex = hole.duration;
+    step(54);
+    const j = s.items[0];
+    assert.ok(j.y < 540 && Math.hypot(j.vx, j.vy)>1);
+    const angle = Math.atan2(j.y-hole.y,j.x-hole.x);
+    step(30);
+    assert.ok(Math.abs(Math.atan2(j.y-hole.y,j.x-hole.x)-angle) > .5);
+    step(48);
+    assert.equal(s.vortex,0);
+    step(150);
+    assert.ok(s.items.every(j => j.y > 490 && j.y < FLOOR));
+    console.log('Passed planet atlas, bidirectional portals, cooldown, meteor impulse and vortex release');
+    return;
+  }
   if (process.argv.includes('--special')) {
     const { selectedSkin, cosmicUnlocked, availableStars, chapterStars } = await import('../src/core/storage.js');
     const { galaxy } = await import('../src/core/cloud.js');
@@ -280,29 +342,40 @@ async function run() {
     for (let mode = 61; mode <= 66; mode++) {
       assert.equal(s.mode, mode);
       assert.ok(s.cosmic && !s.faces && !cosmicUnlocked());
-      if (mode === 61) assert.equal(s.engine.gravity.y, .38);
+      assert.equal(s.engine.gravity.y, .38);
       if (mode === 62) assert.equal(s.current.v, s.preview.v);
-      if (mode === 65) {
-        const [a,b] = s.items;
-        b.v = a.v; a.age = b.age = 15;
-        touch({bodyA:a.hub, bodyB:b.hub}); doMerges();
-        assert.equal(s.score, 64);
-        reset();
-      }
       const wind = s.wind;
-      const count = mode === 64 ? 3 : mode === 66 ? 4 : 1;
+      const count = mode === 66 ? 5 : 1;
       for (let i=0; i<count; i++) {
         assert.ok(!s.current.wild);
-        pointer('down', 180, 285); pointer('up', 180, 285);
-        step(52); render();
+        pointer('down', 180, 285); pointer('up', 180, mode === 64 ? 410 : 285);
+        if (mode === 64) {
+          const meteor = s.items.at(-1);
+          assert.equal(meteor.hub.velocity.y, 22);
+          step(5); render();
+          assert.ok(meteor.meteor && meteor.trail);
+          step(20);
+          assert.ok(!meteor.meteor && s.effects.some(p => p.c === '#ffdc82'));
+          step(27);
+        } else step(52);
+        render();
         assert.equal(s.shots, i+1);
-        if (mode === 63 || mode === 66) assert.ok(wind && s.wind === (i%2 ? wind : -wind));
+        if (mode === 63) assert.ok(wind && s.wind === (i%2 ? wind : -wind));
       }
-      if (count > 1) assert.ok(s.current.wild);
+      if (mode === 66) assert.equal(s.vortex, 80);
+      const portal = s.portal && {...s.portal};
       show(false); get('mainMenu').onclick();
       assert.match(get('savedInfo').textContent, /Архипелаг/);
       get('continueRun').onclick(); input.guardUntil = 0;
       assert.ok(s.cosmic && s.mode === mode && s.shots === count);
+      assert.equal(s.engine.gravity.y, .38);
+      assert.deepEqual(s.portal, portal);
+      if (mode === 66) {
+        assert.equal(s.vortex, 80);
+        step(81);
+        assert.equal(s.vortex, 0);
+        assert.ok(s.items.every(j => Number.isFinite(j.x + j.y)));
+      }
       s.score = goal(mode); step(); finishSequence();
       assert.equal(player.spaceCompleted, mode - 60);
       assert.equal(cosmicUnlocked(), mode === 66);

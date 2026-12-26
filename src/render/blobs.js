@@ -1,3 +1,4 @@
+import { planetFor, planetTexture, saturn } from './space.js';
 import { face } from './faces.js';
 import { Mode } from '../core/modes.js';
 import { clamp, screen, session, time } from '../core/state.js';
@@ -200,6 +201,7 @@ document.fonts?.addEventListener('loadingdone', () => metrics.clear());
 function draw(j, k = 1) {
   const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
     !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
+  const planet = cosmic && planetFor(j.v);
   const base =
       j.hub && session.resting && j.sc === 1
         ? (j.displayOutline ??= outline(j, 1, 1.2))
@@ -226,16 +228,18 @@ function draw(j, k = 1) {
     x = (left + right) / 2,
     y = (top + bot) / 2;
   C.save();
+  if (planet && j.v === 256) saturn(x, y, w, b, false);
   if (j.rain) C.globalAlpha *= 0.48;
   path(h);
   C.fillStyle = j.wild
     ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
-    : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
+    : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
   C.fill();
-  C.strokeStyle = P.hi;
+  C.strokeStyle = planet ? planet[1] : P.hi;
   C.lineWidth = 2;
   C.stroke();
   C.clip();
+  if (planet) planetTexture(j.v, left, top, w, b);
   if (j.hard) {
     C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
     C.lineWidth = 9 * k;
@@ -244,20 +248,29 @@ function draw(j, k = 1) {
   C.strokeStyle = '#ffffff65';
   C.lineWidth = 4;
   C.stroke();
-  C.beginPath();
-  C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
-  C.fillStyle = '#fffe';
-  C.fill();
-  dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
-  C.beginPath();
-  C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
-  C.fillStyle = '#ffffff59';
-  C.fill();
-  if (cosmic && w > 26) {
-    star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
-    star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
-    dot(x + w * .17, y + b * .32, w * .02, '#fff');
-    dot(x - w * .15, y - b * .29, w * .014, '#fff');
+  if (planet && j.v === 256) {
+    C.restore();
+    C.save();
+    saturn(x, y, w, b, true);
+    path(h);
+    C.clip();
+  }
+  if (!planet) {
+    C.beginPath();
+    C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
+    C.fillStyle = '#fffe';
+    C.fill();
+    dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
+    C.beginPath();
+    C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
+    C.fillStyle = '#ffffff59';
+    C.fill();
+    if (cosmic && w > 26) {
+      star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
+      star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
+      dot(x + w * .17, y + b * .32, w * .02, '#fff');
+      dot(x - w * .15, y - b * .29, w * .014, '#fff');
+    }
   }
   // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
   if (j.rain) {
@@ -338,7 +351,7 @@ function draw(j, k = 1) {
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   if (cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
-    C.lineWidth = 3;
+    C.lineWidth = planet ? 4.5 : 3;
     C.strokeStyle = cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
     C.strokeText(str, 0, offset);
   } else {

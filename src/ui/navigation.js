@@ -1,3 +1,4 @@
+import { onPlanetsReady } from '../render/space.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
@@ -85,6 +86,7 @@ clouds.forEach(({x, y}, i) => {
     withContext(target, () => draw(j));
   };
   portraits.push(paint);
+  onPlanetsReady(paint);
   document.fonts?.ready.then(paint);
   portrait.style.animationDelay = '-' + i * .47 + 's';
   b.append(portrait);

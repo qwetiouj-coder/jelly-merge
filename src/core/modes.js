@@ -64,9 +64,9 @@ export const Mode = Object.freeze({
   ORBIT: 61,
   BINARY: 62,
   SOLAR_WIND: 63,
-  COMETS: 64,
-  PULSAR: 65,
-  SUPERNOVA: 66,
+  METEORS: 64,
+  PORTALS: 65,
+  BLACK_HOLE: 66,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;

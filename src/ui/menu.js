@@ -1,5 +1,6 @@
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
+import { onPlanetsReady } from '../render/space.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
@@ -69,9 +70,10 @@ function paintSkins() {
   }
 }
 export function drawSkin(canvas, id) {
+  if (id === 'cosmic') onPlanetsReady(() => drawSkin(canvas, id));
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 144, 144);
-  const j = createBlob(72, 72, id === 'live' ? 2 : id === 'cosmic' ? 8 : 4);
+  const j = createBlob(72, 72, id === 'live' ? 2 : id === 'cosmic' ? 32 : 4);
   j.r = 65;
   j.outfit = id;
   if (id === 'live') j.portraitMode = cloudFirst;

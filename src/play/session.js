@@ -1,3 +1,4 @@
+import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
 import { bestFor, options, skinUnlocked, recordKey, cosmicUnlocked } from '../core/storage.js';
@@ -46,8 +47,10 @@ function reset(blitz = false) {
   if (session.blitz) session.learning = false;
   rewards.reset();
   session.engine = build();
+  resetSpace();
   Events.on(session.engine, 'collisionStart', (e) => {
     if (session.mode >= Mode.SLEEPY && session.mode <= Mode.HUNGRY) for (const p of e.pairs) cloudContact(p);
+    if (session.mode === Mode.METEORS) for (const p of e.pairs) meteorContact(p);
     for (const p of e.pairs) touch(p);
     impactSound(e.pairs);
   });
@@ -62,6 +65,7 @@ function reset(blitz = false) {
 }
 function stepPhysics() {
   updateMotion();
+  if (session.portal || session.vortex) spaceTick();
   if (session.engine.wild) wildTick();
   if (session.rainDelay > 0 && !--session.rainDelay) {
     wakePile();

@@ -1,4 +1,4 @@
-import { specialLevel } from '../core/cloud.js';
+import { galaxy, locationFor } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
 import {
   floorY,
@@ -28,7 +28,7 @@ function build(preview = false) {
             ? 0.04
             : session.mode === Mode.JUPITER
               ? 2.15
-              : specialLevel(session.mode)?.gravity ?? 1,
+              : locationFor(session.mode) === galaxy ? .38 : 1,
     },
     positionIterations: 7,
     velocityIterations: 6,
@@ -71,9 +71,7 @@ function build(preview = false) {
       Mode.MOON_FAN,
       Mode.PULSE,
       Mode.FLOAT,
-      Mode.ORBIT,
-      Mode.SUPERNOVA,
-    ].includes(session.mode)
+    ].includes(session.mode) || locationFor(session.mode) === galaxy
   )
     Composite.add(e.world, Bodies.rectangle(180, 45, viewWidth, 60, o));
   return e;

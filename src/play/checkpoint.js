@@ -1,7 +1,8 @@
+import { Mode } from '../core/modes.js';
 import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
-import { spaceLast } from '../core/cloud.js';
+import { spaceFirst, spaceLast } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
 import { Composite } from '../physics/matter.js';
 import { refreshLayout } from '../physics/wild.js';
@@ -92,7 +93,13 @@ export function restoreCheckpoint() {
     }
   }
   Object.assign(e, data.geometry);
-  Object.assign(e.gravity, data.gravity);
+  if (session.mode < spaceFirst) Object.assign(e.gravity, data.gravity);
+  else if (data.state.vortex === undefined) {
+    // Pre-planet saves may have a pending rainbow or a removed wind rule.
+    session.wind = session.mode === Mode.SOLAR_WIND ? session.wind : 0;
+    session.wildNext = false;
+    if (session.preview) session.preview.wild = false;
+  }
   e.timing.timestamp = data.timestamp;
   time.now = data.clock;
   // A fresh tab starts Matter's allocator at zero. Avoid duplicate pair IDs.
