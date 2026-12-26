@@ -1,14 +1,18 @@
 import { Mode } from '../core/modes.js';
 import { FPS, screen, session } from '../core/state.js';
-import { musicScene, startMusic } from './music.js';
+import { duckMusic, musicScene, startMusic } from './music.js';
 import { player, saveValue, options } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 
-let ctx, master, effects, bonusBus, blobFilter, rubber, nextHit = 0, nextMerge = 0;
+let ctx, master, effects, blobFilter, rubber;
+let nextHit = 0, nextMerge = 0, nextBell = 0, nextTap = 0;
+const voices = new Set();
+const limits = { contact: 2, pop: 3, throw: 2, combo: 5, accent: 11, bell: 1, tap: 1 };
+const trims = { contact: .24, pop: .31, throw: .29, combo: .70, accent: .82, bell: 1, tap: .86 };
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
-const bellGain = 2.37 * 10 ** (10 / 20);
+
 const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
@@ -35,29 +39,17 @@ function unlock() {
       effects = ctx.createGain();
       effects.gain.value = options.effects / 100;
       effects.connect(master);
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -6;
-      limiter.knee.value = 4;
-      limiter.ratio.value = 10;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.09;
-      // Catch even overlapping transients after the compressor's makeup gain.
+      // Unity through -6 dBFS, soft shoulder up to -3 dBFS. No automatic
+      // makeup gain: quiet effects stay quiet even after loud rewards.
       const ceiling = ctx.createWaveShaper();
-      const peak = 10 ** (-3 / 20);
-      ceiling.curve = Float32Array.from({ length: 4097 }, (_, i) =>
-        Math.max(-peak, Math.min(peak, i / 2048 - 1)));
-      master.connect(limiter).connect(ceiling).connect(ctx.destination);
+      const headroom = 10 ** (-3 / 20) - .5;
+      ceiling.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+        const x = i / 2048 - 1;
+        if (Math.abs(x) <= .5) return x;
+        return Math.sign(x) * (.5 + headroom * Math.tanh((Math.abs(x) - .5) / headroom));
+      });
+      master.connect(ceiling).connect(ctx.destination);
 
-      // Keep the experiment's extra 20 dB upstream of a dedicated compressor.
-      bonusBus = ctx.createGain();
-      bonusBus.gain.value = 10 ** (20 / 20);
-      const bellsLimiter = ctx.createDynamicsCompressor();
-      bellsLimiter.threshold.value = -6;
-      bellsLimiter.knee.value = 0;
-      bellsLimiter.ratio.value = 12;
-      bellsLimiter.attack.value = 0;
-      bellsLimiter.release.value = 0.065;
-      bonusBus.connect(bellsLimiter).connect(effects);
       blobFilter = ctx.createBiquadFilter();
       blobFilter.type = 'highshelf';
       blobFilter.frequency.value = 2400;
@@ -75,6 +67,10 @@ function unlock() {
 }
 
 function audible() {
+  return options.effects > 0 && enabled();
+}
+
+function enabled() {
   return ctx && !player.muted && !document.hidden && ctx.state !== 'closed';
 }
 
@@ -182,23 +178,75 @@ function makeSample(name) {
   return buffer;
 }
 
-function sound(name, volume = 1, rate = 1, delay = 0, output = effects) {
+// Cancel queued notes as well as audible ones. A short fade avoids clicks.
+function fade(voice, t) {
+  voices.delete(voice);
+  const end = t + .012;
+  if (voice.end <= end) return;
+  const param = voice.gain.gain;
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t);
+  else {
+    const current = param.value;
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(current, t);
+  }
+  param.linearRampToValueAtTime(0, end);
+  voice.source.stop(voice.start > t ? t : end);
+}
+
+function clearVoices(group) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  for (const voice of voices) {
+    if (!group || voice.group === group) fade(voice, t);
+  }
+}
+
+export function silenceGame() {
+  release();
+  for (const voice of voices) if (voice.group !== 'tap') fade(voice, ctx.currentTime);
+  nextHit = nextMerge = nextBounce = nextBell = 0;
+  lastAccent = lastRank = -1;
+  duckMusic(0);
+}
+
+function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo') {
   if (!audible()) return;
+  const t = ctx.currentTime;
+  let oldest, count = 0;
+  for (const v of voices) {
+    if (v.end <= t) voices.delete(v);
+    else if (v.group === group) {
+      oldest ??= v;
+      count++;
+    }
+  }
+  if (count >= limits[group]) fade(oldest, t);
   if (!bank.has(name)) bank.set(name, makeSample(name));
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = bank.get(name);
   const original = blobSounds.has(name);
   source.playbackRate.value = original ? rate * slimePitch : rate;
   const blob = original || extraSlime.includes(name);
-  gain.gain.value = blob ? volume * 0.53 : volume;
-  source.connect(gain).connect(blob ? blobFilter : output);
-  const start = ctx.currentTime + delay;
+  gain.gain.value = volume * trims[group];
+  source.connect(gain).connect(blob ? blobFilter : effects);
+  const start = t + delay;
+  const end = start + source.buffer.duration / source.playbackRate.value;
+  const voice = { source, gain, start, end, group };
+  voices.add(voice);
+  source.onended = () => voices.delete(voice);
   source.start(start);
-  return { source, gain, start };
+  return voice;
+}
+
+function accent(name, volume, rate = 1, delay = 0) {
+  sound(name, volume, rate, delay, 'accent');
 }
 
 export function tap() {
-  sound('tap');
+  if (!audible() || ctx.currentTime < nextTap) return;
+  nextTap = ctx.currentTime + .045;
+  sound('tap', 1, 1, 0, 'tap');
 }
 
 export function stretch(power) {
@@ -218,7 +266,7 @@ export function stretch(power) {
   tone.frequency.setTargetAtTime(150 + 325 * power ** 1.35, t, 0.048);
   // Decay while the player holds still, without repeating a loop.
   gain.gain.cancelScheduledValues(t);
-  gain.gain.setTargetAtTime(0.064 + 0.042 * power, t, 0.014);
+  gain.gain.setTargetAtTime(0.048 + 0.032 * power, t, 0.014);
   gain.gain.setTargetAtTime(0, t + 0.046, 0.067);
 }
 
@@ -232,44 +280,55 @@ export function release() {
 }
 
 export function launchSound(power) {
-  if (bank.has('swipe')) sound('swipe', 0.21 + power * 0.16, 0.96 + power * 0.12);
-  sound('launch', 0.82 + power * 0.24, 0.93 + 0.22 * power);
+  if (bank.has('swipe')) sound('swipe', 0.21 + power * 0.16, 0.96 + power * 0.12, 0, 'throw');
+  sound('launch', 0.82 + power * 0.24, 0.93 + 0.22 * power, 0, 'throw');
 }
 
 const scale = [0, 2, 4, 7, 9];
 const pitch = semitones => 2 ** (semitones / 12);
 const degree = i => scale[i % 5] + 12 * Math.floor(i / 5);
 
-// When Ultra accelerates, fade before the second strike (155 ms).
+// Coalesce fast-forward ticks into audible strikes. The last one always plays.
 export function bonusSound(index, interval = 0.8, finale = false) {
   if (!audible()) return;
+  const t = ctx.currentTime;
+  if (!finale && t < nextBell) return;
+  nextBell = t + .075;
   const step = Math.max(0, index - 1) % bells.length;
-  const name = finale && bank.has('bonus_ultra') ? 'bonus_ultra' : bells[step];
-  const quick = interval < 0.25 && !finale;
-  const volume = bellGain * (quick ? 0.73 : 1);
-  const note = bank.has(name) ? sound(name, volume, 1, 0, bonusBus) : sound('gem', volume, pitch(degree(step)), 0, bonusBus);
+  const name = finale ? 'bonus_ultra' : bells[step];
+  const quick = interval < .25 && !finale;
+  const volume = finale ? .61 : quick ? .39 : .53;
+  const note = bank.has(name)
+    ? sound(name, volume, 1, 0, 'bell')
+    : sound('gem', volume * 3, pitch(degree(step)), 0, 'bell');
   if (quick) {
-    const end = note.start + Math.min(0.145, interval + 0.03);
-    note.gain.gain.setValueAtTime(volume, end - 0.04);
-    note.gain.gain.linearRampToValueAtTime(0, end);
-    note.source.stop(end);
+    // Fade before the second strike in the recording.
+    const duration = Math.max(.07, Math.min(.145, interval));
+    note.end = note.start + duration;
+    note.gain.gain.setValueAtTime(note.gain.gain.value, note.end - .032);
+    note.gain.gain.linearRampToValueAtTime(0, note.end);
+    note.source.stop(note.end);
   }
+  duckMusic(finale ? .65 : quick ? .14 : .34);
 }
 
 export function prizeSound() {
   if (!audible()) return;
-  sound('lift', 0.74, 1.16);
-  [0, 4, 7, 12, 19].forEach((n, i) => sound('gem', 0.82 - i * 0.054, pitch(n), 0.05 + i * 0.065));
-  sound('glass', 0.77, 784 / 659.25, 0.31);
+  clearVoices('accent');
+  clearVoices('bell');
+  duckMusic(.56);
+  accent('lift', 0.74, 1.16);
+  [0, 4, 7, 12, 19].forEach((n, i) => accent('gem', 0.82 - i * 0.054, pitch(n), 0.05 + i * 0.065));
+  accent('glass', 0.77, 784 / 659.25, 0.31);
 }
 
 // The launcher and pre-filled levels use a shorter arrival cue.
 export function arrivalSound(value) {
-  if (value < 256 || !audible()) return;
+  if (value < 256 || !audible() || ctx.currentTime - lastAccent < .42) return;
   const rank = Math.min(5, Math.log2(value) - 8);
-  sound('lift', 0.64, 1 + 0.075 * rank);
-  sound('gem', 0.68, pitch(degree(rank)), 0.064);
-  sound('gem', 0.49, pitch(degree(rank) + 7), 0.135);
+  accent('lift', 0.64, 1 + 0.075 * rank);
+  accent('gem', 0.68, pitch(degree(rank)), 0.064);
+  accent('gem', 0.49, pitch(degree(rank) + 7), 0.135);
 }
 
 let lastAccent = -1, lastRank = -1;
@@ -278,21 +337,24 @@ function milestone(value) {
   const t = ctx.currentTime;
   // A larger merge always wins over a simultaneous smaller one.
   if (t - lastAccent < 0.23 && rank <= lastRank) return;
-  const level = t - lastAccent < 0.23 ? 0.72 : 1;
+  clearVoices('accent');
+  clearVoices('combo');
+  duckMusic(.42);
+  const level = .87;
   lastAccent = t;
   lastRank = rank;
   const rise = Math.min(4, rank);
-  sound('swell', level, 1.23 - rise * 0.1);
-  sound('lift', level * 0.57, 0.93 + 0.08 * rise, 0.089);
+  accent('swell', level, 1.23 - rise * 0.1);
+  accent('lift', level * 0.57, 0.93 + 0.08 * rise, 0.089);
   const run = [0, 4, 7, 12, 16, 19, 24];
   const count = 3 + rise;
   const interval = 0.078 - 0.007 * rise;
   for (let i = 0; i < count; i++) {
-    sound('gem', level * (0.75 - i * 0.046), pitch(run[i]), 0.065 + interval * i);
+    accent('gem', level * (0.75 - i * 0.046), pitch(run[i]), 0.065 + interval * i);
   }
   const end = 0.065 + (count - 1) * interval;
-  sound('glass', level * 0.61, 392 / 659.25 * pitch(run[count - 1]), end);
-  if (rank >= 3) sound('gem', level * 0.58, 1, end + 0.028);
+  accent('glass', level * 0.61, 392 / 659.25 * pitch(run[count - 1]), end);
+  if (rank >= 3) accent('gem', level * 0.58, 1, end + 0.028);
 }
 
 const notes = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -303,19 +365,19 @@ export function mergeSound(value, combo) {
     milestone(value);
     return;
   }
-  if (nextMerge > t + 0.115) return;
+  if (nextMerge > t + .085) return;
   const delay = Math.max(0, nextMerge - t);
-  nextMerge = t + delay + 0.056;
+  nextMerge = t + delay + .075;
   const size = Math.min(9, Math.log2(value));
   const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
-  sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay);
-  if (value > 1) {
+  sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');
+  if (value > 1 && t - lastAccent > .4) {
     const note = notes[Math.min(notes.length - 1, combo - 1)];
     sound('glass', 0.53, pitch(note), delay + 0.095);
-    if (combo >= 2 && !delay) {
+    if (combo >= 2 && !delay && combo % 2 === 0) {
       sound('gem', 0.65, pitch(note), 0.082);
       if (combo >= 3) sound('gem', 0.44, pitch(note + 7), 0.14);
-      if (combo >= 5) sound('swell', 0.55, 1.1);
+      if (combo === 6) sound('swell', 0.55, 1.1);
     }
   }
 }
@@ -339,16 +401,17 @@ export function impactSound(pairs) {
     radius = first && second ? (first.r + second.r) / 2 : (first || second).r;
   }
   if (!type) return;
-  nextHit = ctx.currentTime + 0.065;
+  nextHit = ctx.currentTime + (speed >= 6 ? .095 : .14);
   const pitch = Math.max(0.76, 1.19 - radius * 0.006) + Math.min(speed, 12) * 0.009;
   const volume = Math.min(1.12, 0.25 + 0.088 * speed);
-  if (speed >= 6 && bank.has('impact')) sound('impact', volume * 0.72, pitch);
-  else if (type === 'slap' && speed >= 3 && bank.has('splat')) sound('splat', volume * 0.81, pitch);
-  else sound(type, volume, pitch);
+  if (speed >= 6 && bank.has('impact')) sound('impact', volume * 0.72, pitch, 0, 'contact');
+  else if (type === 'slap' && speed >= 3 && bank.has('splat')) sound('splat', volume * 0.81, pitch, 0, 'contact');
+  else sound(type, volume, pitch, 0, 'contact');
 }
 
 const loops = {
   [Mode.FAN]: ['fan', 0.106],
+  [Mode.MOON_FAN]: ['fan', 0.093],
   [Mode.WIND]: ['wind', 0.12],
   [Mode.CROSS]: ['rotor', 0.092],
 };
@@ -356,9 +419,16 @@ let ambience, loading, nextBounce = 0;
 
 export function applyVolume() {
   if (effects) effects.gain.setTargetAtTime(options.effects / 100, ctx.currentTime, .02);
+  if (!options.effects) {
+    silenceGame();
+    clearVoices('tap');
+  }
   musicScene();
+  syncAmbience();
 }
 export function soundScene() {
+  if (screen.page || session.paused || !enabled()) silenceGame();
+  if (!enabled()) clearVoices('tap');
   musicScene();
   syncAmbience();
 }
@@ -399,10 +469,12 @@ export async function syncAmbience() {
 }
 
 export function fanSound() {
-  if (ambience?.loop !== loops[Mode.FAN] || session.mode !== Mode.FAN) return;
+  if (ambience?.loop[0] !== 'fan' || ambience.loop !== loops[session.mode]) return;
   const { gain, source, loop } = ambience;
   const t = ctx.currentTime;
   const end = t + session.gust / FPS;
+  source.playbackRate.cancelScheduledValues(t);
+  gain.gain.cancelScheduledValues(t);
   source.playbackRate.setTargetAtTime(1.67, t, 0.09);
   source.playbackRate.setTargetAtTime(1, end, 0.16);
   gain.gain.setTargetAtTime(0.225, t, 0.07);
@@ -413,7 +485,7 @@ export function bounceSound(speed, pulse = false) {
   if (!audible() || !bank.has('trampoline') || (!pulse && ctx.currentTime < nextBounce)) return;
   nextBounce = ctx.currentTime + 0.115;
   const strength = Math.min(1, speed / 16);
-  sound('trampoline', 0.16 + strength * 0.28, pulse ? 0.83 : 1.16 - strength * 0.19);
+  sound('trampoline', 0.42 + strength * 0.67, pulse ? 0.83 : 1.16 - strength * 0.19, 0, 'contact');
 }
 
 export function bindSound() {

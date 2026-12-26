@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><base href="../"><title>Jelly Merge · Audio QA</title><script type="importmap">
+{"imports":{"./src/sound/effects.js":"./src/sound/effects.js?v=95","./src/sound/music.js":"./src/sound/music.js?v=95"}}
+</script>
+</head>
+<body>
+<div hidden><canvas id="c"></canvas><button id="mu"></button></div>
+<pre>Rendering…</pre>
+<script type="module">
+import * as fx from './src/sound/effects.js';
+import { screen, session } from './src/core/state.js';
+import { options, player } from './src/core/storage.js';
+
+// Use the browser's real decoder and audio graph without speakers, music or save writes.
+async function test() {
+  const params = new URLSearchParams(location.search);
+  const fallback = params.has('fallback');
+  const rate = params.get('rate') === '44100' ? 44100 : 48000;
+  const audio = new OfflineAudioContext(2, 10 * rate, rate);
+  const requests = [], decoded = [];
+  window.Audio = undefined;
+  window.AudioContext = function () { return audio; };
+  const decode = audio.decodeAudioData.bind(audio);
+  const nativeFetch = window.fetch;
+  window.fetch = url => {
+    if (fallback) return Promise.resolve({ok:false});
+    const task = nativeFetch(url).then(response => {
+      if (!response.ok) throw Error(url);
+      return response.arrayBuffer();
+    });
+    requests.push(task);
+    return Promise.resolve({ok:true, arrayBuffer: () => task});
+  };
+  audio.decodeAudioData = bytes => {
+    const task = decode(bytes);
+    decoded.push(task);
+    return task;
+  };
+  player.muted = false;
+  options.effects = 100;
+  screen.page = '';
+  session.mode = 1;
+  fx.bindSound();
+  document.dispatchEvent(new Event('pointerdown'));
+  await Promise.all(requests);
+  await Promise.all(decoded);
+  if (!fallback && (!decoded.length || decoded.length !== requests.length)) throw Error('Some samples did not load');
+  const events = [];
+  const at = (time, fn) => events.push(audio.suspend(time).then(() => { fn(); return audio.resume(); }));
+  at(.1, () => fx.launchSound(.85));
+  at(1, () => fx.bonusSound(3));
+  at(2, () => fx.bonusSound(8, .8, true));
+  for (let i = 0; i < 60; i++) at(4 + i/60, () => fx.bonusSound(i+1, 1/60, i === 59));
+  for (let i = 0; i < 60; i++) at(6 + i/60, () => {
+    fx.mergeSound(8, 8);
+    fx.impactSound([{bodyA:{owner:{r:22,hub:{velocity:{x:10,y:0}}}},
+      bodyB:{velocity:{x:0,y:0}},collision:{normal:{x:1,y:0}}}]);
+    if (i%10 === 0) fx.mergeSound(256 * 2**(i/10), 8);
+  });
+  at(7.5, () => fx.prizeSound());
+  at(7.62, () => { session.paused = true; fx.soundScene(); });
+  at(8.5, () => { session.paused = false; fx.soundScene(); options.effects = 0; fx.applyVolume(); });
+  at(8.85, () => { fx.bonusSound(3); fx.mergeSound(256, 1); });
+  at(9.1, () => { options.effects = 100; fx.applyVolume(); });
+  const result = await audio.startRendering();
+  await Promise.all(events);
+  function stats(from, to) {
+    let peak = 0, near = 0, energy = 0;
+    for (let c = 0; c < 2; c++) {
+      const data = result.getChannelData(c);
+      for (let i = Math.round(from*rate); i < Math.round(to*rate); i++) {
+        const a = Math.abs(data[i]);
+        peak = Math.max(peak, a);
+        near += a >= .7078;
+        energy += a*a;
+      }
+    }
+    const rms = Math.sqrt(energy / (2 * rate * (to-from)));
+    return {peak: +peak.toFixed(5), rms: +rms.toFixed(5), near};
+  }
+  return {launch:stats(0,1), bell:stats(1,1.8), final:stats(2,3.8), fast:stats(4,5),
+    chain:stats(6,7.5), pause:stats(7.8,8.5), zero:stats(9.15,10), total:stats(0,10)};
+}
+try {
+  const result = await test();
+  const ok = result.total.peak <= .708 && !result.total.near &&
+    result.pause.peak < .0001 && result.zero.peak < .0001 &&
+    ['launch','bell','final','fast','chain'].every(k => result[k].rms > .001);
+  document.querySelector('pre').textContent = (ok ? 'PASS' : 'FAIL') + '\n' +
+    Object.entries(result).map(([k,v]) => k + ' peak ' + v.peak + ' rms ' + v.rms + ' ceiling hits ' + v.near).join('\n');
+  document.body.dataset.done = ok ? 'pass' : 'fail';
+} catch (error) {
+  document.querySelector('pre').textContent = error.stack || String(error);
+  document.body.dataset.done = 'error';
+}
+</script>
+</body></html>
