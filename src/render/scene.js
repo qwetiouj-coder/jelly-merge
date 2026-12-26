@@ -1,4 +1,4 @@
-import { spaceArt, onPlanetsReady } from './space.js';
+import { spaceArt } from './space.js';
 import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
 import { shakeField } from './hazards.js';
@@ -73,7 +73,6 @@ function paintPile() {
 // One reusable transparent layer at the original pixel density. The animated
 // background, guide and rewards stay outside it. Let labels settle first.
 let layer, cachedItems, cachedPhase, quietFrames = 0;
-onPlanetsReady(() => { cachedItems = null; });
 document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
 function drawPile() {
   const items = session.items;
