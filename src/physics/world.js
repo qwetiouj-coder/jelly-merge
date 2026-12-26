@@ -1,4 +1,4 @@
-import { snowman } from './winter.js';
+import { snowman, iceContour } from './winter.js';
 import { galaxy, locationFor } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
 import {
@@ -48,10 +48,15 @@ function build(preview = false) {
     Bodies.rectangle(W - L + 20, H / 2, 40, H * 2, o),
   ]);
   if (session.mode === Mode.CHRISTMAS) {
-    // Matter sets friction to one when it makes a body static.
-    for (const wall of e.world.bodies) {
+    const points = iceContour();
+    const rim = [ {x:points[0].x,y:70}, ...points, {x:points.at(-1).x,y:70} ];
+    for (let i=1;i<rim.length;i++) {
+      const a=rim[i-1], b=rim[i], dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+      const wall = Bodies.rectangle((a.x+b.x)/2-12*dy/len,(a.y+b.y)/2+12*dx/len,
+        len+4,24,{...o,angle:Math.atan2(dy,dx),iceWall:true});
       wall.friction = wall.frictionStatic = 0;
-      wall.iceWall = true;
+      wall.restitution = .38;
+      Composite.add(e.world,wall);
     }
   }
   if (session.winter?.man) {

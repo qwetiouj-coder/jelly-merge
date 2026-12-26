@@ -1,11 +1,11 @@
-import { restoreWinter } from '../physics/winter.js';
+import { iceRadius, restoreWinter } from '../physics/winter.js';
 import { Mode } from '../core/modes.js';
 import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
 import { spaceFirst, lastLevel } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
-import { Composite } from '../physics/matter.js';
+import { Body, Composite } from '../physics/matter.js';
 import { refreshLayout } from '../physics/wild.js';
 import { reset } from './session.js';
 
@@ -82,6 +82,28 @@ export function restoreCheckpoint() {
   session.mode = data.state.mode;
   reset(data.state.blitz);
   const { engine: e, faces, cosmic, candy } = session;
+  // Convert the former combined finale to the round cup on first resume.
+  if (session.winter?.ice && !data.state.winter?.ice) {
+    const old = data.state;
+    const ties = new Set(old.winter?.links);
+    data.constraints = data.constraints.filter(link => !ties.has(link));
+    data.bodies = [...e.world.bodies.filter(b=>b.isStatic), ...data.bodies.filter(b=>b.owner)];
+    old.winter = session.winter;
+    old.twin = old.previewB = null;
+    old.resting = false;
+    for (const j of [...old.items,old.current,old.preview]) {
+      if (!j) continue;
+      j.gift = false;
+      if (!j.hub) { j.x = j===old.current ? 180 : 314; continue; }
+      const dx=j.x-180, dy=j.y-418;
+      const scale=Math.min(1,(iceRadius()-j.r-6)/Math.max(1,Math.hypot(dx,dy)));
+      const delta={x:dx*(scale-1),y:dy*(scale-1)};
+      for (const p of [...j.parts,j.hub]) Body.translate(p,delta);
+      j.x+=delta.x;
+      j.y+=delta.y;
+      j.skin=j.displayOutline=j.anchor=null;
+    }
+  }
   Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic, candy });
   // Older saves reserved flat 10k milestones, including the active sweep.
   // Place the next target above the last paid score, keeping the queue intact.

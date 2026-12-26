@@ -6,7 +6,16 @@ import { wakePile } from './pile.js';
 
 export const gustTicks = Math.round(FPS * 1.5);
 export const snowman = [[180, -78, 33], [180, -38, 40]];
-export const isIce = () => s.winter?.man && s.winter.drift;
+export const isIce = () => s.winter?.ice;
+export const iceRadius = () => Math.min(171-L,211);
+export function iceContour() {
+  const r = iceRadius();
+  const arc = Array.from({length:51}, (_,i) => {
+    const angle = (i-25)*Math.PI/32;
+    return {x:180+r*Math.sin(angle), y:418+r*Math.cos(angle)};
+  });
+  return [{x:arc[0].x,y:201}, ...arc, {x:arc.at(-1).x,y:201}];
+}
 const pick = values => values[Math.floor(Math.random() * values.length)];
 
 export function aimPair(x) {
@@ -125,10 +134,6 @@ export function restoreWinter() {
       Body.scale(p,r/p.circleRadius,r/p.circleRadius);
       p.offsetY = y;
       Body.setPosition(p,{x,y:FLOOR-w.snow+y});
-    }
-    if (isIce() && p.isStatic && !p.snowman && (p.mat || p.position.x < L || p.position.x > W-L)) {
-      p.iceWall = true;
-      p.friction = p.frictionStatic = 0;
     }
   }
   for (const j of [s.current,s.preview,s.twin,s.previewB,...s.items]) {

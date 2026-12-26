@@ -1,11 +1,13 @@
 import { session as s, time } from '../core/state.js';
 import { L, W, FLOOR } from '../core/viewport.js';
-import { gustTicks, isIce } from '../physics/winter.js';
+import { gustTicks, isIce, iceContour } from '../physics/winter.js';
 import { profile } from '../physics/blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
 import { jellyImage } from './art.js';
 
 const colors = ['#fa315b','#00bf94','#ff9136','#9861f6','#009ee9','#ef4cb3','#84c631','#ff5543'];
+const borders = ['#af123c','#00785d','#bc4b0d','#5a28b2','#005db7','#a41a71','#497d0d','#ba2820'];
+export const candyEdge = v => borders[Math.max(0, Math.log2(v)-1) % borders.length];
 const flavor = v => colors[Math.max(0, Math.log2(v)-1) % colors.length];
 const sweets = new Map();
 
@@ -64,7 +66,7 @@ export function cane(j,k) {
   C.beginPath();
   C.moveTo(...pts[0]);
   for (let i=1;i<pts.length;i++) C.lineTo(...pts[i]);
-  C.strokeStyle = '#633675';
+  C.strokeStyle = candyEdge(j.v);
   C.lineWidth = r*.76;
   C.stroke();
   C.strokeStyle = '#fff8ec';
@@ -79,7 +81,7 @@ export function cane(j,k) {
   C.strokeStyle = '#ffffff88';
   C.stroke();
   const [x,y] = pts[6];
-  dot(x,y,r*.463,'#602657');
+  dot(x,y,r*.463,candyEdge(j.v));
   dot(x,y,r*.413,flavor(j.v));
   label(String(j.v),x,y,r*.65,'white','center',700,r*.71);
   C.restore();
@@ -160,32 +162,20 @@ export function snowyField(top, width, depth) {
     C.ellipse(180,ground-3,45,5,0,0,Math.PI*2);
     C.fillStyle='#28458a55';
     C.fill();
-    jellyImage('snowman',128,ground-120,104,121);
+    jellyImage('snowman',136,ground-120,88,121);
     C.restore();
   }
   if (isIce()) {
     C.save();
-    const y = 206, x = L+4;
+    const rim=iceContour();
     C.beginPath();
-    C.moveTo(x,y);
-    C.lineTo(x,FLOOR-25);
-    C.quadraticCurveTo(x,FLOOR-5,x+23,FLOOR-5);
-    C.lineTo(W-x-23,FLOOR-5);
-    C.quadraticCurveTo(W-x,FLOOR-5,W-x,FLOOR-25);
-    C.lineTo(W-x,y);
-    C.lineCap='round';
+    for(const p of rim) C.lineTo(p.x,p.y);
+    C.lineJoin=C.lineCap='round';
     for (const [size,color] of [[13,'#427dec'],[11,'#96edff'],[6,'#65c5fb'],[2,'#eeffff']]) {
       C.lineWidth=size; C.strokeStyle=color; C.stroke();
     }
-    for (const edge of [x,W-x]) {
-      box(edge-9,y-5,18,11,5,'#c7faff','#fff');
-      for (let i=0;i<6;i++) {
-        const cy=y+35+i*69;
-        C.beginPath(); C.moveTo(edge-4,cy+10);
-        C.lineTo(edge+4,cy-7); C.lineTo(edge+4,cy+6);
-        C.fillStyle='#ffffffbd'; C.fill();
-      }
-    }
+    for (const p of [rim[0],rim.at(-1)]) box(p.x-10,p.y-5,20,10,5,'#c7faff','#fff');
+    for(let i=3;i<rim.length-2;i+=5) dot(rim[i].x,rim[i].y,2.4,'#fff');
     C.restore();
   }
 }

@@ -1,4 +1,4 @@
-import { sweet, cane, present } from './winter.js';
+import { candyEdge, sweet, cane, present } from './winter.js';
 import { planetFor, planetTexture, saturn } from './space.js';
 import { face } from './faces.js';
 import { Mode } from '../core/modes.js';
@@ -306,7 +306,7 @@ function draw(j, k = 1) {
     ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
     : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
   C.fill();
-  C.strokeStyle = planet ? planet[1] : P.hi;
+  C.strokeStyle = candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
   C.lineWidth = 2;
   C.stroke();
   C.clip();
@@ -424,7 +424,7 @@ function draw(j, k = 1) {
   if (candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
     C.lineWidth = candy || planet ? 4.5 : 3;
-    C.strokeStyle = candy || cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
+    C.strokeStyle = candy ? candyEdge(j.v) : cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
     C.strokeText(str, 0, offset);
   } else {
     C.fillStyle = '#ffffff68';
