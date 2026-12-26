@@ -1,3 +1,4 @@
+import { flake } from './winter.js';
 import { Mode } from '../core/modes.js';
 import { galaxy, kingdom, locationFor } from '../core/cloud.js';
 import { clamp, forestTheme, session, time } from '../core/state.js';
@@ -32,12 +33,12 @@ export function rememberPair(a, b) {
     ghosts.push({ hull: j.displayOutline || outline(j), color, start: time.now });
   }
   if (ghosts.length > 10) ghosts.splice(0, ghosts.length - 10);
-  if (!a.rain && time.now >= nextHeart && random() < 0.095) {
+  if (!a.rain && time.now >= nextHeart && random() < (session.winter ? .55 : .095)) {
     heart = {
       start: time.now, x: clamp((a.x + b.x) / 2 + (a.x < 180 ? 31 : -31), L + 49, W - L - 49),
       y: Math.max(211, Math.min(a.y, b.y) - Math.max(a.r, b.r) - 8),
     };
-    nextHeart = time.now + 3;
+    nextHeart = time.now + (session.winter ? .75 : 3);
   }
 }
 
@@ -93,6 +94,7 @@ const veins = new Path2D('M-12 14 L7 -8 M-4 5 L-5 -3 M0 0 L6 0');
 const shell = new Path2D('M-5 10 L-14 -2 Q-16 -9 -9 -9 Q-6 -15 0 -12 Q6 -15 9 -9 Q16 -9 14 -2 L5 10 Q9 15 0 13 Q-9 15 -5 10Z');
 const ribs = new Path2D('M-2 8 L-9 -7 M2 8 L9 -7 M0 7 V-10');
 export function paintRewardIcon() {
+  if (session.winter) return flake();
   const region = locationFor(session.mode);
   if (region === galaxy) {
     C.lineJoin = 'round';

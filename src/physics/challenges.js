@@ -273,6 +273,7 @@ function seedLevel() {
   seedChallenge();
   for (const [x, v, y] of startingRow(session.mode)) {
     const j = createBlob(x, y ?? ground(x) - radiusFor(v), v, false, randomShape());
+    if (session.winter && x === 97) j.shape = 'cane';
     if (session.mode === Mode.SLEEPY) j.asleep = true;
     if (session.mode === Mode.GOLD) {
       j.gold = j.hard = true;

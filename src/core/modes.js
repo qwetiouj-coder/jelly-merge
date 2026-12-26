@@ -67,6 +67,12 @@ export const Mode = Object.freeze({
   METEORS: 64,
   PORTALS: 65,
   BLACK_HOLE: 66,
+  SNOW: 67,
+  PRESENTS: 68,
+  SNOWMAN: 69,
+  TOFFEE: 70,
+  BLIZZARD: 71,
+  CHRISTMAS: 72,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;

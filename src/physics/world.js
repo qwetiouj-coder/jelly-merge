@@ -1,3 +1,4 @@
+import { snowman } from './winter.js';
 import { galaxy, locationFor } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
 import {
@@ -46,6 +47,9 @@ function build(preview = false) {
     Bodies.rectangle(L - 20, H / 2, 40, H * 2, o),
     Bodies.rectangle(W - L + 20, H / 2, 40, H * 2, o),
   ]);
+  if (session.winter?.man) {
+    for (const [x,y,r] of snowman) Composite.add(e.world, Bodies.circle(x,y,r,{...o, restitution:.52, snowman:true}));
+  }
   if (session.mode === Mode.DIVIDER) Composite.add(e.world, Bodies.rectangle(180, H / 2, 10, H * 2, o));
   if (session.mode === Mode.GRAVITY) switchGravity(e, session.shots + Number(preview));
   if (session.mode === Mode.LEDGES)
@@ -71,7 +75,7 @@ function build(preview = false) {
       Mode.MOON_FAN,
       Mode.PULSE,
       Mode.FLOAT,
-    ].includes(session.mode) || locationFor(session.mode) === galaxy
+    ].includes(session.mode) || session.winter || locationFor(session.mode) === galaxy
   )
     Composite.add(e.world, Bodies.rectangle(180, 45, viewWidth, 60, o));
   return e;

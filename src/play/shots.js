@@ -1,3 +1,4 @@
+import { winterSpawn } from '../physics/winter.js';
 import { relocatePortals, attract } from '../physics/space.js';
 import { specialLevel } from '../core/cloud.js';
 import { drawValue } from '../core/balance.js';
@@ -103,6 +104,7 @@ function spawn() {
   session.preview.wild = session.wildNext;
   session.preview.masked = session.mode === Mode.MYSTERY;
   session.preview.hard = session.nextHard;
+  if (session.winter) winterSpawn();
   session.dirty = true;
 }
 function launch(world, pj) {
@@ -112,6 +114,7 @@ function launch(world, pj) {
     j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
   if (session.mode === Mode.SLEEPY) j.thrown = true;
   if (session.mode === Mode.METEORS) j.meteor = true;
+  if (pj.gift) j.gift = true;
   j.wild = pj.wild;
   j.wind = session.wind;
   j.hard = pj.hard;

@@ -256,6 +256,73 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--winter')) {
+    const { selectedSkin, candyUnlocked, chapterStars } = await import('../src/core/storage.js');
+    get('special').onclick();
+    get('winterMode').onclick();
+    assert.equal(get('skyTitle').textContent, 'Сладкая зима');
+    assert.ok(!get('skyStart').hidden);
+    get('skyStart').onclick();
+    for(let id=67; id<=72; id++) {
+      assert.equal(s.mode,id);
+      assert.ok(s.candy && !s.cosmic && !s.faces);
+      assert.ok(s.items.some(j=>j.shape==='cane'));
+      const w = s.winter;
+      assert.equal(s.engine.world.bodies.filter(b=>b.snowman).length, w.man ? 2 : 0);
+      if (w.drift) {
+        step(120);
+        assert.ok(w.snow > 2);
+        assert.ok(s.engine.world.bodies.find(b=>b.mat).position.y < FLOOR + 28);
+      }
+      let gift;
+      for(let i=0;i<9;i++){
+        assert.ok(s.current && !s.dead);
+        if(w.sticky) assert.notEqual(s.current.v,s.twin.v);
+        const x = [20,330,170,75,260,120,215,95,160][i];
+        pointer('down', x, 266);
+        updateGuide();
+        render();
+        if (w.sticky) assert.ok(s.current.x >= L+s.current.r && s.twin.x <= W-L-s.twin.r);
+        const expected = !!s.preview.gift;
+        const partner = s.previewB?.v;
+        pointer('up', x, 300);
+        assert.equal(s.shots,i+1);
+        if(w.sticky) assert.ok(s.winter.links.length > 0);
+        if(w.wind && s.shots%3===0) assert.equal(s.winter.gust,42);
+        if(w.gifts) {
+          if (!gift) gift=s.items.find(j=>j.gift);
+          if(gift) assert.equal(s.items.includes(gift),s.shots<gift.openAt);
+        }
+        step(45); render();
+        assert.equal(!!s.current.gift,expected);
+        if(w.sticky) assert.equal(s.twin.v, partner);
+        assert.ok(s.items.every(j=>Number.isFinite(j.x+j.y)));
+        for(const link of s.winter.links){
+          assert.ok(!link.bodyA.owner.gone && !link.bodyB.owner.gone);
+          assert.ok(s.engine.world.constraints.includes(link));
+        }
+        if(i===2) {
+          show(false); get('mainMenu').onclick();
+          assert.match(get('savedInfo').textContent,/Зима/);
+          get('continueRun').onclick(); input.guardUntil=0;
+          assert.equal(s.shots,3);
+          assert.equal(s.winter.snow,w.snow);
+          if(gift) gift=s.items.find(j=>j.gift);
+        }
+      }
+      if(w.gifts) assert.ok(gift && gift.gone);
+      s.score=goal(id);step();finishSequence();
+      assert.equal(player.winterCompleted,id-66);
+      assert.equal(candyUnlocked(),id===72);
+      get('advance').onclick();
+    }
+    assert.equal(chapterStars(67),18);
+    assert.equal(selectedSkin(),'candy');
+    assert.equal(screen.page,'map');
+    play(1); assert.ok(s.candy && !s.winter);
+    console.log('Passed winter map, six mechanics, throws, previews, contacts, pause/resume and candy unlock');
+    return;
+  }
   if (process.argv.includes('--space')) {
     const { planetFor } = await import('../src/render/space.js');
     const { draw } = await import('../src/render/blobs.js');
@@ -536,8 +603,8 @@ async function run() {
     const { options } = await import('../src/core/storage.js');
     player.completed = player.jungleCompleted = 27;
     play(28); s.shots = 10; s.score = goal(28); step(); finishSequence();
-    player.cloudCompleted = player.spaceCompleted = 5;
-    for (let mode = 0; mode <= 66; mode++) {
+    player.cloudCompleted = player.spaceCompleted = player.winterCompleted = 5;
+    for (let mode = 0; mode <= 72; mode++) {
       play(mode);
       pointer('down', 165, 332);
       pointer('up', 178, 415);
@@ -606,7 +673,7 @@ async function run() {
     get('vibration').checked = false;
     get('vibration').onchange();
     const reload = await import('../src/core/storage.js?options');
-    assert.deepEqual(reload.options, {faces:false, cosmic:false, music:35, effects:35, vibration:false, quality:1});
+    assert.deepEqual(reload.options, {faces:false, cosmic:false, candy:false, music:35, effects:35, vibration:false, quality:1});
     const { beginUltra } = await import('../src/play/endless.js');
     let normal;
     for (const fast of [false, true]) {
@@ -624,7 +691,7 @@ async function run() {
       assert.equal(checkpoint(), undefined);
     }
     assert.equal(JSON.parse(storage.get('jelly.runs.top5')).length, 2);
-    console.log('Passed resume and next shot in 67 modes, saved settings, local rankings and accelerated bonus');
+    console.log('Passed resume and next shot in 73 modes, saved settings, local rankings and accelerated bonus');
     return;
   }
   if (process.argv.includes('--guide')) {
@@ -760,7 +827,7 @@ async function run() {
     get('advance').onclick();
     assert.ok(get('jungleNodes').children[0].animation);
     assert.ok(get('jungleProgress').animation);
-    console.log('Passed 67 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
+    console.log('Passed 73 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
     return;
   }
   if (process.argv.includes('--stars')) {
@@ -827,7 +894,7 @@ async function run() {
     const { drawValue } = await import('../src/core/balance.js');
     const { addScore } = await import('../src/core/storage.js');
     const { beginUltra } = await import('../src/play/endless.js');
-    const goals = Array.from({ length: 66 }, (_, i) => goal(i + 1));
+    const goals = Array.from({ length: 72 }, (_, i) => goal(i + 1));
     assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
     assert.deepEqual(goals.slice(0, 5), [3000, 4000, 5000, 6000, 7000]);
     assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
@@ -1742,7 +1809,7 @@ async function run() {
   assert.equal(screen.page, 'map');
   assert.equal(openJungle(), 27);
   assert.equal(get('jungleStart').textContent, 'Уровень 27');
-  play(67);
+  play(73);
   assert.equal(screen.page, 'map');
   const reloaded = await import('../src/core/storage.js?jungle');
   assert.equal(reloaded.player.jungleCompleted, 27);

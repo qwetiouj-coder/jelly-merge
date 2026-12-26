@@ -8,6 +8,7 @@ const jellyUI = Object.fromEntries(
     iceSprout: 'assets/ice-sprout.webp',
     jungle: 'assets/jungle-objects.webp?v=1',
     galaxy: 'assets/galaxy.webp',
+    winter: 'assets/winter.webp',
     palace: 'assets/cloud-kingdom.svg',
     rainforest: 'assets/rainforest.webp?v=19',
     cup: 'assets/cup.webp',

@@ -2,7 +2,7 @@ import { Mode } from '../core/modes.js';
 import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
-import { spaceFirst, spaceLast } from '../core/cloud.js';
+import { spaceFirst, lastLevel } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
 import { Composite } from '../physics/matter.js';
 import { refreshLayout } from '../physics/wild.js';
@@ -15,7 +15,7 @@ let db, current, generation = 0;
 const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
 function valid(data) {
   const s = data?.state;
-  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= spaceLast &&
+  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= lastLevel &&
     Number.isSafeInteger(s.score) && s.score >= 0 && !s.dead && !s.finishing &&
     data.width >= 0 && data.width <= 60 && Array.isArray(data.bodies) &&
     Array.isArray(data.constraints) && Array.isArray(s.items) &&
@@ -80,8 +80,8 @@ export function restoreCheckpoint() {
   boardWidth(data.width);
   session.mode = data.state.mode;
   reset(data.state.blitz);
-  const { engine: e, faces, cosmic } = session;
-  Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic });
+  const { engine: e, faces, cosmic, candy } = session;
+  Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic, candy });
   // Older saves reserved flat 10k milestones, including the active sweep.
   // Place the next target above the last paid score, keeping the queue intact.
   if (!session.mode && !data.state.clearStep) {

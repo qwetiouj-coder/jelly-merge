@@ -1,3 +1,4 @@
+import { snowyField } from './winter.js';
 import { Mode } from '../core/modes.js';
 import { fanLevel, ground, insetAt, ledges, platforms } from '../core/rules.js';
 import { forestTheme, FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
@@ -33,6 +34,12 @@ function sea() {
   if (!home) C.clip();
   if (cloud) {
     const width = W - 2 * L + 2.5;
+    if (session.winter) {
+      snowyField(top, width, depth);
+      lossLine();
+      C.restore();
+      return;
+    }
     const space = session.mode >= Mode.ORBIT;
     jellyImage(space ? 'galaxy' : 'palace', L - 1.25, top, width, depth);
     C.fillStyle = space ? grad(top, depth, '#120b5477', '#140f440a', '#16094255') : grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298');

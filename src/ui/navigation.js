@@ -1,7 +1,7 @@
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
-import { clouds, cloudFirst, spaceLast, kingdom, galaxy, locationFor } from '../core/cloud.js';
+import { clouds, cloudFirst, lastLevel, kingdom, galaxy, winter, locationFor } from '../core/cloud.js';
 import { prizeSound, silenceGame, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
@@ -15,7 +15,7 @@ import { reset } from '../play/session.js';
 import { releaseHome } from './home.js';
 
 function unlocked(n) {
-  if (!Number.isInteger(n) || n < 1 || n > spaceLast) return false;
+  if (!Number.isInteger(n) || n < 1 || n > lastLevel) return false;
   const area = locationFor(n);
   if (area) return regionOpen(area) && n <= area.first + player[area.progress];
   if (testMap) return true;
@@ -77,7 +77,7 @@ clouds.forEach(({x, y}, i) => {
   const j = createBlob(64, 64, [8, 32, 2, 4, 16, 64][i]);
   j.r = 57;
   const paint = () => {
-    j.outfit = region === galaxy ? 'cosmic' : 'live';
+    j.outfit = region === winter ? 'candy' : region === galaxy ? 'cosmic' : 'live';
     j.portraitMode = region === kingdom ? cloudFirst + i : null;
     j.asleep = region === kingdom && i === 0;
     const target = portrait.getContext('2d');
@@ -196,7 +196,7 @@ function page(name, fromHome = false, requested = null) {
   releaseHome();
   screen.page = name;
   document.body.classList.toggle('home', name === 'home');
-  main.classList.remove('cloudGame', 'spaceGame');
+  main.classList.remove('cloudGame', 'spaceGame', 'winterGame');
   if (name) main.classList.toggle('forestGame', false);
   cancel();
   closeDialog();
@@ -216,10 +216,11 @@ function page(name, fromHome = false, requested = null) {
     skySelected = Math.min(region.first + player[region.progress], region.last);
     const sky = !!area;
     setChapter(fromHome ? player.completed === places.length : session.mode >= jungleFirst, sky);
-  } else main.classList.remove('upper', 'browsing', 'skyMap', 'spaceMap');
+  } else main.classList.remove('upper', 'browsing', 'skyMap', 'spaceMap', 'winterMap');
 }
 
 function setGameTheme() {
+  main.classList.toggle('winterGame', locationFor(session.mode) === winter);
   main.classList.toggle('cloudGame', locationFor(session.mode) === kingdom);
   main.classList.toggle('spaceGame', locationFor(session.mode) === galaxy);
 }
@@ -398,14 +399,15 @@ function finish(result) {
       const icon = document.createElement('canvas');
       icon.width = icon.height = 144;
       icon.setAttribute('aria-hidden', 'true');
-      drawSkin(icon, locationFor(session.mode) === galaxy ? 'cosmic' : 'live');
+      drawSkin(icon, locationFor(session.mode) === winter ? 'candy' : locationFor(session.mode) === galaxy ? 'cosmic' : 'live');
       notice.classList.add('skinReward');
       notice.append(icon);
     }
   }
   const c = campaignStats();
-  $('dialog-title').textContent = c.levels === spaceLast ?
+  $('dialog-title').textContent = c.levels === lastLevel ?
     (c.next ? 'Игра пройдена!' : 'Все ' + c.total + ' звёзд!') :
+    session.mode === winter.last ? 'Сладкая зима пройдена!' :
     session.mode === galaxy.last ? 'Архипелаг пройден!' :
     session.mode === kingdom.last ? 'Королевство пройдено!' :
     session.mode === jungleLast ? 'Джунгли пройдены!' : 'Уровень пройден!';
@@ -423,6 +425,7 @@ route.stroke();
 function setChapter(upper, sky = false) {
   upper ||= sky;
   main.classList.toggle('skyMap', sky);
+  main.classList.toggle('winterMap', sky && region === winter);
   main.classList.toggle('spaceMap', sky && region === galaxy);
   const open = regionOpen(region);
   const total = availableStars(region);
@@ -564,7 +567,8 @@ addEventListener('keydown', (e) => {
 });
 
 export function openStartPage() {
-  if (testMap && location.hash === '#clouds') {
+  if (testMap && location.hash === '#winter') page('map', true, winter);
+  else if (testMap && location.hash === '#clouds') {
     page('map', true, kingdom);
   } else page('home');
 }

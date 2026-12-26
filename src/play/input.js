@@ -1,3 +1,4 @@
+import { aimPair, winterTurn } from '../physics/winter.js';
 import { hole } from '../physics/space.js';
 import { guideThrow } from '../core/guide.js';
 import { gearRadius } from '../physics/finale.js';
@@ -32,6 +33,7 @@ function startAim(id, x, y) {
   if (session.mode !== Mode.DIVIDER) {
     const bound = launchBound(session.current);
     session.current.x = clamp(x, bound, W - bound);
+    if (session.winter?.sticky) aimPair(x);
     if (session.bonus)
       session.twin.x = session.current.x < 180 ? W - L - session.twin.r - 5 : L + session.twin.r + 5;
   }
@@ -159,10 +161,11 @@ function bindInput() {
       switchGravity(session.engine, session.shots + 1);
       if ((session.shots + 1) % 5 === 0) session.danger = 0;
     }
-    launch(session.engine.world, session.current);
-    if (session.twin) launch(session.engine.world, session.twin);
+    const launched = launch(session.engine.world, session.current);
+    const partner = session.twin && launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
+    if (session.winter) winterTurn(launched, partner);
     if (session.mode === Mode.BLACK_HOLE && session.shots % hole.period === 0) session.vortex = hole.duration;
     guideThrow(input.power);
     if (!session.mode) session.bestBlob = Math.max(session.bestBlob, session.current.v);

@@ -1,4 +1,4 @@
-import { locationFor, galaxy, kingdom } from '../core/cloud.js';
+import { locationFor, galaxy, kingdom, winter } from '../core/cloud.js';
 import { forestTheme, screen, session } from '../core/state.js';
 import { player, options } from '../core/storage.js';
 
@@ -44,7 +44,7 @@ export function musicScene() {
     return;
   }
   const region = locationFor(session.mode);
-  const name = screen.page ? 'Menu' : region === kingdom ? 'cloud_kingdom_loop'
+  const name = screen.page ? 'Menu' : region === kingdom || region === winter ? 'cloud_kingdom_loop'
     : region === galaxy ? 'space_theme_loop' : forestTheme() ? 'Jungle' : 'Ocean';
   if (scene !== name) {
     scene = name;
