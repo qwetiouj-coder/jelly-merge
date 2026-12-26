@@ -1,4 +1,4 @@
-import { cloudLevel } from './cloud.js';
+import { specialLevel } from './cloud.js';
 import { goal } from './balance.js';
 import { Mode, SPLIT_DELAY } from './modes.js';
 import { screen, session } from './state.js';
@@ -115,7 +115,7 @@ const sizes = {
   [Mode.BRIDGE]: 0.76,
 };
 const radiusFor = (v) =>
-  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : cloudLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
+  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
 
 function randomShape() {
   if (inJungle()) return Math.random() < 0.5 ? 'circle' : 'square';

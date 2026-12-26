@@ -33,8 +33,9 @@ function sea() {
   if (!home) C.clip();
   if (cloud) {
     const width = W - 2 * L + 2.5;
-    jellyImage('palace', L - 1.25, top, width, depth);
-    C.fillStyle = grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298');
+    const space = session.mode >= Mode.ORBIT;
+    jellyImage(space ? 'galaxy' : 'palace', L - 1.25, top, width, depth);
+    C.fillStyle = space ? grad(top, depth, '#120b5477', '#140f440a', '#16094255') : grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298');
     C.fillRect(L - 1.25, top, width, depth);
     for (let i = 0; i < 16; i++)
       star(L + 21 + (i * 197 % (width - 42)), 173 + (i * 73 % 460), 2.6 + 1.7 * Math.sin(i + time.now * 2), '#fff9cbcf');

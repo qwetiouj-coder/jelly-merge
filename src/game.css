@@ -393,9 +393,17 @@ main.skyMap #c{transition:none}
 #preferences .skinCard:disabled canvas{opacity:.7}
 #preferences :is(.skinCard,.modeCard) span{white-space:normal;paint-order:normal;text-shadow:inherit}
 #preferences :is(.skinCard,.modeCard) small{display:block;color:#ffeb9c;font-size:3.85cqw;line-height:1.24;margin-top:.85cqw}
-#preferences .modeCard{height:34cqw;padding:2cqw 3cqw;gap:2.5cqw}
+#preferences .modeCard{height:36cqw;padding:2cqw 2.5cqw;gap:2cqw}
 #preferences #cloudMode{background:linear-gradient(155deg,#5493ef,#6745bd 70%);border-color:#a2e8ff}
-#preferences #blitzMode{background:linear-gradient(150deg,#de568c,#8b2ca2);border-color:#ffa9e8}
-#preferences .modeCard :is(img,svg){width:27cqw;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw #461674aa)}
+#preferences #spaceMode{background:linear-gradient(145deg,#5b4bdc,#381979);border-color:#bb9eff}
+#preferences .modeCard :is(img,svg){width:24cqw;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw #461674aa)}
 #preferences .modeCard svg{height:22cqw}
-#cloudMode.sealed small:before{content:"";display:inline-block;width:4cqw;height:4cqw;background:var(--gold-star) center/contain no-repeat;vertical-align:-.5cqw;margin-right:.65cqw}
+.modeCard.sealed small:first-of-type:before{content:"";display:inline-block;width:4cqw;height:4cqw;background:var(--gold-star) center/contain no-repeat;vertical-align:-.5cqw;margin-right:.65cqw}
+#preferences .modeCard small:last-child{color:#fff;font-size:3.65cqw}
+body:has(main.spaceGame),body:has(main.spaceMap){background:radial-gradient(ellipse at 60% 10%,#4e369e,#181660 52%,#100933)}
+.spaceMap .skyArt{border-color:#a8e4ff;background:linear-gradient(#19115b88,transparent 35%,transparent 60%,#1a114ba1 90%),url(../assets/galaxy.webp) center/cover,#1d1b80}
+.spaceMap #skyNodes button:before{background:radial-gradient(ellipse,#c96dff77 42%,#eee5ff 54%,#5fd9ff 60%,transparent 69%);transform:rotate(-9deg)}
+#map #sky.locked #skyProgress:after{display:none}
+#unlocked.skinReward{display:flex;align-items:center;justify-content:center;gap:2cqw;background:linear-gradient(115deg,#5141b8,#262784)}
+#unlocked.skinReward:before{display:none}
+#unlocked.skinReward canvas{position:static;order:-1;flex:none;width:14cqw;height:14cqw;pointer-events:none;filter:drop-shadow(0 0 1.2cqw #f7bdff)}

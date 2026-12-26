@@ -32,8 +32,8 @@ function reset(blitz = false) {
     Engine.clear(session.engine);
   }
   Object.assign(session, createSession(session.mode));
-  session.faces ||= options.faces && skinUnlocked();
-  session.cosmic = !session.faces && options.cosmic && cosmicUnlocked();
+  session.faces ||= !session.cosmic && options.faces && skinUnlocked();
+  session.cosmic ||= !session.faces && options.cosmic && cosmicUnlocked();
   session.blitz = blitz && session.mode === Mode.ENDLESS;
   if (session.blitz) {
     // Same sequence for each attempt, including the preview and resumed runs.
@@ -47,7 +47,7 @@ function reset(blitz = false) {
   rewards.reset();
   session.engine = build();
   Events.on(session.engine, 'collisionStart', (e) => {
-    if (session.mode >= Mode.SLEEPY) for (const p of e.pairs) cloudContact(p);
+    if (session.mode >= Mode.SLEEPY && session.mode <= Mode.HUNGRY) for (const p of e.pairs) cloudContact(p);
     for (const p of e.pairs) touch(p);
     impactSound(e.pairs);
   });
@@ -85,7 +85,7 @@ function stepPhysics() {
     releaseTrapped();
     if (session.mode === Mode.BRIDGE || session.mode === Mode.PYRAMID) updateStructure();
     if (!s) softenPile();
-    if (session.mode >= Mode.SLEEPY) cloudForces();
+    if (session.mode >= Mode.SLEEPY && session.mode <= Mode.HUNGRY) cloudForces();
     for (const j of session.items) applyForces(j);
     stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
     bounce();

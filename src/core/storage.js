@@ -1,4 +1,4 @@
-import { clouds, cloudGate, cloudFirst, cloudLast } from './cloud.js';
+import { clouds, cloudFirst, spaceLast, kingdom, galaxy, locationFor } from './cloud.js';
 import { rating } from './stars.js';
 import { jungleFirst, jungleLast, places } from './rules.js';
 import { session } from './state.js';
@@ -66,7 +66,10 @@ const savedJungle = readValue(jungleKey, 0, true);
 const firstWon = readValue('jelly.jungle.1', 0, true) === 1;
 const cloudKey = 'jelly.cloud.completed';
 const savedCloud = readValue(cloudKey, 0);
+const spaceKey = 'jelly.space.completed';
+const savedSpace = readValue(spaceKey, 0);
 const player = {
+  spaceCompleted: validCount(savedSpace) && savedSpace <= galaxy.levels.length ? savedSpace : 0,
   cloudCompleted: validCount(savedCloud) && savedCloud <= clouds.length ? savedCloud : 0,
   muted: readValue('jmute', 0, true) === 1,
   stock:
@@ -113,14 +116,16 @@ function grantTool() {
 // The preview allows arbitrary wins. Keep them separate from sequential unlocks.
 const previews = testMap ? readValue('wins', []) : [];
 const extraWins = new Set(Array.isArray(previews)
-  ? previews.filter(n => Number.isInteger(n) && n >= 1 && n <= cloudLast) : []);
+  ? previews.filter(n => Number.isInteger(n) && n >= 1 && n <= spaceLast) : []);
 export function cleared(n) {
-  if (n >= cloudFirst) return extraWins.has(n) || n < cloudFirst + player.cloudCompleted;
+  const region = locationFor(n);
+  if (region) return extraWins.has(n) || n < region.first + player[region.progress];
   return extraWins.has(n) || (n < jungleFirst
     ? n <= player.completed : n < jungleFirst + player.jungleCompleted);
 }
 export function chapterCount(first) {
-  if (first === cloudFirst) return clouds.reduce((n, _, i) => n + Number(cleared(first + i)), 0);
+  const region = locationFor(first);
+  if (region) return region.levels.reduce((n, _, i) => n + Number(cleared(first + i)), 0);
   if (!testMap) return first === 1 ? player.completed : player.jungleCompleted;
   return places.reduce((sum, _, i) => sum + Number(cleared(first + i)), 0);
 }
@@ -129,24 +134,25 @@ function syncPreviewProgress() {
   while (player.completed < places.length && cleared(player.completed + 1)) player.completed++;
   while (jungleFirst + player.jungleCompleted <= jungleLast && cleared(jungleFirst + player.jungleCompleted))
     player.jungleCompleted++;
-  while (player.cloudCompleted < clouds.length && cleared(cloudFirst + player.cloudCompleted))
-    player.cloudCompleted++;
+  for (const { first, levels, progress } of [kingdom, galaxy]) {
+    while (player[progress] < levels.length && cleared(first + player[progress])) player[progress]++;
+  }
 }
 if (testMap) syncPreviewProgress();
 
 function completeLevel(n) {
-  if (!Number.isInteger(n) || n < 1 || n > cloudLast || cleared(n)) return;
+  if (!Number.isInteger(n) || n < 1 || n > spaceLast || cleared(n)) return;
+  const region = locationFor(n);
+  if (region && (!regionOpen(region) || n !== region.first + player[region.progress])) return;
   if (testMap) {
     extraWins.add(n);
     saveValue('wins', [...extraWins]);
     syncPreviewProgress();
     return;
   }
-  if (n >= cloudFirst) {
-    if (n === cloudFirst + player.cloudCompleted && cloudOpen()) {
-      player.cloudCompleted++;
-      saveValue(cloudKey, player.cloudCompleted);
-    }
+  if (region) {
+    player[region.progress]++;
+    saveValue(region === galaxy ? spaceKey : cloudKey, player[region.progress]);
     return;
   }
   if (player.completed === places.length && n === jungleFirst + player.jungleCompleted) {
@@ -164,7 +170,7 @@ export { addScore, completeLevel, grantTool, player, saveStock, saveValue };
 
 // Legacy victories have no throw count. Give credit for the win only.
 const savedRuns = readValue('jelly.throws.v1', [], true);
-const throws = Array.from({ length: cloudLast }, (_, i) => {
+const throws = Array.from({ length: spaceLast }, (_, i) => {
   const n = Array.isArray(savedRuns) && savedRuns[i];
   return cleared(i + 1) && validCount(n) && n > 0 ? n : null;
 });
@@ -173,49 +179,54 @@ export function stars(mode) {
   return bestThrows(mode) ? rating(mode, bestThrows(mode)) : Number(cleared(mode));
 }
 export function chapterStars(first) {
-  return (first === cloudFirst ? clouds : places).reduce((sum, _, i) => sum + stars(first + i), 0);
+  return (locationFor(first)?.levels ?? places).reduce((sum, _, i) => sum + stars(first + i), 0);
 }
 export const gateStars = () => chapterStars(1) + chapterStars(jungleFirst);
-export const cloudOpen = () => gateStars() >= cloudGate || (testMap && location.hash === '#clouds');
+export const availableStars = region => gateStars() + (region === galaxy ? chapterStars(cloudFirst) : 0);
+export const regionOpen = region => availableStars(region) >= region.gate;
 export const skinUnlocked = () => player.cloudCompleted === clouds.length;
 export function campaignStats() {
   let levels = 0, perfect = 0, score = 0, next = 0;
-  for (let i = 1; i <= cloudLast; i++) {
+  for (let i = 1; i <= spaceLast; i++) {
     if (!cleared(i)) continue;
     levels++;
     score += bestFor(i);
     if (stars(i) === 3) perfect++;
     else if (!next) next = i;
   }
-  return { levels, perfect, score, next, total: gateStars() + chapterStars(cloudFirst) };
+  return { levels, perfect, score, next, total: availableStars(galaxy) + chapterStars(galaxy.first) };
 }
 export function saveVictory() {
   const { mode, shots, ultra } = session;
-  const gated = !cloudOpen();
-  const hadSkin = skinUnlocked();
-  const first = mode >= cloudFirst ? cloudFirst : mode < jungleFirst ? 1 : jungleFirst;
+  const region = locationFor(mode);
+  if (region && (!regionOpen(region) || mode > region.first + player[region.progress])) return;
+  const gated = !regionOpen(kingdom), galaxyLocked = !regionOpen(galaxy);
+  const first = region?.first ?? (mode < jungleFirst ? 1 : jungleFirst);
   const before = chapterStars(first);
   const firstWin = !cleared(mode);
   if (firstWin) {
     ultra.firstWin = true;
     const gift = grantTool();
     if (gift) ultra.gifts = { [gift.icon]: 1 };
-    if (mode !== jungleLast && mode < cloudLast && !cleared(mode + 1)) ultra.next = mode + 1;
+    if (mode !== jungleLast && mode !== region?.last && !cleared(mode + 1)) ultra.next = mode + 1;
   }
   completeLevel(mode);
-  if (!hadSkin && skinUnlocked()) {
-    ultra.skinUnlocked = true;
-    options.faces = true;
-    options.cosmic = false;
+  if (firstWin && region && player[region.progress] === region.levels.length &&
+      (region === kingdom || unlockCosmic())) {
+    ultra.skinUnlocked = region.skin;
+    options.faces = region === kingdom;
+    options.cosmic = region === galaxy;
     saveOptions();
   }
-  if (!cleared(mode) || !shots) return;
-  session.rating = rating(mode, shots);
-  if (bestThrows(mode) && bestThrows(mode) <= shots) return;
-  throws[mode - 1] = shots;
-  saveValue('jelly.throws.v1', throws);
-  if (gated && cloudOpen()) ultra.cloudUnlocked = true;
-  const max = first === cloudFirst ? clouds.length * 3 : 81;
+  if (!cleared(mode)) return;
+  if (shots && (!bestThrows(mode) || bestThrows(mode) > shots)) {
+    throws[mode - 1] = shots;
+    saveValue('jelly.throws.v1', throws);
+  }
+  session.rating = shots ? rating(mode, shots) : 1;
+  if (gated && regionOpen(kingdom)) ultra.cloudUnlocked = true;
+  if (galaxyLocked && regionOpen(galaxy)) ultra.spaceUnlocked = true;
+  const max = region ? region.levels.length * 3 : 81;
   if (before < max && chapterStars(first) === max) {
     player.stock = player.stock.map(n => n + 1);
     saveStock();

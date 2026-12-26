@@ -1,3 +1,4 @@
+import { specialLevel } from '../core/cloud.js';
 import { drawValue } from '../core/balance.js';
 import { dryOut, quakeGravity } from '../physics/hazards.js';
 import { arrivalSound } from '../sound/effects.js';
@@ -17,6 +18,7 @@ import { wildForce, pipeIntake } from '../physics/wild.js';
 const SHOT_SPEED = 11;
 
 function nextShotValue() {
+  if (session.mode === Mode.BINARY && session.shots % 2 === 0) return session.nextValue;
   if (session.mode === Mode.DROUGHT) {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
@@ -52,10 +54,11 @@ function syncOnesStage() {
 }
 function spawn() {
   if (session.mode === Mode.ONES) session.nextValue = onesStage().value ?? session.nextValue;
+  const level = specialLevel(session.mode);
   session.wind =
     session.mode === Mode.WIND
       ? (Math.random() < 0.5 ? -1 : 1) * (10 + Math.floor(Math.random() * 6))
-      : 0;
+      : (level?.wind ?? 0) * (session.shots % 2 ? -1 : 1);
   session.current = createBlob(
     session.mode === Mode.DIVIDER ? 94.5 : 180,
     TOP,
@@ -80,7 +83,8 @@ function spawn() {
     session.twin = session.bonus ? createBlob(270, TOP, drawValue(session, session.secondaryBag)) : null;
   if (session.bonus) session.current.x = 105;
   session.current.wild = session.wildNext;
-  session.wildNext = session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
+  session.wildNext = level?.comet ? (session.shots + 2) % level.comet === 0 :
+    session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
   session.current.hard = session.nextHard;
   session.nextHard = session.mode === Mode.DENSE && Math.random() < 0.33;
 
