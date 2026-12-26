@@ -7,9 +7,14 @@ const storage = new Map([
 const noop = () => {};
 let hitPath = false;
 let printed = null;
+let dash = [];
+const dashStack = [];
 const drawing = new Proxy(() => drawing, {
   get: (_, key) =>
-    key === 'globalAlpha' ? 1 : key === 'isPointInPath'
+    key === 'setLineDash' ? value => { dash = value.slice(); }
+      : key === 'save' ? () => dashStack.push(dash)
+      : key === 'restore' ? () => { dash = dashStack.pop() ?? dash; }
+      : key === 'globalAlpha' ? 1 : key === 'isPointInPath'
       ? () => hitPath
       : key === 'fillText'
         ? (text) => printed?.push(text)
@@ -249,7 +254,11 @@ async function run() {
     };
     assert.equal(gateStars(), 109);
     get('levels').onclick();
+    scenery();
+    assert.deepEqual(dash, [], 'Ocean route must not leak its dash pattern');
     get('toSky').onclick();
+    scenery();
+    assert.deepEqual(dash, []);
     assert.equal(get('gateBar').value, 109);
     assert.ok(get('skyStart').hidden && !get('skyLock').hidden);
     play(55);
@@ -270,7 +279,9 @@ async function run() {
     for (let mode = 55; mode <= 60; mode++) {
       assert.equal(s.mode, mode);
       assert.ok(!skinUnlocked() && s.faces && !s.engine.wild);
+      dash = [3, 7];
       render();
+      assert.deepEqual(dash, [], 'Each cloud frame starts and ends with solid outlines');
       const [a,b] = s.items;
       const pair = {bodyA:a.hub, bodyB:b.hub};
       if (mode === 55) {

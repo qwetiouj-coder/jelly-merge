@@ -45,6 +45,8 @@ function fit() {
   cv.height = Math.round(H * S * DPR);
 }
 function beginFrame() {
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
   ctx.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, (extra * cv.width) / viewWidth, 0);
   ctx.clearRect(-extra, 0, viewWidth, H);
 }
