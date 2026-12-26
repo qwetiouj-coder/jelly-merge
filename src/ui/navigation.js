@@ -22,12 +22,14 @@ function criteria(n) {
   const upper = n >= jungleFirst;
   const [two, three] = starLimits(n);
   const el = $(upper ? 'jungleStars' : 'oceanStars');
-  el.textContent = 'Броски   ★★ ≤ ' + two + '    ★★★ ≤ ' + three;
+  const star = '<i aria-hidden="true"></i>';
+  el.innerHTML = 'Броски   ' + star.repeat(2) + ' ≤ ' + two + '    ' + star.repeat(3) + ' ≤ ' + three;
+  el.setAttribute('aria-label', 'Две звезды до ' + two + ' бросков, три до ' + three);
   const best = bestThrows(n);
   el.dataset.best = 'Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : '');
   const counter = $(upper ? 'jungleProgress' : 'progress');
   const count = chapterStars(upper ? jungleFirst : 1);
-  counter.dataset.stars = '★ ' + count + '/81';
+  counter.dataset.stars = count + '/81';
   counter.setAttribute('aria-label', counter.textContent + ', звёзд ' + count + ' из 81');
 }
 function mark(node, n) {
@@ -209,33 +211,12 @@ function stats(end) {
   $('medals').dataset.count = rating;
   $('medals').setAttribute('aria-label', 'Звёзд за партию ' + rating + ' из 3');
   $('newBest').hidden = !end || score <= previousBest;
-  $('summary').hidden = true;
-  $('collect').hidden = true;
+  $('toolReveal').hidden = true;
   const text = $('runStats');
-  text.hidden = !end;
-  if (!end) return;
-  if (!mode) {
-    text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
-      '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
-    return;
-  }
-  const [two, three] = starLimits(mode);
-  text.textContent = 'Броски ' + shots + '  ·  ★★ ≤ ' + two + '  ·  ★★★ ≤ ' + three;
-  if (!win) return;
-  const c = campaignStats();
-  if (c.levels !== jungleLast) return;
-  $('summary').hidden = false;
-  $('summary').textContent = '54 из 54 уровней  ·  ★ ' + c.total + '/162' +
-    '\nНа три звезды ' + c.perfect + '  ·  Сумма рекордов ' + c.score;
-  if (c.next) {
-    $('collect').hidden = false;
-    $('collect').onclick = () => {
-      page('map');
-      setChapter(c.next >= jungleFirst);
-      if (c.next >= jungleFirst) chooseJungle(c.next);
-      else choose(c.next);
-    };
-  }
+  text.hidden = !end || !!mode;
+  if (text.hidden) return;
+  text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
+    '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
 }
 
 let countId = 0;
@@ -320,8 +301,16 @@ function finish(result) {
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
-  $('dialog-title').textContent = $('summary').hidden ? 'Уровень пройден!' :
-    $('collect').hidden ? 'Все 162 звезды!' : 'Игра пройдена!';
+  const gift = session.ultra.firstWin && tools.find(t => t.level === session.mode);
+  if (gift) {
+    $('unlocked').hidden = true;
+    $('giftIcon').src = 'assets/' + gift.icon + '.webp';
+    $('giftName').textContent = '«' + gift.name + '»';
+    $('toolReveal').hidden = false;
+  }
+  const c = campaignStats();
+  $('dialog-title').textContent = c.levels !== jungleLast ? 'Уровень пройден!' :
+    c.next ? 'Игра пройдена!' : 'Все 162 звезды!';
   $('advance').focus({ preventScroll: true });
 }
 

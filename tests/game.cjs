@@ -480,20 +480,18 @@ async function run() {
       assert.equal(rating(mode, three), 3);
       win(mode, mode === 2 ? two + 1 : three);
       assert.equal(stars(mode), mode === 2 ? 1 : 3);
-      assert.equal(get('summary').hidden, mode !== 54);
+      assert.equal(get('toolReveal').hidden, ![5,7,10].includes(mode));
     }
     assert.equal(campaignStats().total, 160);
-    assert.equal(get('runStats').hidden, false);
-    assert.ok(!get('collect').hidden);
-    get('collect').onclick();
-    assert.equal(screen.selected, 2);
+    assert.ok(get('runStats').hidden);
+    get('mainMenu').onclick();
     assert.equal(screen.page, 'map');
     assert.deepEqual(get('nodes').children.slice(0, 3).map(b => b.dataset.earned), ['3','1','3']);
     const before = total();
     win(2, 45);
     assert.equal(total(), before + 3);
     assert.equal(campaignStats().total, 162);
-    assert.ok(get('collect').hidden && !get('summary').hidden);
+    assert.equal(get('dialog-title').textContent, 'Все 162 звезды!');
     win(2, 85);
     assert.equal(total(), before + 3);
     assert.equal(bestThrows(2), 45);
@@ -513,7 +511,7 @@ async function run() {
       assert.equal(get('newBest').hidden, score <= old);
       assert.deepEqual(leaderboardEntry(), { board: 'endless', score: Math.max(old, score) });
     }
-    console.log('Passed 162 stars, replay, reward, summary, legacy saves and endless records');
+    console.log('Passed 162 stars, replay, reward, booster reveals, legacy saves and endless records');
     return;
   }
   if (process.argv.includes('--balance')) {
