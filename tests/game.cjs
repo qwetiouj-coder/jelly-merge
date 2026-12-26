@@ -27,8 +27,8 @@ function element() {
       this.children.push(child);
     },
     classList: {
-      add: noop,
-      remove: noop,
+      add(...keys) { for (const key of keys) this[key] = true; },
+      remove(...keys) { for (const key of keys) delete this[key]; },
       toggle(key, on) {
         this[key] = on;
       },
@@ -1007,6 +1007,14 @@ async function run() {
   pullChapter('chapterUp', 100);
   assert.ok(board.classList.upper);
   assert.ok(get('chapterUp').inert && !get('chapterDown').inert);
+  pullChapter('toSky', 100, 'pointercancel');
+  assert.ok(!board.classList.skyMap && !board.classList.skyPull);
+  pullChapter('toSky', 100);
+  assert.ok(board.classList.skyMap && get('toSky').inert && !get('toJungle').inert);
+  pullChapter('toJungle', -18);
+  assert.ok(board.classList.skyMap && !board.classList.pulling);
+  pullChapter('toJungle', -100);
+  assert.ok(board.classList.upper && !board.classList.skyMap && !get('toSky').inert);
   pullChapter('chapterDown', -100);
   assert.ok(!get('chapterUp').inert && get('chapterDown').inert);
   assert.ok(!board.classList.upper);
