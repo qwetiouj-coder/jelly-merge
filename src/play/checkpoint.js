@@ -1,7 +1,7 @@
 import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
-import { cloudLast } from '../core/cloud.js';
+import { spaceLast } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
 import { Composite } from '../physics/matter.js';
 import { refreshLayout } from '../physics/wild.js';
@@ -14,7 +14,7 @@ let db, current, generation = 0;
 const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
 function valid(data) {
   const s = data?.state;
-  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= cloudLast &&
+  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= spaceLast &&
     Number.isSafeInteger(s.score) && s.score >= 0 && !s.dead && !s.finishing &&
     data.width >= 0 && data.width <= 60 && Array.isArray(data.bodies) &&
     Array.isArray(data.constraints) && Array.isArray(s.items) &&

@@ -61,6 +61,12 @@ export const Mode = Object.freeze({
   GRUMPY: 58,
   FLOAT: 59,
   HUNGRY: 60,
+  ORBIT: 61,
+  BINARY: 62,
+  SOLAR_WIND: 63,
+  COMETS: 64,
+  PULSAR: 65,
+  SUPERNOVA: 66,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;

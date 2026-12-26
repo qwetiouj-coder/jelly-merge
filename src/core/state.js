@@ -10,7 +10,8 @@ function createSession(level) {
   return {
     mode: level,
     blitz: false,
-    faces: level >= Mode.SLEEPY,
+    faces: level >= Mode.SLEEPY && level <= Mode.HUNGRY,
+    cosmic: level >= Mode.ORBIT,
     engine: null,
     items: [],
     merges: [],

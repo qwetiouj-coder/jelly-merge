@@ -1,4 +1,4 @@
-import { cloudLevel } from './cloud.js';
+import { specialLevel } from './cloud.js';
 import { Mode } from './modes.js';
 import { FPS, LOSS_TICKS, STEP, session } from './state.js';
 import { ONES_BONUS } from './balance.js';
@@ -64,7 +64,7 @@ const rules = {
   [Mode.CURSE]: ['Фиолетовые блобы не сливаются', 'Через 5 ходов проклятие перейдёт к соседям'],
 };
 export function ruleFor(mode) {
-  const level = cloudLevel(mode);
+  const level = specialLevel(mode);
   return level ? [level.hint, level.detail] : rules[mode];
 }
 export const dangerRule = ['Не переполняй банку',

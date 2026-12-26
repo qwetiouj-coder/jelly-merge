@@ -281,7 +281,7 @@ let lastChirp = -1;
 export function cloudSound() {
   if (!audible() || ctx.currentTime - lastChirp < .22) return;
   lastChirp = ctx.currentTime;
-  sound('chirp', .94, 1.28 - (session.mode - Mode.SLEEPY) * .086, 0, 'pop');
+  sound('chirp', .94, 1.28 - ((session.mode - Mode.SLEEPY) % 6) * .086, 0, 'pop');
 }
 
 export function tap() {

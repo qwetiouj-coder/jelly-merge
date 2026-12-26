@@ -1,4 +1,4 @@
-import { cloudLevel } from './cloud.js';
+import { specialLevel } from './cloud.js';
 import { Mode } from './modes.js';
 
 // Each row is a group of nine consecutive levels in the chapter.
@@ -13,7 +13,7 @@ const jungle = [
   11000, 13000, 12000, 24000, 18000, 10000, 6500, 2048, 30000,
 ];
 export function goal(mode) {
-  if (cloudLevel(mode)) return cloudLevel(mode).goal;
+  if (specialLevel(mode)) return specialLevel(mode).goal;
   return mode >= Mode.JUNGLE ? jungle[mode - Mode.JUNGLE] : ocean[mode - 1];
 }
 

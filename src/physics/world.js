@@ -1,3 +1,4 @@
+import { specialLevel } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
 import {
   floorY,
@@ -27,7 +28,7 @@ function build(preview = false) {
             ? 0.04
             : session.mode === Mode.JUPITER
               ? 2.15
-              : 1,
+              : specialLevel(session.mode)?.gravity ?? 1,
     },
     positionIterations: 7,
     velocityIterations: 6,
@@ -70,6 +71,8 @@ function build(preview = false) {
       Mode.MOON_FAN,
       Mode.PULSE,
       Mode.FLOAT,
+      Mode.ORBIT,
+      Mode.SUPERNOVA,
     ].includes(session.mode)
   )
     Composite.add(e.world, Bodies.rectangle(180, 45, viewWidth, 60, o));

@@ -114,6 +114,10 @@ async function run() {
     storage.set('jelly.jungle.completed', '1');
     storage.set('jelly.throws.v1', JSON.stringify([...Array(10).fill(10), ...Array(17).fill(999), 80]));
   }
+  if (process.argv.includes('--special')) {
+    storage.set('jelly.campaign.v1', '27');
+    storage.set('jelly.throws.v1', JSON.stringify([...Array(26).fill(10), 999]));
+  }
   if (process.argv.includes('--preview')) document.documentElement.dataset.openLevels = 'all';
   else location.search = '?unlock=all'; // Must not bypass the release locks.
   await import('../src/game.js');
@@ -246,45 +250,76 @@ async function run() {
     canvas.events['pointer' + name](e);
   }
   if (process.argv.includes('--special')) {
-    const { selectedSkin, cosmicUnlocked, leaderboardEntry } = await import('../src/core/storage.js');
+    const { selectedSkin, cosmicUnlocked, availableStars, chapterStars } = await import('../src/core/storage.js');
+    const { galaxy } = await import('../src/core/cloud.js');
     assert.ok(get('mu').hidden && !get('skins').hidden);
     get('skins').onclick();
     assert.ok(get('cosmicSkin').disabled && get('liveSkin').disabled);
     get('closePanel').onclick();
     get('special').onclick();
-    get('blitzMode').onclick();
-    assert.ok(s.blitz && get('skins').hidden && !get('mu').hidden);
-    assert.equal(toolCount(), 0);
-    for (let i=0; i<20; i++) {
-      if (i===6) {
-        show(false);
-        get('mainMenu').onclick();
-        assert.match(get('savedInfo').textContent, /Блиц/);
-        get('continueRun').onclick();
-        input.guardUntil = 0;
+    assert.equal(availableStars(galaxy), 79);
+    get('spaceMode').onclick();
+    assert.ok(get('skyStart').hidden && !get('skyLock').hidden);
+    assert.equal(get('gateBar').max, 80);
+    play(61);
+    assert.equal(screen.page, 'map');
+    get('back').onclick();
+    get('cloudMode').onclick();
+    get('skyStart').onclick();
+    assert.equal(s.mode, 55);
+    s.shots = 999;
+    s.score = goal(55);
+    step(); finishSequence();
+    assert.ok(s.ultra.spaceUnlocked);
+    assert.equal(availableStars(galaxy), 80);
+    page('home'); get('special').onclick(); get('spaceMode').onclick();
+    assert.equal(get('skyNodes').children.filter(n => !n.disabled).length, 1);
+    play(62);
+    assert.equal(screen.page, 'map');
+    get('skyStart').onclick();
+    for (let mode = 61; mode <= 66; mode++) {
+      assert.equal(s.mode, mode);
+      assert.ok(s.cosmic && !s.faces && !cosmicUnlocked());
+      if (mode === 61) assert.equal(s.engine.gravity.y, .38);
+      if (mode === 62) assert.equal(s.current.v, s.preview.v);
+      if (mode === 65) {
+        const [a,b] = s.items;
+        b.v = a.v; a.age = b.age = 15;
+        touch({bodyA:a.hub, bodyB:b.hub}); doMerges();
+        assert.equal(s.score, 64);
+        reset();
       }
-      assert.equal(s.current.v, s.deck[i]);
-      assert.ok(s.blitz);
-      render();
-      pointer('down', 180, 285);
-      pointer('up', 180, 285);
-      assert.equal(s.shots, i+1);
-      step(45);
+      const wind = s.wind;
+      const count = mode === 64 ? 3 : mode === 66 ? 4 : 1;
+      for (let i=0; i<count; i++) {
+        assert.ok(!s.current.wild);
+        pointer('down', 180, 285); pointer('up', 180, 285);
+        step(52); render();
+        assert.equal(s.shots, i+1);
+        if (mode === 63 || mode === 66) assert.ok(wind && s.wind === (i%2 ? wind : -wind));
+      }
+      if (count > 1) assert.ok(s.current.wild);
+      show(false); get('mainMenu').onclick();
+      assert.match(get('savedInfo').textContent, /Архипелаг/);
+      get('continueRun').onclick(); input.guardUntil = 0;
+      assert.ok(s.cosmic && s.mode === mode && s.shots === count);
+      s.score = goal(mode); step(); finishSequence();
+      assert.equal(player.spaceCompleted, mode - 60);
+      assert.equal(cosmicUnlocked(), mode === 66);
+      get('advance').onclick();
     }
-    finishSequence();
-    assert.ok(!s.current && s.score > 0 && cosmicUnlocked());
-    assert.equal(bestFor('blitz'), s.score);
-    assert.equal(bestFor(0), 0);
-    assert.equal(leaderboardEntry(), null);
-    assert.equal(storage.get('jelly.runs.top5'), undefined);
-    get('rb').onclick();
-    assert.ok(s.blitz && !s.shots && s.current.v === 8);
-    page('home'); get('skins').onclick(); get('cosmicSkin').onclick();
+    assert.equal(screen.page, 'map');
+    assert.equal(availableStars(galaxy), 80);
+    assert.equal(chapterStars(61), 18);
     assert.equal(selectedSkin(), 'cosmic');
-    get('closePanel').onclick(); get('infinite').onclick();
-    assert.ok(!s.blitz && s.cosmic);
-    render();
-    console.log('Passed 20 real throws, checkpoint, records, skin selection and restart', bestFor('blitz'));
+    const reloaded = await import('../src/core/storage.js?galaxy');
+    assert.ok(reloaded.cosmicUnlocked() && reloaded.player.spaceCompleted === 6);
+    get('back').onclick(); get('cloudMode').onclick(); get('skyStart').onclick();
+    assert.ok(s.faces && !s.cosmic);
+    play(0); assert.ok(!s.blitz && s.cosmic);
+    play(66); s.shots = 5; s.score = goal(66); step(); finishSequence();
+    assert.ok(!s.ultra.skinUnlocked && !s.ultra.gifts);
+    console.log('Passed 79/80 gate, six space stages, mechanics, resume, permanent skin and replay');
     return;
   }
   if (process.argv.includes('--cloud')) {
@@ -388,8 +423,8 @@ async function run() {
     const { options } = await import('../src/core/storage.js');
     player.completed = player.jungleCompleted = 27;
     play(28); s.shots = 10; s.score = goal(28); step(); finishSequence();
-    player.cloudCompleted = 5;
-    for (let mode = 0; mode <= 60; mode++) {
+    player.cloudCompleted = player.spaceCompleted = 5;
+    for (let mode = 0; mode <= 66; mode++) {
       play(mode);
       pointer('down', 165, 332);
       pointer('up', 178, 415);
@@ -476,7 +511,7 @@ async function run() {
       assert.equal(checkpoint(), undefined);
     }
     assert.equal(JSON.parse(storage.get('jelly.runs.top5')).length, 2);
-    console.log('Passed resume and next shot in 61 modes, saved settings, local rankings and accelerated bonus');
+    console.log('Passed resume and next shot in 67 modes, saved settings, local rankings and accelerated bonus');
     return;
   }
   if (process.argv.includes('--guide')) {
@@ -612,7 +647,7 @@ async function run() {
     get('advance').onclick();
     assert.ok(get('jungleNodes').children[0].animation);
     assert.ok(get('jungleProgress').animation);
-    console.log('Passed 61 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
+    console.log('Passed 67 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
     return;
   }
   if (process.argv.includes('--stars')) {
@@ -679,7 +714,7 @@ async function run() {
     const { drawValue } = await import('../src/core/balance.js');
     const { addScore } = await import('../src/core/storage.js');
     const { beginUltra } = await import('../src/play/endless.js');
-    const goals = Array.from({ length: 60 }, (_, i) => goal(i + 1));
+    const goals = Array.from({ length: 66 }, (_, i) => goal(i + 1));
     assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
     assert.deepEqual(goals.slice(0, 5), [3000, 4000, 5000, 6000, 7000]);
     assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
@@ -833,7 +868,9 @@ async function run() {
     location.hash = '#clouds';
     openStartPage();
     assert.ok(canvas.parentElement.classList.skyMap);
-    assert.ok(get('skyNodes').children.every(n => !n.disabled));
+    assert.ok(get('skyNodes').children.every(n => n.disabled));
+    play(55);
+    assert.equal(screen.page, 'map');
     get('back').onclick();
     assert.ok(!canvas.parentElement.classList.skyMap && screen.page === 'home' && get('preferences').open);
     get('closePanel').onclick();
@@ -1592,7 +1629,7 @@ async function run() {
   assert.equal(screen.page, 'map');
   assert.equal(openJungle(), 27);
   assert.equal(get('jungleStart').textContent, 'Уровень 27');
-  play(61);
+  play(67);
   assert.equal(screen.page, 'map');
   const reloaded = await import('../src/core/storage.js?jungle');
   assert.equal(reloaded.player.jungleCompleted, 27);
