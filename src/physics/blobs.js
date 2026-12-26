@@ -6,6 +6,10 @@ export const AIR_DRAG = 0.009;
 
 // Normalized centers of the soft perimeter particles, in winding order.
 function profile(shape, v) {
+  if (shape === 'cane') return [
+    [-.56,-.1],[-.52,-.41],[-.3,-.64],[.02,-.7],[.32,-.57],[.45,-.29],
+    [.45,.02],[.45,.36],[.45,.7],
+  ];
   const ring = (n, r, start = 0) =>
     Array.from({ length: n }, (_, i) => {
       const a = start + (2 * Math.PI * i) / n,
@@ -23,7 +27,7 @@ function profile(shape, v) {
   }
   return ring(clamp(Math.round(7 + Math.log2(v)), 3, 14), 0.55);
 }
-const bead = (shape) => (shape === 'circle' ? 0.42 : shape === 'star' ? 0.245 : 0.29);
+const bead = (shape) => shape === 'cane' ? .34 : (shape === 'circle' ? 0.42 : shape === 'star' ? 0.245 : 0.29);
 function createBlob(x, y, v, pop, shape = 'circle') {
   return {
     shape,
@@ -85,7 +89,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
     p.owner = j;
     j.parts.push(p);
   }
-  const h = Bodies.circle(j.x, j.y, j.r * 0.44, { ...o, density: 0.00025 });
+  const h = Bodies.circle(j.x, j.y, j.r * (j.shape === 'cane' ? .18 : .44), { ...o, density: 0.00025 });
   h.collisionFilter.group = g;
   h.owner = j;
   Body.setInertia(h, Infinity);
@@ -105,6 +109,7 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
   j.pressure = 0;
   j.compliance = clamp((j.r - 25) / 24, 0, 1.8);
   for (const c of j.cons) {
+    if (j.shape === 'cane') c.stiffness = .28;
     c.jellyLink = true;
     c.rest = c.length;
     c.base = c.stiffness;
@@ -152,7 +157,8 @@ function pruneRemoved() {
   // and all level geometry; Matter rebuilds its detector on the next update.
   const world = session.engine.world;
   world.bodies = world.bodies.filter((body) => !body.owner?.gone);
-  world.constraints = world.constraints.filter((link) => !link.bodyA?.owner?.gone);
+  world.constraints = world.constraints.filter((link) => !link.bodyA?.owner?.gone && !link.bodyB?.owner?.gone);
+  if (session.winter) session.winter.links = session.winter.links.filter(l => !l.bodyA.owner.gone && !l.bodyB.owner.gone);
   Composite.setModified(world, true, true, false);
   session.items = session.items.filter((j) => !j.gone);
 }

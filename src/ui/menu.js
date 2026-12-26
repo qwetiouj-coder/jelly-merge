@@ -3,8 +3,8 @@ import { replayGuide } from '../core/guide.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
-import { cloudFirst, kingdom, galaxy } from '../core/cloud.js';
-import { availableStars, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
+import { cloudFirst, kingdom, galaxy, winter } from '../core/cloud.js';
+import { availableStars, candyUnlocked, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint } from '../play/checkpoint.js';
 
@@ -36,7 +36,7 @@ export function updateHome() {
   $('choices').classList.toggle('saved', !!run);
   if (run) {
     const name = run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : run.mode < cloudFirst ? 'Джунгли ' + (run.mode - 27) :
-      run.mode >= galaxy.first ? 'Архипелаг ' + (run.mode - galaxy.first + 1) : 'Облака ' + (run.mode - cloudFirst + 1);
+      run.mode >= winter.first ? 'Зима ' + (run.mode - winter.first + 1) : run.mode >= galaxy.first ? 'Архипелаг ' + (run.mode - galaxy.first + 1) : 'Облака ' + (run.mode - cloudFirst + 1);
     $('savedInfo').textContent = name + ' · ' + run.score.toLocaleString('ru-RU');
   }
 }
@@ -52,10 +52,11 @@ export function startNew(action) {
   $('replaceNo').onclick = () => panel.close();
   panel.showModal();
 }
-const skins = ['classic', 'live', 'cosmic'];
+const skins = ['classic', 'live', 'cosmic', 'candy'];
 function paintSkins() {
   const hints = {
     classic: '',
+    candy: candyUnlocked() ? '' : 'Пройди все 6 уровней «Сладкой зимы»',
     live: skinUnlocked() ? '' : 'Пройди все 6 уровней королевства',
     cosmic: cosmicUnlocked() ? '' : 'Пройди все 6 уровней архипелага',
   };
@@ -78,10 +79,10 @@ export function drawSkin(canvas, id) {
   withContext(ctx, () => draw(j));
 }
 function modes() {
-  for (const area of [kingdom, galaxy]) {
+  for (const area of [kingdom, galaxy, winter]) {
     const open = regionOpen(area);
     const count = chapterCount(area.first);
-    const earned = area === galaxy ? cosmicUnlocked() : skinUnlocked();
+    const earned = area === winter ? candyUnlocked() : area === galaxy ? cosmicUnlocked() : skinUnlocked();
     $(area.id + 'Status').textContent = open
       ? 'Пройдено ' + count + ' из ' + area.levels.length
       : availableStars(area) + ' / ' + area.gate + ' звёзд';
@@ -107,10 +108,11 @@ export function bindMenu(play, resume, openLocation) {
     if ($(id + 'Skin').disabled) return;
     options.faces = id === 'live';
     options.cosmic = id === 'cosmic';
+    options.candy = id === 'candy';
     saveOptions();
     paintSkins();
   };
-  for (const area of [kingdom, galaxy]) $(area.id + 'Mode').onclick = () => {
+  for (const area of [kingdom, galaxy, winter]) $(area.id + 'Mode').onclick = () => {
     panel.close();
     openLocation(area);
   };

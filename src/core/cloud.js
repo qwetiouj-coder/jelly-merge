@@ -43,8 +43,21 @@ export const galaxy = {
   id: 'space', name: 'Звёздный архипелаг', first: spaceFirst, last: spaceLast, levels: islands,
   gate: 80, skin: 'Космос', progress: 'spaceCompleted',
 };
+export const winter = {
+  id: 'winter', name: 'Сладкая зима', first: Mode.SNOW, last: Mode.CHRISTMAS,
+  gate: 0, skin: 'Сладости', progress: 'winterCompleted',
+  levels: [
+    { title: 'Снегопад', hint: 'Сугроб растёт и поднимает блобы', detail: 'Объединяй сладости, пока есть место', goal: 4800, limits: [90, 65] },
+    { title: 'Подарки', hint: 'Подарок откроется через 3 хода', detail: 'Внутри случайный блоб от 2 до 32', goal: 5600, limits: [100, 72] },
+    { title: 'Снеговик', hint: 'Снеговик в центре поля', detail: 'Используй отскок от снеговика', goal: 6000, limits: [105, 78] },
+    { title: 'Ириски', hint: 'Бросай две склеенные сладости', detail: 'Разные слипаются, одинаковые сливаются', goal: 8000, limits: [80, 55] },
+    { title: 'Метель', hint: 'Каждые 3 хода налетает метель', detail: 'Ветер разбрасывает все блобы', goal: 7000, limits: [110, 82] },
+    { title: 'Всё сразу', hint: 'Все пять правил вместе', detail: 'Сугроб, подарки, снеговик, пары и метель', goal: 9000, limits: [90, 65] },
+  ],
+};
+export const lastLevel = winter.last;
 export const locationFor = n => n >= cloudFirst && n <= cloudLast ? kingdom :
-  n >= spaceFirst && n <= spaceLast ? galaxy : null;
+  n >= spaceFirst && n <= spaceLast ? galaxy : n >= winter.first && n <= winter.last ? winter : null;
 export function specialLevel(n) {
   const region = locationFor(n);
   return region?.levels[n - region.first];

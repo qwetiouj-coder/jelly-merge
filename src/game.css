@@ -407,3 +407,12 @@ body:has(main.spaceGame),body:has(main.spaceMap){background:radial-gradient(elli
 #unlocked.skinReward{display:flex;align-items:center;justify-content:center;gap:2cqw;background:linear-gradient(115deg,#5141b8,#262784)}
 #unlocked.skinReward:before{display:none}
 #unlocked.skinReward canvas{position:static;order:-1;flex:none;width:14cqw;height:14cqw;pointer-events:none;filter:drop-shadow(0 0 1.2cqw #f7bdff)}
+
+/* Сладкая зима */
+body:has(main.winterGame),body:has(main.winterMap){background:linear-gradient(#293d90,#5375cd 46%,#34488c)}
+.winterMap .skyArt{border-color:#e4ffff;background:linear-gradient(#0c357454,transparent 42%,#20468b55 78%,#182e77ba),url(../assets/winter.webp) center/cover}
+.winterMap #skyNodes button:before{background:radial-gradient(ellipse,#c3efff88 42%,white 56%,#9eeaff 64%,transparent 70%)}
+#preferences #winterMode{background:linear-gradient(150deg,#309eb8,#3359bb);border-color:#b6f5ff}
+#preferences #specialPane,#preferences #skinsPane{max-height:62dvh;overflow-y:auto;touch-action:pan-y}
+#preferences :is(#specialPane,#skinsPane) *{touch-action:pan-y}
+#preferences #specialPane .modeCard{height:32cqw}

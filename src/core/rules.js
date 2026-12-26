@@ -77,6 +77,7 @@ function platforms(s) {
 }
 
 function floorY() {
+  if (session.winter) return FLOOR - session.winter.snow;
   return session.mode === Mode.TRAMPOLINE ? 644 : fanLevel() ? 625 : FLOOR;
 }
 
@@ -118,6 +119,7 @@ const radiusFor = (v) =>
   (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
 
 function randomShape() {
+  if (session.winter) return Math.random() < .28 ? 'cane' : 'circle';
   if (inJungle()) return Math.random() < 0.5 ? 'circle' : 'square';
   if (!session.mixedShapes || session.mode) return 'circle';
   const u = Math.random();
@@ -126,7 +128,7 @@ function randomShape() {
 
 function canMerge(a, b) {
   if (!a || !b || a === b || a.gone || b.gone || a.age <= 1 || b.age <= 1) return false;
-  if (a.asleep || b.asleep || a.cursed || b.cursed) return false;
+  if (a.gift || b.gift || a.asleep || b.asleep || a.cursed || b.cursed) return false;
   if (a.rain || b.rain) return !!(a.rain && b.rain);
   if (a.ice || b.ice || a.gray || b.gray || Math.max(a.v, b.v) >= 16384) return false;
   if (session.mode === Mode.DIVIDER && a.side !== b.side) return false;

@@ -1,3 +1,4 @@
+import { sweet, cane, present } from './winter.js';
 import { planetFor, planetTexture, saturn } from './space.js';
 import { face } from './faces.js';
 import { Mode } from '../core/modes.js';
@@ -259,6 +260,10 @@ function roundPlanet(value, color, left, top, w, b) {
 }
 
 function draw(j, k = 1) {
+  if (j.gift) return present(j,k);
+  if (j.shape === 'cane') return cane(j,k);
+  const candy = (j.outfit ? j.outfit === 'candy' : !screen.page && session.candy) &&
+    !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
   const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
     !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
   const planet = cosmic && planetFor(j.v);
@@ -305,6 +310,7 @@ function draw(j, k = 1) {
   C.lineWidth = 2;
   C.stroke();
   C.clip();
+  if (candy) sweet(j.v, left, top, w, b);
   if (planet) planetTexture(j.v, left, top, w, b);
   if (j.hard) {
     C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
@@ -415,16 +421,16 @@ function draw(j, k = 1) {
   C.textAlign = 'center';
   C.textBaseline = 'alphabetic';
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  if (cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+  if (candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
-    C.lineWidth = planet ? 4.5 : 3;
-    C.strokeStyle = cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
+    C.lineWidth = candy || planet ? 4.5 : 3;
+    C.strokeStyle = candy || cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
     C.strokeText(str, 0, offset);
   } else {
     C.fillStyle = '#ffffff68';
     C.fillText(str, 0, offset + 2);
   }
-  C.fillStyle = cosmic ? '#fff' : P.tx;
+  C.fillStyle = candy || cosmic ? '#fff' : P.tx;
   C.fillText(str, 0, offset);
   C.restore();
 }

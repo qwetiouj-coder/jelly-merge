@@ -59,7 +59,7 @@ function finishTool(e) {
     return;
   }
   const hits = session.items.filter((j) => {
-    if (j.ice || j.gold || j.cursed) return false;
+    if (j.gift || j.ice || j.gold || j.cursed) return false;
     if (input.tool === 1)
       return Math.hypot(j.x - u, j.y - v) < 52 + j.r * 0.55 || inside(outline(j), u, v);
     if (j.v < 2) return false;
@@ -122,13 +122,22 @@ export { beginTool, finishTool };
 
 // Freeze the rest of the pile during the pull, as during a jungle swap.
 function startMagnet(focus) {
-  const eligible = j => !j.ice && !j.gold && !j.cursed && !j.gray && !j.rain && !j.wild &&
+  const eligible = j => !j.gift && !j.ice && !j.gold && !j.cursed && !j.gray && !j.rain && !j.wild &&
     !j.gone && j.v < 16384 && (session.mode !== Mode.DIVIDER || j.side === focus.side);
   if (!eligible(focus)) return false;
   const group = [focus, ...session.items.filter(j => j !== focus && j.v === focus.v && eligible(j))];
   if (group.length < 2) return false;
   const cx = session.mode === Mode.DIVIDER ? 180 + focus.side * 90 : 180;
-  const cy = 380;
+  const cy = session.winter?.man ? 290 : 380;
+  if (session.winter?.sticky) {
+    // A booster must release the pulled bodies before teleporting them.
+    const hubs = new Set(group.map(j => j.hub));
+    session.winter.links = session.winter.links.filter(link => {
+      if (!hubs.has(link.bodyA) && !hubs.has(link.bodyB)) return true;
+      Composite.remove(session.engine.world, link);
+      return false;
+    });
+  }
   const paths = group.map((j, i) => {
     if (j.stuck) {
       for (const body of new Set([...j.parts, j.hub])) Body.setStatic(body, false);

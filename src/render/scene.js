@@ -1,3 +1,4 @@
+import { caramelLinks } from './winter.js';
 import { spaceArt } from './space.js';
 import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
@@ -115,7 +116,7 @@ function render() {
   sea();
   panel();
   if (session.mode) {
-    label('Ур. ' + (session.mode >= Mode.ORBIT ? session.mode - Mode.ORBIT + 1 : (session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
+    label('Ур. ' + (session.winter ? session.mode - Mode.SNOW + 1 : session.mode >= Mode.ORBIT ? session.mode - Mode.ORBIT + 1 : (session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
     jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
@@ -157,6 +158,7 @@ function render() {
     C.stroke();
     C.restore();
   }
+  if (session.winter?.sticky) caramelLinks();
   drawPile();
   drawHeart();
   if (session.engine.wild) wildOverlay();

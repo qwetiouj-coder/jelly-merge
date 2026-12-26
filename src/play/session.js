@@ -1,7 +1,7 @@
 import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
-import { bestFor, options, skinUnlocked, recordKey, cosmicUnlocked } from '../core/storage.js';
+import { bestFor, options, candyUnlocked, skinUnlocked, recordKey, cosmicUnlocked } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -23,6 +23,7 @@ import { trackFall } from '../render/sparkles.js';
 import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 
+import { winterTick, stick } from '../physics/winter.js';
 import { impactSound } from '../sound/effects.js';
 
 function reset(blitz = false) {
@@ -33,8 +34,9 @@ function reset(blitz = false) {
     Engine.clear(session.engine);
   }
   Object.assign(session, createSession(session.mode));
-  session.faces ||= !session.cosmic && options.faces && skinUnlocked();
-  session.cosmic ||= !session.faces && options.cosmic && cosmicUnlocked();
+  session.candy ||= !session.faces && !session.cosmic && options.candy && candyUnlocked();
+  session.faces ||= !session.candy && !session.cosmic && options.faces && skinUnlocked();
+  session.cosmic ||= !session.candy && !session.faces && options.cosmic && cosmicUnlocked();
   session.blitz = blitz && session.mode === Mode.ENDLESS;
   if (session.blitz) {
     // Same sequence for each attempt, including the preview and resumed runs.
@@ -50,6 +52,7 @@ function reset(blitz = false) {
   resetSpace();
   Events.on(session.engine, 'collisionStart', (e) => {
     if (session.mode >= Mode.SLEEPY && session.mode <= Mode.HUNGRY) for (const p of e.pairs) cloudContact(p);
+    if (session.winter?.sticky) for (const p of e.pairs) stick(p.bodyA.owner, p.bodyB.owner);
     if (session.mode === Mode.METEORS) for (const p of e.pairs) meteorContact(p);
     for (const p of e.pairs) touch(p);
     impactSound(e.pairs);
@@ -65,6 +68,7 @@ function reset(blitz = false) {
 }
 function stepPhysics() {
   updateMotion();
+  if (session.winter) winterTick();
   if (session.portal || session.vortex) spaceTick();
   if (session.engine.wild) wildTick();
   if (session.rainDelay > 0 && !--session.rainDelay) {

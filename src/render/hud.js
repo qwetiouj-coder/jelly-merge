@@ -189,15 +189,16 @@ function panel() {
     C.save();
     C.translate(10 + extra, 0);
     if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
+    const paired = session.mode === Mode.DIVIDER || session.winter?.sticky;
     label(
       'ДАЛЕЕ',
-      session.mode === Mode.DIVIDER ? 261 : 269,
+      paired ? 261 : 269,
       106,
-      session.mode === Mode.DIVIDER ? 8 : 10,
+      paired ? 8 : 10,
       '#c1f3ff',
     );
     draw(session.preview, 12 / session.preview.r);
-    if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
+    if (paired) draw(session.previewB, 11 / session.previewB.r);
     C.restore();
   }
   if (input.tool >= 0) {
@@ -247,6 +248,8 @@ function panel() {
     label('Собери 256 на лиане, чтобы порвать её', 180, 686, 13);
   else if (session.mode === Mode.RAIN)
     label('Ходов до капли · ' + (5 - session.shots % 5) + '     Капли без очков', 180, 686, 13);
+  else if (session.winter?.wind && session.shots)
+    label(session.winter.gust ? 'Метель!' : 'Бросков до метели · ' + (3 - session.shots % 3), 180, 686, 13, '#d7fbff');
   else if (session.mode === Mode.BLACK_HOLE && session.shots) {
     const left = hole.period - session.shots % hole.period;
     label(session.vortex ? 'Блобы на орбите!' : 'Бросков до чёрной дыры · ' + left, 180, 686, 13,
