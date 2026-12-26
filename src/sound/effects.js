@@ -16,7 +16,8 @@ const extraSlime = ['impact', 'splat', 'swipe'];
 const slimePitch = 2 ** (1 / 12);
 const tau = Math.PI * 2;
 
-const bells = Array.from({ length: 8 }, (_, i) => 'bonus_0' + (i + 1));
+const bells = Array.from({ length: 5 }, (_, i) => 'combo_step_' + (i + 1));
+const inGame = '1_bonus_in_game', endGame = '2_bonus_game_end', victory = '3_level_complete';
 
 async function loadEffect(name) {
   try {
@@ -55,7 +56,7 @@ function unlock() {
       blobFilter.frequency.value = 2400;
       blobFilter.gain.value = -8;
       blobFilter.connect(effects);
-      ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, 'bonus_ultra'].forEach(loadEffect);
+      ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, inGame, endGame, victory].forEach(loadEffect);
     } catch {
       ctx = null;
       return;
@@ -294,28 +295,40 @@ export function bonusSound(index, interval = 0.8, finale = false) {
   const t = ctx.currentTime;
   if (!finale && t < nextBell) return;
   nextBell = t + .075;
-  const step = Math.max(0, index - 1) % bells.length;
-  const name = finale ? 'bonus_ultra' : bells[step];
+  // Start the full cue once, with the first pop. It has its own tail.
+  const ultra = session.finishing;
+  if (ultra && index === 1 && bank.has(endGame)) {
+    clearVoices('accent');
+    clearVoices('combo');
+    accent(endGame, .85);
+  }
+  const step = Math.min(bells.length - 1, Math.max(0, index - 1));
+  const name = finale && !ultra ? inGame : bells[step];
   const quick = interval < .25 && !finale;
-  const volume = finale ? .61 : quick ? .39 : .53;
+  const volume = ultra ? (quick ? .21 : .32) : finale ? .66 : quick ? .39 : .53;
   const note = bank.has(name)
     ? sound(name, volume, 1, 0, 'bell')
     : sound('gem', volume * 3, pitch(degree(step)), 0, 'bell');
   if (quick) {
-    // Fade before the second strike in the recording.
+    // Shorten the tail when the next pop is close.
     const duration = Math.max(.07, Math.min(.145, interval));
     note.end = note.start + duration;
     note.gain.gain.setValueAtTime(note.gain.gain.value, note.end - .032);
     note.gain.gain.linearRampToValueAtTime(0, note.end);
     note.source.stop(note.end);
   }
-  duckMusic(finale ? .65 : quick ? .14 : .34);
+  duckMusic(ultra ? .7 : finale ? .85 : quick ? .14 : .34);
 }
 
 export function prizeSound() {
   if (!audible()) return;
   clearVoices('accent');
   clearVoices('bell');
+  clearVoices('combo');
+  if (bank.has(victory)) {
+    duckMusic(1.4);
+    return accent(victory, .83);
+  }
   duckMusic(.56);
   accent('lift', 0.74, 1.16);
   [0, 4, 7, 12, 19].forEach((n, i) => accent('gem', 0.82 - i * 0.054, pitch(n), 0.05 + i * 0.065));
@@ -343,6 +356,10 @@ function milestone(value) {
   const level = .87;
   lastAccent = t;
   lastRank = rank;
+  if (bank.has(inGame)) {
+    duckMusic(.8);
+    return accent(inGame, .75);
+  }
   const rise = Math.min(4, rank);
   accent('swell', level, 1.23 - rise * 0.1);
   accent('lift', level * 0.57, 0.93 + 0.08 * rise, 0.089);
@@ -372,6 +389,12 @@ export function mergeSound(value, combo) {
   const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
   sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');
   if (value > 1 && t - lastAccent > .4) {
+    const step = bells[Math.min(combo - 1, bells.length - 1)];
+    if (bank.has(step)) {
+      clearVoices('combo');
+      sound(step, .51, 1, delay, 'combo');
+      return;
+    }
     const note = notes[Math.min(notes.length - 1, combo - 1)];
     sound('glass', 0.53, pitch(note), delay + 0.095);
     if (combo >= 2 && !delay && combo % 2 === 0) {
