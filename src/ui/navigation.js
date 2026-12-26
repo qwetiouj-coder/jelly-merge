@@ -65,7 +65,6 @@ function appendStars(button) {
   trio.innerHTML = '<i></i><i></i><i></i>';
   button.append(trio);
 }
-$('skyPath').setAttribute('d', 'M' + clouds.map(c => c.x + ',' + c.y).join(' L'));
 clouds.forEach(({x, y}, i) => {
   const b = document.createElement('button');
   b.innerHTML = '<span>' + (i + 1) + '</span>';
@@ -88,6 +87,7 @@ clouds.forEach(({x, y}, i) => {
   };
   paint();
   document.fonts?.ready.then(paint);
+  portrait.style.animationDelay = '-' + i * .47 + 's';
   b.append(portrait);
   $('skyNodes').append(b);
 });
@@ -396,7 +396,7 @@ function setChapter(upper, sky = false) {
   $('toJungle').inert = !sky;
   $('sky').inert = !sky;
   $('sky').setAttribute('aria-hidden', String(!sky));
-  $('skyBadge').textContent = open ? 'К облакам' : total + ' / ' + cloudGate;
+  $('skyBadge').textContent = open ? '' : total + ' / ' + cloudGate;
   $('sky').classList.toggle('locked', !open);
   $('skyTrail').inert = !open;
   $('skyLock').hidden = open;
