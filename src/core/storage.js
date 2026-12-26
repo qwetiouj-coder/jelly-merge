@@ -161,6 +161,7 @@ export function saveVictory() {
   const before = chapterStars(first);
   const firstWin = !cleared(mode);
   if (firstWin) {
+    ultra.firstWin = true;
     ultra.prize = grantTool();
     if (mode < jungleLast && !cleared(mode + 1)) ultra.next = mode + 1;
   }
@@ -173,7 +174,7 @@ export function saveVictory() {
   if (before < 81 && chapterStars(first) === 81) {
     player.stock = player.stock.map(n => n + 1);
     saveStock();
-    ultra.prize += (ultra.prize ? ' · ' : '') + '81 ★  +1 каждого бустера';
+    ultra.prize += (ultra.prize ? ' · ' : '') + '81 звезда  +1 каждого бустера';
   }
 }
 
