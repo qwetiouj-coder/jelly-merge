@@ -1,5 +1,5 @@
 import { Mode } from '../core/modes.js';
-import { clamp, session as s } from '../core/state.js';
+import { FPS, SUBSTEPS, clamp, session as s } from '../core/state.js';
 import { FLOOR, L, W } from '../core/viewport.js';
 import { Body } from './matter.js';
 import { move } from './wild.js';
@@ -12,6 +12,32 @@ export function resetSpace() {
     floor: 112 + Math.random() * 136, left: Math.random() < .5,
     height: 324 + Math.random() * 164, ready: 0,
   } : null;
+}
+
+// Move by at least one opening radius, preserving the teleport cooldown.
+export function relocatePortals(p) {
+  const offset = (v, min, span) => min + (v - min + 54 + Math.random() * (span - 108)) % span;
+  p.floor = offset(p.floor, 112, 136);
+  p.height = offset(p.height, 324, 164);
+  p.left = Math.random() < .5;
+}
+
+// Used by both the shot preview and the actual simulation. Pull the whole
+// mesh evenly, tapering at the edge of the field and near contact.
+export function attract(j) {
+  const { x, y } = j.hub.position;
+  let target, best = Infinity;
+  for (const other of s.items) {
+    if (other.gone || other.v <= j.v) continue;
+    const d2 = (other.x - x) ** 2 + (other.y - y) ** 2;
+    if (d2 < best) { best = d2; target = other; }
+  }
+  if (!target) return;
+  const d = Math.sqrt(best), gap = d - j.r - target.r;
+  if (gap <= 0 || gap >= 220) return;
+  const pull = .00135 * (1 - gap / 220) * Math.min(1, gap / 20) / d;
+  impulse(j, (target.x - x) * pull * (1000 / FPS) * (1000 / 60) / SUBSTEPS,
+    (target.y - y) * pull * (1000 / FPS) * (1000 / 60) / SUBSTEPS);
 }
 
 function impulse(j, x, y) {

@@ -262,6 +262,19 @@ async function run() {
     const { spaceTick, hole, meteorContact } = await import('../src/physics/space.js');
     const { move } = await import('../src/physics/wild.js');
     screen.page = '';
+    const { startMusic, musicScene } = await import('../src/sound/music.js');
+    let audio;
+    globalThis.Audio = class { constructor() { audio = this; } };
+    const gain = { cancelScheduledValues: noop, setValueAtTime: noop, setTargetAtTime: noop };
+    const node = { gain, connect: () => node };
+    startMusic({ currentTime: 0, createGain: () => node, createMediaElementSource: () => node }, node);
+    const { paintRewardIcon } = await import('../src/render/sparkles.js');
+    for (const [mode, track] of [[1,'Ocean'], [28,'Jungle'], [55,'cloud_kingdom_loop'], [61,'space_theme_loop']]) {
+      s.mode = mode;
+      musicScene();
+      assert.ok(audio.loop && audio.src.endsWith('/' + track + '.mp3'));
+      paintRewardIcon();
+    }
     s.mode = 65; reset();
     const names = ['Луна','Меркурий','Марс','Венера','Земля','Нептун','Уран','Сатурн','Юпитер','Солнце','Чёрная дыра','Галактика'];
     names.forEach((name, i) => {
@@ -287,6 +300,17 @@ async function run() {
       spaceTick();
       assert.ok(j.vy < 0 && Math.abs(j.x-s.portal.floor)<1);
     }
+    s.mode = 62; reset();
+    const [large, small, equal, far] = s.items;
+    const { attract } = await import('../src/physics/space.js');
+    attract(small);
+    attract(large);
+    assert.ok(small.hub.velocity.x < 0);
+    assert.equal(large.hub.velocity.x, 0);
+    move(large, 55, 210, 0, 0);
+    move(far, 305, 210, 0, 0);
+    attract(equal);
+    assert.equal(equal.hub.velocity.x, 0);
     s.mode = 64; reset();
     const [a,b] = s.items;
     a.meteor = true;
@@ -308,7 +332,7 @@ async function run() {
     assert.equal(s.vortex,0);
     step(150);
     assert.ok(s.items.every(j => j.y > 490 && j.y < FLOOR));
-    console.log('Passed planet atlas, bidirectional portals, cooldown, meteor impulse and vortex release');
+    console.log('Passed attraction, planet skins, bidirectional portals, cooldown, meteor impulse and vortex release');
     return;
   }
   if (process.argv.includes('--special')) {
@@ -343,7 +367,7 @@ async function run() {
       assert.equal(s.mode, mode);
       assert.ok(s.cosmic && !s.faces && !cosmicUnlocked());
       assert.equal(s.engine.gravity.y, .38);
-      if (mode === 62) assert.equal(s.current.v, s.preview.v);
+      const before = s.portal && {...s.portal};
       const wind = s.wind;
       const count = mode === 66 ? 5 : 1;
       for (let i=0; i<count; i++) {
@@ -360,6 +384,10 @@ async function run() {
         } else step(52);
         render();
         assert.equal(s.shots, i+1);
+        if (mode === 65) {
+          assert.ok(Math.abs(before.floor - s.portal.floor) >= 53);
+          assert.ok(Math.abs(before.height - s.portal.height) >= 53);
+        }
         if (mode === 63) assert.ok(wind && s.wind === (i%2 ? wind : -wind));
       }
       if (mode === 66) assert.equal(s.vortex, 80);

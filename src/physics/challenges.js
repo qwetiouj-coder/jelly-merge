@@ -195,7 +195,7 @@ function startingRow(mode) {
   switch (mode) {
     case Mode.ORBIT:
       return [[52, 4], [180, 8], [308, 2]];
-    case Mode.BINARY:
+    case Mode.ATTRACTION:
       return [[55, 16], [132, 8], [228, 8], [305, 16]];
     case Mode.SOLAR_WIND:
       return [[48, 4], [113, 8], [210, 32], [301, 16]];

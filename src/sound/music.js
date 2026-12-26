@@ -1,4 +1,4 @@
-import { specialLevel } from '../core/cloud.js';
+import { locationFor, galaxy, kingdom } from '../core/cloud.js';
 import { forestTheme, screen, session } from '../core/state.js';
 import { player, options } from '../core/storage.js';
 
@@ -43,7 +43,9 @@ export function musicScene() {
     target = 0;
     return;
   }
-  const name = screen.page ? 'Menu' : specialLevel(session.mode) ? 'Cloud' : forestTheme() ? 'Jungle' : 'Ocean';
+  const region = locationFor(session.mode);
+  const name = screen.page ? 'Menu' : region === kingdom ? 'cloud_kingdom_loop'
+    : region === galaxy ? 'space_theme_loop' : forestTheme() ? 'Jungle' : 'Ocean';
   if (scene !== name) {
     scene = name;
     track.src = new URL('../../assets/music/' + name + '.mp3', import.meta.url).href;

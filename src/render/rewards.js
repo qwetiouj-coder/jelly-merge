@@ -2,7 +2,7 @@ import { options } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
-import { resetSparkles, badge, fiesta, countUp, paintHeart } from './sparkles.js';
+import { resetSparkles, badge, fiesta, countUp, paintRewardIcon } from './sparkles.js';
 import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
@@ -368,7 +368,7 @@ export function drawUltra(u) {
     C.translate(heart.x + heart.sign * Math.sin(t * 4) * 23, heart.y - 115 * t);
     C.rotate(heart.sign * t * 0.45);
     C.scale(k, k);
-    paintHeart();
+    paintRewardIcon();
     C.restore();
   }
 }

@@ -1,3 +1,4 @@
+import { relocatePortals, attract } from '../physics/space.js';
 import { specialLevel } from '../core/cloud.js';
 import { drawValue } from '../core/balance.js';
 import { dryOut, quakeGravity } from '../physics/hazards.js';
@@ -22,7 +23,6 @@ function speed() {
 }
 
 function nextShotValue() {
-  if (session.mode === Mode.BINARY && session.shots % 2 === 0) return session.nextValue;
   if (session.mode === Mode.DROUGHT) {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
@@ -57,6 +57,7 @@ function syncOnesStage() {
   }
 }
 function spawn() {
+  if (session.portal && session.shots) relocatePortals(session.portal);
   if (session.mode === Mode.ONES) session.nextValue = onesStage().value ?? session.nextValue;
   const level = specialLevel(session.mode);
   session.wind =
@@ -125,6 +126,7 @@ function launch(world, pj) {
 function applyForces(j, preview = false) {
   if (session.mode === Mode.WATER) return buoyancy(j, preview);
   if (session.mode === Mode.MAGNET || session.mode === Mode.RESIN) wildForce(j, preview);
+  if (session.mode === Mode.ATTRACTION) attract(j);
   if (!j.wind) return;
   const force = j.wind * 0.000055 * (1.17 - j.r * 0.007);
   for (const p of j.parts) {
