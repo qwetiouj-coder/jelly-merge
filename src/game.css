@@ -158,8 +158,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* Map and run results */
 #map p[data-stars]::after{content:attr(data-stars);margin-left:3cqw;padding-left:5cqw;background:var(--gold-star) left center/4.5cqw auto no-repeat;color:#ffdf75}
-.criteria{position:absolute;top:86%;width:100%;font-size:4cqw;line-height:1.4;color:#ffdf79;white-space:pre;text-shadow:0 .4cqw .6cqw #102356}
-.criteria:after{display:block;content:attr(data-best);color:white;font-size:3.7cqw}
+.criteria{position:absolute;top:87%;width:100%;font-size:3.7cqw;line-height:1.4;color:white;white-space:pre;text-shadow:0 .4cqw .6cqw #102356}
 .locked .criteria{display:none}
 #runStats{font-size:4cqw;white-space:pre-line;line-height:1.5;margin-top:1.4cqw;color:#dbfaff}
 #newBest{font-size:7cqw;color:#ffdd62;margin-bottom:1.6cqw}
@@ -235,25 +234,23 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @keyframes breakChain{from{translate:0 0}to{translate:calc(var(--chain-side,1)*125%) 15%}}
 @keyframes panelIn{from{opacity:0;transform:translateY(2.4cqw)}to{opacity:1;transform:translateY(0)}}
 /* Each pin carries its own three-star rating, including when selected. */
-.nodes button .trio{display:none}
-.nodes button[data-earned]:not([data-earned="0"])>span:not(.trio){display:none}
+.nodes button .trio,#nodes button[data-earned="0"] img+span{display:none}
+#nodes button[data-earned]:not([data-earned="0"]) img{display:none}
+.nodes button[data-earned]:not([data-earned="0"])>span:first-of-type{
+  position:absolute;inset:10% 0 auto;line-height:1.1;pointer-events:none;
+  text-shadow:0 1px 1px #17294b99
+}
 .nodes button[data-earned]:not([data-earned="0"]) .trio{
-  display:block;position:absolute;inset:5% 5% 12%;
+  display:flex;align-items:center;justify-content:space-between;
+  position:absolute;inset:56% 15% 19%;pointer-events:none
 }
 .trio i{
-  position:absolute;left:50%;top:29%;width:46%;aspect-ratio:1;
-  background:var(--gold-star) center/contain no-repeat;
-  transform:translate(-50%,-50%);filter:drop-shadow(0 1px 0 #7e3812)
+  width:33%;aspect-ratio:1;background:var(--gold-star) center/contain no-repeat;
+  filter:drop-shadow(0 1px 0 #7e3812)
 }
-.trio i:nth-child(2){left:28%;top:69%}
-.trio i:nth-child(3){left:72%;top:69%}
 [data-earned="1"] .trio i:not(:first-child),[data-earned="2"] .trio i:last-child{
-  width:29%;background:#10224b9e;filter:drop-shadow(0 1px 0 #ffffff90);
+  background:#10224b9e;filter:none;scale:.76;
   clip-path:polygon(50% 0,65% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,35% 32%)
-}
-#nodes button[data-earned]:not([data-earned="0"]) img{
-  position:absolute;width:37%;height:37%;object-fit:contain;right:-4%;bottom:0;
-  filter:drop-shadow(0 1px 1px #17143f)
 }
 #nodes button[data-tool=knife]{--pin:#62e8ff;--base:#0784ff;--rim:#1542b1}
 #nodes button[data-tool=hammer]{--pin:#ff8c76;--base:#f72239;--rim:#a50e33}
@@ -323,8 +320,6 @@ nav button::before,#map #back::before,#menu #shortcuts button::before{
   --depth:.35cqw;transform:translateY(.82cqw) scale(.98);filter:brightness(.95)
 }
 
-.criteria i{display:inline-block;width:4.3cqw;height:4.3cqw;vertical-align:-.5cqw;background:var(--gold-star) center/contain no-repeat}
-#nodes button[data-tool][data-earned]:not([data-earned="0"]) img{display:none}
 #toolReveal{color:#fff3be;font-size:4.6cqw;line-height:1.25}
 #giftName{color:#ffdc54}
 .sun{position:relative;display:grid;place-items:center;height:32cqw;isolation:isolate}
