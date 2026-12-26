@@ -100,7 +100,7 @@ function finishTool(e) {
           child.side = j.side;
           child.x = j.side < 0 ? Math.min(child.x, 175 - r) : Math.max(child.x, 185 + r);
         }
-        child.shape = inJungle() ? randomShape() : j.shape;
+        child.shape = inJungle() ? randomShape() : j.shape === 'cane' && child.v < 2 ? 'circle' : j.shape;
         child.gray = j.gray;
         child.hard = j.hard;
         child.splitFrom = j.id;
@@ -133,7 +133,7 @@ function startMagnet(focus) {
     // A booster must release the pulled bodies before teleporting them.
     const hubs = new Set(group.map(j => j.hub));
     session.winter.links = session.winter.links.filter(link => {
-      if (!hubs.has(link.bodyA) && !hubs.has(link.bodyB)) return true;
+      if (!hubs.has(link.bodyA.owner.hub) && !hubs.has(link.bodyB.owner.hub)) return true;
       Composite.remove(session.engine.world, link);
       return false;
     });

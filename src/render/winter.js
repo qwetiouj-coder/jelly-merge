@@ -1,6 +1,6 @@
 import { session as s, time } from '../core/state.js';
 import { L, W, FLOOR } from '../core/viewport.js';
-import { snowman } from '../physics/winter.js';
+import { gustTicks, isIce } from '../physics/winter.js';
 import { profile } from '../physics/blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
 import { jellyImage } from './art.js';
@@ -129,7 +129,7 @@ export function snowyField(top, width, depth) {
   jellyImage('winter', L-1.25, top, width, depth);
   C.fillStyle = grad(top,depth,'#122c7c40','#1a468912','#28347a48');
   C.fillRect(L-1.25,top,width,depth);
-  const t = time.now, gust = w.gust / 42;
+  const t = time.now, gust = w.gust ? 1 : 0;
   if (w.drift || gust) {
     C.save();
     C.strokeStyle = '#ffffffc9';
@@ -137,10 +137,10 @@ export function snowyField(top, width, depth) {
     C.lineWidth = 2.2;
     C.beginPath();
     for (let i=0;i<76;i++) {
-      const wind = (i%2 ? 1 : -1) * (1-gust) * 250;
+      const wind = gust ? (w.direction || 1) * (gustTicks - w.gust) * 7 : 0;
       const x = L + ((i*157 + wind + Math.sin(t+i)*9 + width*2) % width);
       const y = top + (i*193 + t*(22+i%5*11)) % depth;
-      C.moveTo(x,y); C.lineTo(x + (i%2 ? 17 : -17)*gust,y+1.6);
+      C.moveTo(x,y); C.lineTo(x + (w.direction || 1)*21*gust,y+1.6);
     }
     C.stroke();
     C.restore();
@@ -154,34 +154,38 @@ export function snowyField(top, width, depth) {
     C.lineTo(W-L+3,FLOOR+4); C.fill();
   }
   if (w.man) {
-    for (const [x,y,r] of [...snowman].reverse()) {
-      dot(x,y,r+1.5,'#6093d8');
-      dot(x,y,r,grad(y-r,r*2,'#fff','#e8faff','#9fc6ff'));
-    }
-    box(154,406,53,11,5,'#e72e4f');
-    box(193,411,11,24,5,'#d61851');
-    for (const x of [169,191]) {
-      dot(x,385,3.8,'#2f315f');
-      dot(x-1,384,1.3,'white');
-    }
-    dot(162,393,4,'#ffacbb'); dot(198,393,4,'#ffacbb');
-    for (const y of [429,445,461]) dot(180,y,4,'#395289');
-    C.fillStyle = '#ff8628';
-    C.beginPath(); C.moveTo(177,389); C.lineTo(194,392); C.lineTo(177,397); C.fill();
-    box(160,355,41,20,9,'#f03953');
-    box(154,369,52,9,4,'#fff');
-    dot(184,354,7,'white');
+    const ground = FLOOR-w.snow;
+    C.save();
+    C.beginPath();
+    C.ellipse(180,ground-3,45,5,0,0,Math.PI*2);
+    C.fillStyle='#28458a55';
+    C.fill();
+    jellyImage('snowman',128,ground-120,104,121);
+    C.restore();
   }
-}
-
-export function caramelLinks() {
-  C.save();
-  C.lineCap = 'round';
-  for (const l of s.winter.links) {
-    const a=l.bodyA.position, b=l.bodyB.position;
-    C.beginPath(); C.moveTo(a.x,a.y); C.lineTo(b.x,b.y);
-    C.strokeStyle='#dc7239'; C.lineWidth=9; C.stroke();
-    C.strokeStyle='#ffe39c'; C.lineWidth=5; C.stroke();
+  if (isIce()) {
+    C.save();
+    const y = 206, x = L+4;
+    C.beginPath();
+    C.moveTo(x,y);
+    C.lineTo(x,FLOOR-25);
+    C.quadraticCurveTo(x,FLOOR-5,x+23,FLOOR-5);
+    C.lineTo(W-x-23,FLOOR-5);
+    C.quadraticCurveTo(W-x,FLOOR-5,W-x,FLOOR-25);
+    C.lineTo(W-x,y);
+    C.lineCap='round';
+    for (const [size,color] of [[13,'#427dec'],[11,'#96edff'],[6,'#65c5fb'],[2,'#eeffff']]) {
+      C.lineWidth=size; C.strokeStyle=color; C.stroke();
+    }
+    for (const edge of [x,W-x]) {
+      box(edge-9,y-5,18,11,5,'#c7faff','#fff');
+      for (let i=0;i<6;i++) {
+        const cy=y+35+i*69;
+        C.beginPath(); C.moveTo(edge-4,cy+10);
+        C.lineTo(edge+4,cy-7); C.lineTo(edge+4,cy+6);
+        C.fillStyle='#ffffffbd'; C.fill();
+      }
+    }
+    C.restore();
   }
-  C.restore();
 }

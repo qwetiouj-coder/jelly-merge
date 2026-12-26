@@ -200,8 +200,9 @@ function updateGuide() {
     // Let gestures supersede long rebounds immediately. Periodic refreshes
     // of moving obstacles update the whole line at once to avoid flicker.
     const batch = session.dirty ? 96 : Infinity;
-    session.forecast = forecast(session.current, batch);
-    session.twinForecast = session.twin ? forecast(session.twin, batch) : null;
+    const center = session.winter?.center;
+    session.forecast = forecast(center ? {...session.current,x:center.x,shape:'circle'} : session.current, batch);
+    session.twinForecast = session.twin && !session.winter?.sticky ? forecast(session.twin, batch) : null;
     session.dirty = session.motionDirty = false;
   }
   if (session.forecast) {

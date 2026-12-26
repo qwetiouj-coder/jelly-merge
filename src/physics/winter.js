@@ -4,14 +4,17 @@ import { Body, Composite, Constraint } from './matter.js';
 import { addBody, createBlob, removeBlob, pruneRemoved } from './blobs.js';
 import { wakePile } from './pile.js';
 
-export const snowman = [[180, 388, 29], [180, 439, 40]];
+export const gustTicks = Math.round(FPS * 1.5);
+export const snowman = [[180, -78, 33], [180, -38, 40]];
+export const isIce = () => s.winter?.man && s.winter.drift;
 const pick = values => values[Math.floor(Math.random() * values.length)];
 
 export function aimPair(x) {
   const a = s.current, b = s.twin;
-  const span = (a.r + b.r) * .96;
+  const span = (a.r + b.r) * .84;
   a.x = clamp(x - span / 2, L + a.r + 6, W - L - b.r - span - 6);
   b.x = a.x + span;
+  s.winter.center = {x:(a.x+b.x)/2, y:TOP, r:Math.max(a.r,b.r)};
 }
 
 export function winterSpawn() {
@@ -27,28 +30,46 @@ export function winterSpawn() {
   }
   if (w.sticky) {
     const partner = j => pick([2,4,8,16].filter(n => n !== j.v));
-    const shape = () => Math.random() < .23 ? 'cane' : 'circle';
-    s.twin = createBlob(180, TOP, s.previewB?.v ?? partner(s.current), false, s.previewB?.shape ?? shape());
+    const shape = v => v <= 4 && Math.random() < .23 ? 'cane' : 'circle';
+    const v = s.previewB?.v ?? partner(s.current), next = partner(s.preview);
+    s.twin = createBlob(180, TOP, v, false, s.previewB?.shape ?? shape(v));
     s.preview.x = 296;
-    s.previewB = createBlob(322, 106, partner(s.preview), false, shape());
+    s.previewB = createBlob(322, 106, next, false, shape(next));
     aimPair(180);
   }
 }
 
-// A single flexible link per contact, independent of the number of beads.
-export function stick(a, b) {
-  if (!a || !b || a === b || a.gone || b.gone || (a.v === b.v && !a.gift && !b.gift)) return;
+// Bond the two touching surface particles. Their contact stays attached
+// even as the bodies flatten, roll or get lifted by the pile.
+export function stick(a,b) {
+  if (!a || !b || a===b || a.gone || b.gone || (a.v===b.v && !a.gift && !b.gift)) return;
   const links = s.winter.links;
-  if (links.some(l => (l.bodyA === a.hub && l.bodyB === b.hub) || (l.bodyA === b.hub && l.bodyB === a.hub))) return;
-  const link = Constraint.create({ bodyA:a.hub, bodyB:b.hub, stiffness:.12, damping:.19 });
+  if (links.some(({bodyA:x,bodyB:y}) =>
+    (x.owner===a && y.owner===b) || (x.owner===b && y.owner===a))) return;
+  let bodyA,bodyB,best=Infinity;
+  for (const x of a.parts) for (const y of b.parts) {
+    const d=(x.position.x-y.position.x)**2+(x.position.y-y.position.y)**2;
+    if (d<best) { best=d; bodyA=x; bodyB=y; }
+  }
+  const link=Constraint.create({bodyA,bodyB,
+    length:(bodyA.circleRadius+bodyB.circleRadius)*.82, stiffness:.62,damping:.22});
   links.push(link);
-  Composite.add(s.engine.world, link);
+  Composite.add(s.engine.world,link);
+}
+
+// The launched pair shares a midpoint and a common initial velocity.
+// Keep its span as well as the surface contact until either half merges.
+function bindPair(a,b) {
+  stick(a,b);
+  const joint = Constraint.create({bodyA:a.hub,bodyB:b.hub,stiffness:.38,damping:.22});
+  s.winter.links.push(joint);
+  Composite.add(s.engine.world,joint);
 }
 
 export function winterTurn(a, b) {
   const w = s.winter;
   if (a.gift) a.openAt = s.shots + 3;
-  if (b) stick(a, b);
+  if (b) bindPair(a, b);
   const due = s.items.filter(j => j.gift && j.openAt <= s.shots);
   for (const j of due) {
     const next = createBlob(j.x, j.y, pick([2,4,8,16,32]), true);
@@ -60,28 +81,64 @@ export function winterTurn(a, b) {
   }
   if (due.length) pruneRemoved();
   if (w.wind && s.shots % 3 === 0) {
-    w.gust = 42;
-    const sign = Math.random() < .5 ? 1 : -1;
-    let i = 0;
-    for (const j of s.items) {
-      const dx = (i++ % 2 ? -sign : sign) * (5.5 + Math.random() * 4);
-      const dy = j.y > 300 ? -2 - Math.random() * 4 : 1;
-      for (const p of [...j.parts, j.hub])
-        Body.setVelocity(p, { x: p.velocity.x * .38 + dx, y: p.velocity.y * .55 + dy });
-    }
+    w.gust = gustTicks;
+    w.direction = Math.random() < .5 ? 1 : -1;
   }
 }
 
 export function winterTick() {
   const w = s.winter;
-  if (w.gust) w.gust--;
+  if (w.gust) {
+    if (s.resting) wakePile();
+    w.gust--;
+    const sign = w.direction || 1;
+    for (const j of s.items) {
+      const dv = sign * clamp((14 - sign*j.vx)*.13,0,1.35);
+      for (const p of j.parts) Body.setVelocity(p,{x:p.velocity.x+dv,y:p.velocity.y});
+      Body.setVelocity(j.hub,{x:j.hub.velocity.x+dv,y:j.hub.velocity.y});
+    }
+  }
   if (!w.drift || w.snow >= 150) return;
   w.snow = Math.min(150, w.snow + 1.15 / FPS);
   // Move the existing collision floor, including after a checkpoint restore.
   const floor = s.engine.world.bodies.find(p => p.mat);
   Body.setPosition(floor, { x: W/2, y: FLOOR + 30 - w.snow });
+  if (w.man) for (const p of s.engine.world.bodies) {
+    if (p.snowman) Body.setPosition(p, {x:180,y:FLOOR-w.snow+p.offsetY});
+  }
   if (s.resting && w.snow - (w.lastWake || 0) > .45) {
     wakePile();
     w.lastWake = w.snow;
+  }
+}
+
+// Old checkpoints keep the original static collision shapes and centre
+// tethers. Upgrade those in place without resetting score or turn counters.
+export function restoreWinter() {
+  const w = s.winter;
+  if (!w) return;
+  const world = s.engine.world;
+  let i=0;
+  for (const p of world.bodies) {
+    if (p.snowman && p.offsetY == null) {
+      const [x,y,r] = snowman[i++];
+      Body.scale(p,r/p.circleRadius,r/p.circleRadius);
+      p.offsetY = y;
+      Body.setPosition(p,{x,y:FLOOR-w.snow+y});
+    }
+    if (isIce() && p.isStatic && !p.snowman && (p.mat || p.position.x < L || p.position.x > W-L)) {
+      p.iceWall = true;
+      p.friction = p.frictionStatic = 0;
+    }
+  }
+  for (const j of [s.current,s.preview,s.twin,s.previewB,...s.items]) {
+    if (j?.shape==='cane' && j.v>4) j.shape='circle';
+  }
+  if (w.sticky && !w.center) {
+    const old = w.links;
+    w.links = [];
+    for (const link of old) Composite.remove(world,link);
+    for (const link of old) stick(link.bodyA.owner,link.bodyB.owner);
+    if (s.current && s.twin) aimPair((s.current.x+s.twin.x)/2);
   }
 }

@@ -71,8 +71,9 @@ function move(e) {
     v = input.drag.y >= 430 ? Math.abs(y - input.drag.y) : Math.max(0, y - input.drag.y),
     d = Math.hypot(u, v);
   const power = clamp((d - 5) / 115, 0, 1);
-  const edge = (u < 0 ? session.current.x : W - session.current.x) - L - insetAt(session.elapsed),
-    limit = Math.min(1.29, Math.asin(Math.min(1, edge / (session.current.r + 25 + power * 72))));
+  const origin = session.winter?.center ?? session.current;
+  const edge = (u < 0 ? origin.x : W - origin.x) - L - insetAt(session.elapsed),
+    limit = Math.min(1.29, Math.asin(Math.min(1, edge / (origin.r + 25 + power * 72))));
   const angle = clamp(Math.atan2(u, v), -limit, limit);
   const dx = Math.sin(angle), dy = Math.cos(angle);
   if (power === input.power && dx === input.dx && dy === input.dy) return;

@@ -29,6 +29,7 @@ function profile(shape, v) {
 }
 const bead = (shape) => shape === 'cane' ? .34 : (shape === 'circle' ? 0.42 : shape === 'star' ? 0.245 : 0.29);
 function createBlob(x, y, v, pop, shape = 'circle') {
+  if (shape === 'cane' && v !== 2 && v !== 4) shape = 'circle';
   return {
     shape,
     side: x < 180 ? -1 : 1,

@@ -47,8 +47,15 @@ function build(preview = false) {
     Bodies.rectangle(L - 20, H / 2, 40, H * 2, o),
     Bodies.rectangle(W - L + 20, H / 2, 40, H * 2, o),
   ]);
+  if (session.mode === Mode.CHRISTMAS) {
+    // Matter sets friction to one when it makes a body static.
+    for (const wall of e.world.bodies) {
+      wall.friction = wall.frictionStatic = 0;
+      wall.iceWall = true;
+    }
+  }
   if (session.winter?.man) {
-    for (const [x,y,r] of snowman) Composite.add(e.world, Bodies.circle(x,y,r,{...o, restitution:.52, snowman:true}));
+    for (const [x,y,r] of snowman) Composite.add(e.world, Bodies.circle(x,floorY()+y,r,{...o, restitution:.52, snowman:true, offsetY:y}));
   }
   if (session.mode === Mode.DIVIDER) Composite.add(e.world, Bodies.rectangle(180, H / 2, 10, H * 2, o));
   if (session.mode === Mode.GRAVITY) switchGravity(e, session.shots + Number(preview));
