@@ -269,6 +269,12 @@ async function run() {
       assert.ok(s.items.some(j=>j.shape==='cane'));
       const w = s.winter;
       assert.equal(s.engine.world.bodies.filter(b=>b.snowman).length, w.man ? 2 : 0);
+      if (id===72) {
+        const ice=s.engine.world.bodies.filter(b=>b.iceWall);
+        assert.equal(ice.length,3);
+        assert.ok(ice.every(b=>b.friction===0 && b.frictionStatic===0));
+      }
+      if(w.man) assert.equal(Math.max(...s.engine.world.bodies.filter(p=>p.snowman).map(p=>p.position.y+p.circleRadius)),FLOOR+2);
       if (w.drift) {
         step(120);
         assert.ok(w.snow > 2);
@@ -283,17 +289,20 @@ async function run() {
         updateGuide();
         render();
         if (w.sticky) assert.ok(s.current.x >= L+s.current.r && s.twin.x <= W-L-s.twin.r);
+        assert.ok([...s.items,s.current,s.preview,s.twin,s.previewB].every(j=>j?.shape!=='cane'||[2,4].includes(j.v)));
+        if(w.sticky) assert.equal(s.winter.center.x,(s.current.x+s.twin.x)/2);
         const expected = !!s.preview.gift;
         const partner = s.previewB?.v;
         pointer('up', x, 300);
         assert.equal(s.shots,i+1);
         if(w.sticky) assert.ok(s.winter.links.length > 0);
-        if(w.wind && s.shots%3===0) assert.equal(s.winter.gust,42);
+        if(w.wind && s.shots%3===0) assert.equal(s.winter.gust,90);
         if(w.gifts) {
           if (!gift) gift=s.items.find(j=>j.gift);
           if(gift) assert.equal(s.items.includes(gift),s.shots<gift.openAt);
         }
         step(45); render();
+        if(w.wind && s.shots%3===0) assert.equal(s.winter.gust,45);
         assert.equal(!!s.current.gift,expected);
         if(w.sticky) assert.equal(s.twin.v, partner);
         assert.ok(s.items.every(j=>Number.isFinite(j.x+j.y)));

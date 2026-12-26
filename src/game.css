@@ -410,7 +410,7 @@ body:has(main.spaceGame),body:has(main.spaceMap){background:radial-gradient(elli
 
 /* Сладкая зима */
 body:has(main.winterGame),body:has(main.winterMap){background:linear-gradient(#293d90,#5375cd 46%,#34488c)}
-.winterMap .skyArt{border-color:#e4ffff;background:linear-gradient(#0c357454,transparent 42%,#20468b55 78%,#182e77ba),url(../assets/winter.webp?v=106) center/cover}
+.winterMap .skyArt{border-color:#e4ffff;background:linear-gradient(#0c357454,transparent 42%,#20468b55 78%,#182e77ba),url(../assets/winter.webp?v=106) center/100% 100% no-repeat}
 .winterMap #skyNodes button:before{background:radial-gradient(ellipse,#c3efff88 42%,white 56%,#9eeaff 64%,transparent 70%)}
 #preferences #winterMode{background:linear-gradient(150deg,#309eb8,#3359bb);border-color:#b6f5ff}
 #preferences #specialPane,#preferences #skinsPane{max-height:62dvh;overflow-y:auto;touch-action:pan-y}

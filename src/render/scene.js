@@ -1,4 +1,3 @@
-import { caramelLinks } from './winter.js';
 import { spaceArt } from './space.js';
 import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
@@ -120,10 +119,10 @@ function render() {
     jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
-    if (!session.vortex) trajectory(session.current, session.guide);
+    if (!session.vortex) trajectory(session.winter?.center ?? session.current, session.guide);
     draw(session.current);
     if (session.twin) {
-      trajectory(session.twin, session.secondGuide);
+      if (!session.winter?.sticky) trajectory(session.twin, session.secondGuide);
       draw(session.twin);
     }
   }
@@ -158,7 +157,6 @@ function render() {
     C.stroke();
     C.restore();
   }
-  if (session.winter?.sticky) caramelLinks();
   drawPile();
   drawHeart();
   if (session.engine.wild) wildOverlay();

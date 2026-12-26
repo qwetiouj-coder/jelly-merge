@@ -1,3 +1,4 @@
+import { restoreWinter } from '../physics/winter.js';
 import { Mode } from '../core/modes.js';
 import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
@@ -108,6 +109,7 @@ export function restoreCheckpoint() {
   for (const link of data.constraints) link.id = nextId();
   Composite.clear(e.world, false, true);
   Composite.add(e.world, [...data.bodies, ...data.constraints]);
+  restoreWinter();
   discardCheckpoint();
   return true;
 }
