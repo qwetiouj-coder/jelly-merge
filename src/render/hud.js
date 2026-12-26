@@ -1,12 +1,12 @@
 import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
-import { LINE } from '../core/viewport.js';
+import { LINE, extra, toolCenter } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
 import { bestFor, player, toolCount } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
-import { bubbleTool, cup, goldStar, jellyBar, jellyImage } from './art.js';
+import { bubbleTool, cup, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
 import { C, box, dot, grad, label } from './drawing.js';
 import { countUp, scoreLabel } from './sparkles.js';
@@ -40,7 +40,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function buttons() {
   if (session.finishing) return;
   for (let i = 0, count = toolCount(); i < count; i++) {
-    const x = 47 + i * 51,
+    const x = toolCenter(i),
       y = 108;
     C.save();
     C.translate(x, y);
@@ -150,7 +150,7 @@ function tutorial() {
 }
 
 function panel() {
-  if (!jellyImage('star', 9, 15, 32, 32)) goldStar(25, 31, 15);
+  if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
   label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
@@ -181,6 +181,8 @@ function panel() {
   }
   if (limited) label('Ходы: ' + (MOVE_LIMIT - session.shots), 286, 138, 15, '#fff3ab');
   if (!limited || session.shots < MOVE_LIMIT - 1) {
+    C.save();
+    C.translate(10 + extra, 0);
     if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
     label(
       'ДАЛЕЕ',
@@ -191,6 +193,7 @@ function panel() {
     );
     draw(session.preview, 12 / session.preview.r);
     if (session.mode === Mode.DIVIDER) draw(session.previewB, 11 / session.previewB.r);
+    C.restore();
   }
   if (input.tool >= 0) {
     const [title, detail] = toolRules[input.tool];

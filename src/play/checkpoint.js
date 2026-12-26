@@ -79,7 +79,7 @@ export function restoreCheckpoint() {
   session.mode = data.state.mode;
   reset();
   const e = session.engine;
-  Object.assign(session, data.state, { engine: e });
+  Object.assign(session, { endlessForest: false }, data.state, { engine: e });
   // Older saves reserved flat 10k milestones, including the active sweep.
   // Place the next target above the last paid score, keeping the queue intact.
   if (!session.mode && !data.state.clearStep) {

@@ -246,6 +246,7 @@ async function run() {
       const snapshot = checkpoint();
       assert.ok(snapshot && snapshot.items !== old, 'clone ' + mode);
       assert.equal(snapshot.shots, 1);
+      const forest = s.endlessForest;
       const points = s.score;
       const coords = old.map(j => [j.x, j.y, j.v]);
       get('mainMenu').onclick();
@@ -260,6 +261,8 @@ async function run() {
       assert.equal(screen.page, '');
       assert.equal(s.score, points);
       assert.ok(!s.paused && s.mode === mode);
+      assert.equal(s.endlessForest, forest);
+      assert.equal(canvas.parentElement.classList.forestGame, mode >= 28 || forest);
       assert.deepEqual(s.items.map(j => [j.x, j.y, j.v]), coords);
       assert.ok(s.items.every(j => j.hub.owner === j && s.engine.world.bodies.includes(j.hub)));
       updateGuide();
@@ -345,8 +348,7 @@ async function run() {
       assert.ok(rule.length === 2);
       if (id !== Mode.TUTORIAL) assert.ok(rule.every(line => lines.includes(line)), 'intro ' + id);
       show(false);
-      assert.ok(get('lesson').textContent.includes(rule[0]));
-      assert.equal(get('lesson').textContent.includes(dangerRule[1]), id !== Mode.TARGET);
+      assert.ok(get('runStats').hidden, 'compact pause ' + id);
       get('resume').onclick();
     }
     play(1);
@@ -481,10 +483,12 @@ async function run() {
       assert.equal(get('summary').hidden, mode !== 54);
     }
     assert.equal(campaignStats().total, 160);
+    assert.equal(get('runStats').hidden, false);
     assert.ok(!get('collect').hidden);
     get('collect').onclick();
     assert.equal(screen.selected, 2);
     assert.equal(screen.page, 'map');
+    assert.deepEqual(get('nodes').children.slice(0, 3).map(b => b.dataset.earned), ['3','1','3']);
     const before = total();
     win(2, 45);
     assert.equal(total(), before + 3);
@@ -678,6 +682,9 @@ async function run() {
     assert.equal(get('progress').textContent, 'Пройдено 3 из 27');
     assert.equal(get('jungleProgress').textContent, 'Пройдено 1 из 27');
     assert.equal(get('nodes').children[26].className, 'done');
+    assert.equal(get('nodes').children[26].dataset.earned, '1');
+    assert.equal(get('nodes').children[2].dataset.earned, '0');
+    assert.deepEqual([4,6,9].map(i => get('nodes').children[i].dataset.tool), ['knife','hammer','magnet']);
     assert.equal(get('jungleNodes').children[10].className, 'done');
     const again = await import('../src/core/storage.js?previewReload');
     assert.equal(again.player.completed, 2);

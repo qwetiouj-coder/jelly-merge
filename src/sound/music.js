@@ -1,5 +1,4 @@
-import { Mode } from '../core/modes.js';
-import { screen, session } from '../core/state.js';
+import { forestTheme, screen, session } from '../core/state.js';
 import { player, options } from '../core/storage.js';
 
 // One streaming player keeps mobile autoplay permissions across scenes.
@@ -43,7 +42,7 @@ export function musicScene() {
     target = 0;
     return;
   }
-  const name = screen.page ? 'Menu' : session.mode >= Mode.JUNGLE ? 'Jungle' : 'Ocean';
+  const name = screen.page ? 'Menu' : forestTheme() ? 'Jungle' : 'Ocean';
   if (scene !== name) {
     scene = name;
     track.src = new URL('../../assets/music/' + name + '.mp3', import.meta.url).href;

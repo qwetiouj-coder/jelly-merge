@@ -107,7 +107,7 @@ function render() {
   sea();
   panel();
   if (session.mode) {
-    label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, toolCount() === 3 ? 202 : 180, 106, 13);
+    label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, toolCount() === 3 ? 196 : 180, 106, 13);
     jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {

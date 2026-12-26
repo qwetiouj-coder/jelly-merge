@@ -1,6 +1,6 @@
 import { Mode } from '../core/modes.js';
-import { fanLevel, ground, inJungle, insetAt, ledges, platforms } from '../core/rules.js';
-import { FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
+import { fanLevel, ground, insetAt, ledges, platforms } from '../core/rules.js';
+import { forestTheme, FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
 import { FLOOR, L, LINE, W } from '../core/viewport.js';
 import { lossBoundary } from '../physics/challenges.js';
 import { hangingVines, jungleObstacles } from './obstacles.js';
@@ -17,7 +17,7 @@ const bubbles = Array.from({ length: 28 }, (_, i) => [
 function sea() {
   const home = screen.page === 'home', top = home ? 0 : screen.page ? 65 : 81,
     depth = home ? 710 : screen.page === 'map' ? 632 : 666 - top,
-    forest = inJungle();
+    forest = forestTheme();
   if (!home) box(
     L - 1.25,
     top,

@@ -2,7 +2,7 @@ import { Mode } from '../core/modes.js';
 import { ground, inJungle, insetAt, radiusFor, randomShape } from '../core/rules.js';
 import { clamp, input, session } from '../core/state.js';
 import { player, saveStock, toolCount } from '../core/storage.js';
-import { FLOOR, L, TOP, W, cv, pos } from '../core/viewport.js';
+import { FLOOR, L, TOP, W, cv, pos, toolCenter } from '../core/viewport.js';
 import { addBody, createBlob, pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { wakePile } from '../physics/pile.js';
 import { inside, outline } from '../render/blobs.js';
@@ -15,7 +15,7 @@ import { tap } from '../sound/effects.js';
 
 function beginTool(e, x, y) {
   for (let i = 0, count = toolCount(); i < count; i++)
-    if (Math.hypot(x - 47 - 51 * i, y - 108) < 24) {
+    if (Math.hypot(x - toolCenter(i), y - 108) < 24) {
       input.press = { id: e.pointerId, i, x, y };
       cv.setPointerCapture(e.pointerId);
       return true;
@@ -37,7 +37,7 @@ export function selectTool(e) {
   const { i, moved } = input.press;
   input.press = null;
   const [x, y] = pos(e);
-  if (moved || Math.hypot(x - 47 - 51 * i, y - 108) >= 24) return;
+  if (moved || Math.hypot(x - toolCenter(i), y - 108) >= 24) return;
   tap();
   input.tool = input.tool === i || !player.stock[i] ? -1 : i;
 }
