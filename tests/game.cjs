@@ -1186,14 +1186,14 @@ async function run() {
     printed = null;
     return labels;
   }
-  pointer('down', 180, 307);
-  pointer('move', 260, 355);
+  pointer('down', 180, 267);
+  pointer('move', 260, 315);
   assert.ok(homeLabels().includes('8'));
-  pointer('cancel', 260, 355);
+  pointer('cancel', 260, 315);
   time.now += 1;
-  pointer('down', 34, 567);
+  pointer('down', 34, 602);
   ms = 1000;
-  pointer('down', 326, 586);
+  pointer('down', 326, 614);
   ms = 4999;
   assert.ok(!homeLabels().includes('16'));
   ms = 5100;
