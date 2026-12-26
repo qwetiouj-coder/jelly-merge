@@ -9,6 +9,7 @@ const time = { now: 0 };
 function createSession(level) {
   return {
     mode: level,
+    blitz: false,
     faces: level >= Mode.SLEEPY,
     engine: null,
     items: [],

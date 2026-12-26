@@ -198,6 +198,8 @@ const metrics = new Map();
 document.fonts?.addEventListener('loadingdone', () => metrics.clear());
 
 function draw(j, k = 1) {
+  const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
+    !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
   const base =
       j.hub && session.resting && j.sc === 1
         ? (j.displayOutline ??= outline(j, 1, 1.2))
@@ -228,7 +230,7 @@ function draw(j, k = 1) {
   path(h);
   C.fillStyle = j.wild
     ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
-    : grad(top, b, P.lo, P.base, P.base, P.hi);
+    : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
   C.fill();
   C.strokeStyle = P.hi;
   C.lineWidth = 2;
@@ -251,6 +253,12 @@ function draw(j, k = 1) {
   C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
   C.fillStyle = '#ffffff59';
   C.fill();
+  if (cosmic && w > 26) {
+    star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
+    star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
+    dot(x + w * .17, y + b * .32, w * .02, '#fff');
+    dot(x - w * .15, y - b * .29, w * .014, '#fff');
+  }
   // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
   if (j.rain) {
     C.restore();
@@ -278,7 +286,7 @@ function draw(j, k = 1) {
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
   sx = Math.min(sx, sy * 1.16);
   // Keep tiny next-shot previews and mystery blocks numeric.
-  const alive = (j.portraitMode || (session.faces && !screen.page)) && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
+  const alive = (j.portraitMode || j.outfit === "live" || (session.faces && !screen.page)) && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
   if (alive) {
     const size = Math.min(w, b) * (j.shape === 'triangle' || j.shape === 'star' ? .74 : 1);
     face(j, x, y - size * .145, size);
@@ -328,16 +336,16 @@ function draw(j, k = 1) {
   C.textAlign = 'center';
   C.textBaseline = 'alphabetic';
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  if (j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+  if (cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
     C.lineWidth = 3;
-    C.strokeStyle = P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
+    C.strokeStyle = cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
     C.strokeText(str, 0, offset);
   } else {
     C.fillStyle = '#ffffff68';
     C.fillText(str, 0, offset + 2);
   }
-  C.fillStyle = P.tx;
+  C.fillStyle = cosmic ? '#fff' : P.tx;
   C.fillText(str, 0, offset);
   C.restore();
 }

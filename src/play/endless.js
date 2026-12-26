@@ -13,10 +13,11 @@ const popTicks = Math.round(BONUS_INTERVAL * FPS);
 
 // Reserve the milestone once, but let falling blobs and new merges finish first.
 function clearSmall() {
-  if (session.mode || session.sweep || session.score < session.nextClear) return;
+  if (session.blitz || session.mode || session.sweep || session.score < session.nextClear) return;
   cancel();
   session.danger = 0;
   const number = 1 + (session.clearStep - STEP) / 5000;
+  const gift = grantTool();
   session.sweep = {
     number,
     limit: number >= 5 ? 16 : number >= 3 ? 8 : 4,
@@ -26,7 +27,7 @@ function clearSmall() {
     points: 0,
     index: 0,
     ticks: 0,
-    prize: grantTool(),
+    prize: gift ? '+1 ' + gift.name : '',
   };
   session.clearStep += 5000;
   session.nextClear += session.clearStep;
@@ -86,7 +87,7 @@ export function beginUltra() {
   session.finishing = true;
   syncAmbience();
   session.danger = 0;
-  session.ultra = { queue: null, points: 0, index: 0, wait: 12, hearts: [], prize: '' };
+  session.ultra = { queue: null, points: 0, index: 0, wait: 12, hearts: [], gifts: null };
   checkVictory();
 }
 

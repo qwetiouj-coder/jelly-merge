@@ -29,7 +29,7 @@ button>span{pointer-events:none;white-space:nowrap}
 #home,#map{position:absolute;inset:0}
 #menu h1{position:absolute;top:15%;width:100%;margin:0;transform:rotate(-5deg);font-size:21cqw;font-weight:700;letter-spacing:.1cqw;line-height:1.12;color:#fff;text-shadow:0 1.4cqw #47a8dd,0 2.4cqw #17479b,0 4cqw 6cqw #15256d88;-webkit-text-stroke:.15cqw}
 #menu h1 span{display:block;color:#ffdd79;font-size:17cqw;text-shadow:0 1.2cqw #eb8244,0 2.2cqw #963f75}
-#choices{position:absolute;top:57%;width:100%}
+#choices{position:absolute;top:54%;width:100%}
 #menu .pill,section button{position:relative;width:72%;height:15cqw;margin:0 auto 5cqw;font-size:5.2cqw;font-weight:1000}
 
 #map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
@@ -72,7 +72,7 @@ body{font-weight:400}
 .upper #chapterUp{top:100%;visibility:hidden}
 main:not(.upper) #chapterDown{top:-14.5cqw;visibility:hidden}
 main.pulling:not(.upper) #chapterUp{top:var(--pull);transition:none}
-main.pulling.upper:not(.skyPull) #chapterDown{top:calc(var(--pull) - 14.5cqw);transition:none}
+main.pulling.upper #chapterDown{top:calc(var(--pull) - 14.5cqw);transition:none}
 main.pulling .chapterHandle::before{transform:scaleY(var(--stretch));transition:none}
 @media(prefers-reduced-motion:no-preference){
   main.browsing:not(.upper) #chapterUp,main.upper:not(.skyMap) #chapterDown{
@@ -138,7 +138,6 @@ body:has(main.forestGame){background:radial-gradient(ellipse at 50% 12%,#206955,
 .nodes button:not(:disabled):active{background-image:var(--jelly-down);transform:translateY(.5cqw) scale(.97)}
 .goal:before{background:url(../assets/ui/score-blob.svg) center/contain no-repeat;clip-path:none}
 section{position:relative;width:88%;padding:7cqw 7cqw 9cqw;background:var(--dialog) center/100% 100% no-repeat;box-shadow:none;border:0;border-radius:0;font-weight:700;text-shadow:0 .35cqw .45cqw #481451}
-#over[data-state="win"] #prize:not(:empty):before{content:"";display:inline-block;width:8cqw;height:8cqw;vertical-align:middle;background:var(--gold-star) center/contain no-repeat;margin-right:2cqw}
 #prize:not(:empty){margin-top:3cqw}
 section button{width:100%;font-size:4.7cqw}
 
@@ -188,7 +187,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #shortcuts button{width:11.5cqw;aspect-ratio:1}
 
 #ranking img{width:72%;pointer-events:none}
-#choices.saved{top:54%}
+#choices.saved{top:52.5%}
 #menu #choices.saved .pill{height:14cqw;margin-bottom:3.3cqw;width:68%;font-size:4.7cqw}
 #menu #choices.saved #continueRun{display:flex;flex-direction:column;justify-content:center;height:16cqw;line-height:1.08;gap:.45cqw}
 #savedInfo{font:700 3.4cqw/1 Oswald,sans-serif;text-transform:none}
@@ -285,7 +284,7 @@ button{--light:#fff650;--face:#ffb318;--foot:#ff8412;--edge:#bf4907;--ink:#87360
 nav #mu,#shortcuts #settings,#menu #choices.saved #levels,section #mainMenu{
   --light:#57ebff;--face:#25c9ff;--foot:#078dfe;--edge:#085ab2;--ink:#08467c
 }
-#menu #back{--light:#f468ff;--face:#c72ff4;--foot:#9202c7;--edge:#65078b;--ink:#510467}
+#menu #back,#menu #special,nav #skins{--light:#f468ff;--face:#c72ff4;--foot:#9202c7;--edge:#65078b;--ink:#510467}
 nav #mu[aria-pressed=false]{--light:#bed6ea;--face:#859cb9;--foot:#577297;--edge:#374971;--ink:#253559}
 #menu .pill,section button,nav button,#map #back,#menu #shortcuts button{
   --depth:1.35cqw;
@@ -331,7 +330,7 @@ nav button::before,#map #back::before,#menu #shortcuts button::before{
 @keyframes sunspin{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.sun::before{animation:none}}
 
-/* The third map shares the same vertical gesture as the ocean / jungle seam. */
+/* Separate map reached from the special modes panel. */
 body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellipse at 48% 6%,#7464d9,#493899 50%,#281d60)}
 #sky{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
 .skyMap #sky{transform:none;visibility:visible;transition-delay:0s}
@@ -366,33 +365,37 @@ body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellips
 #skyLock img{width:28cqw;margin-top:-15cqw;filter:drop-shadow(0 1.5cqw 1cqw #31075288)}
 #skyLock strong{font-size:6.7cqw;color:#ffef95}
 #skyLock progress{width:89%;height:5cqw;margin-top:3cqw;accent-color:#ffe145}
-#gateCount,#skyBadge{padding-left:6.8cqw;background:var(--gold-star) left center/5.7cqw auto no-repeat}
-#skinNote{display:block;font-size:3.4cqw;color:#ffe3a3;text-align:left;line-height:1.2}
-#preferences input:disabled{opacity:.5}
-#toSky,#toJungle,.skyMap #chapterDown{visibility:hidden;pointer-events:none}
-#toSky{top:-20cqw;width:57%;left:21.5%;height:19cqw;--hint:6%;--enter:-110%}
-.upper #toSky{top:0}
-.skyMap #toSky{top:100%}
-#toSky::before{inset:0;background:url(../assets/cloud-handle.webp) center/contain no-repeat}
-#skyBadge{position:absolute;left:86%;bottom:0;white-space:nowrap;font:700 3.65cqw Oswald;
- padding:.35cqw 1.6cqw .35cqw 6cqw;background-color:#503690;background-position:1cqw center;
- background-size:4.2cqw auto;border:.4cqw solid #fff4db;border-radius:5cqw;color:white;text-shadow:0 1px #351768}
-#skyBadge:empty{display:none}
-#toJungle{top:-14.5cqw;--hint:-5%;--enter:110%}
-.skyMap #toJungle{top:calc(100% - 14.5cqw)}
-#toJungle::before{transform-origin:center;scale:1 -1;inset:0 0 .9cqw}
+#gateCount{padding-left:6.8cqw;background:var(--gold-star) left center/5.7cqw auto no-repeat}
+
+.skyMap #chapterDown,.skyMap #chapterUp,.skyMap #jungle,.skyMap #water{display:none}
+main.skyMap #c{transition:none}
+#skyNodes button:not(:disabled) canvas{pointer-events:auto}
 @media(prefers-reduced-motion:no-preference){
- main.upper:not(.skyMap) #toSky,main.skyMap #toJungle{animation:gripEnter .57s ease-out}
- main.upper:not(.skyMap) #toSky::before,main.skyMap #toJungle::before{animation:gripHint 3.8s .65s ease-in-out infinite}
  main.pulling.browsing #map .chapterHandle{animation:none}
 }
-#skyNodes button:not(:disabled) canvas{pointer-events:auto}
-.upper:not(.skyMap) #toSky,.skyMap #toJungle{visibility:visible;pointer-events:auto}
-main.skyPull.pulling #sky{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
-main.skyPull.pulling #jungle{visibility:visible;transform:translateY(var(--pull));transition:none}
-main.skyPull.pulling #water,main.skyPull.pulling #c{opacity:0}
-main.skyPull #chapterDown,main.pulling:not(.skyPull) #toSky{opacity:0;pointer-events:none}
-main.pulling:not(.skyPull) #toSky{top:calc(var(--pull) - 100%);transition:none}
-main.skyPull #toSky{top:var(--pull);transition:none}
-main.skyPull #toJungle{top:calc(var(--pull) - 14.5cqw);transition:none}
 @media(prefers-reduced-motion:reduce){#map #sky{transition:none}}
+#prize:not(:empty){display:flex;justify-content:center;align-items:center;gap:4cqw}
+#prize span{display:inline-flex;align-items:center;gap:.85cqw;color:#ffeb86;font:700 5.3cqw Oswald}
+#prize img{width:9cqw;height:9cqw;object-fit:contain;filter:drop-shadow(0 .55cqw .35cqw #35124a99)}
+#preferences .skinCard,#preferences .modeCard{
+ display:flex;gap:3.2cqw;align-items:center;justify-content:flex-start;padding:1.75cqw 3cqw;
+ height:23cqw;text-transform:none;text-align:left;
+ font:700 5.6cqw/1.12 Oswald;color:white;-webkit-text-stroke:0;text-shadow:0 .4cqw #301652;
+ background:linear-gradient(165deg,#9252dc,#5d2f9f);border:.45cqw solid #bb8df5;
+ box-shadow:inset 0 .45cqw #ffffff38,0 1.1cqw #461676;
+}
+#preferences .skinCard[aria-pressed=true]{
+ border-color:#fff487;background:linear-gradient(160deg,#2989ac,#266099);
+ box-shadow:inset 0 0 2cqw #52edff88,0 1.1cqw #40116b
+}
+#preferences .skinCard:disabled{background:#562888;border-color:#9456be;cursor:default}
+#preferences .skinCard canvas{position:static;width:18cqw;height:18cqw;pointer-events:none}
+#preferences .skinCard:disabled canvas{opacity:.7}
+#preferences :is(.skinCard,.modeCard) span{white-space:normal;paint-order:normal;text-shadow:inherit}
+#preferences :is(.skinCard,.modeCard) small{display:block;color:#ffeb9c;font-size:3.85cqw;line-height:1.24;margin-top:.85cqw}
+#preferences .modeCard{height:34cqw;padding:2cqw 3cqw;gap:2.5cqw}
+#preferences #cloudMode{background:linear-gradient(155deg,#5493ef,#6745bd 70%);border-color:#a2e8ff}
+#preferences #blitzMode{background:linear-gradient(150deg,#de568c,#8b2ca2);border-color:#ffa9e8}
+#preferences .modeCard :is(img,svg){width:27cqw;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw #461674aa)}
+#preferences .modeCard svg{height:22cqw}
+#cloudMode.sealed small:before{content:"";display:inline-block;width:4cqw;height:4cqw;background:var(--gold-star) center/contain no-repeat;vertical-align:-.5cqw;margin-right:.65cqw}

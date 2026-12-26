@@ -1,6 +1,6 @@
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
-import { bestFor, options, skinUnlocked } from '../core/storage.js';
+import { bestFor, options, skinUnlocked, recordKey, cosmicUnlocked } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -24,7 +24,7 @@ import { rewards } from '../render/rewards.js';
 
 import { impactSound } from '../sound/effects.js';
 
-function reset() {
+function reset(blitz = false) {
   cancel();
   if (session.engine) {
     Events.off(session.engine);
@@ -33,8 +33,17 @@ function reset() {
   }
   Object.assign(session, createSession(session.mode));
   session.faces ||= options.faces && skinUnlocked();
-  session.previousBest = bestFor(session.mode);
+  session.cosmic = !session.faces && options.cosmic && cosmicUnlocked();
+  session.blitz = blitz && session.mode === Mode.ENDLESS;
+  if (session.blitz) {
+    // Same sequence for each attempt, including the preview and resumed runs.
+    session.deck = [8, 8, 16, 4, 4, 8, 32, 16, 64, 32, 32, 8, 8, 16, 32, 64, 16, 16, 32, 64];
+    session.nextValue = session.deck[0];
+    session.mixedShapes = session.endlessForest = false;
+  }
+  session.previousBest = bestFor(recordKey());
   startGuide();
+  if (session.blitz) session.learning = false;
   rewards.reset();
   session.engine = build();
   Events.on(session.engine, 'collisionStart', (e) => {
@@ -118,7 +127,7 @@ function tick() {
     advanceSweep();
     return;
   }
-  const limited = session.mode === Mode.TARGET;
+  const limited = session.blitz || session.mode === Mode.TARGET;
   if (goalReached()) return beginUltra();
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;

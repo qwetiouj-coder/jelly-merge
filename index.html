@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=96pins" />
+    <link rel="stylesheet" href="src/game.css?v=97special" />
   </head>
   <body>
     <main>
@@ -30,6 +30,7 @@
             <button class="pill mint" id="continueRun" hidden><span>Продолжить</span><small id="savedInfo"></small></button>
             <button class="pill mint" id="levels"><span>По уровням</span></button
             ><button class="pill" id="infinite"><span>Бесконечный</span></button>
+            <button class="pill" id="special"><span>Особые режимы</span></button>
           </div>
         </div>
         <div id="map" hidden>
@@ -67,17 +68,15 @@
             </div>
             <div id="skyLock">
               <img src="assets/lock.webp" alt="">
-              <strong>Собери 110 звёзд</strong>
+              <strong>Собери 50 звёзд</strong>
               <span>В «Океане» и «Джунглях»</span>
-              <progress max="110" id="gateBar"></progress>
+              <progress max="50" id="gateBar"></progress>
               <b id="gateCount"></b>
             </div>
             <div id="skyGoal" class="goal"></div>
             <button id="skyStart" class="pill mint"><span></span></button>
             <div class="criteria" id="skyStars"></div>
           </div>
-          <button id="toSky" class="chapterHandle" aria-label="Облачное королевство — потяни облако вниз" aria-describedby="skyBadge"><span id="skyBadge"></span></button>
-          <button id="toJungle" class="chapterHandle" aria-label="Вернуться в Джунгли"></button>
           <button id="chapterUp" class="chapterHandle" aria-label="Джунгли — потяни лианы вниз"></button>
           <button id="chapterDown" class="chapterHandle" aria-label="Океан — потяни коралл вверх"></button>
           <button id="back" aria-label="Назад в меню">
@@ -88,6 +87,10 @@
         </div>
       </div>
       <nav>
+        <button id="skins" aria-label="Скины блобов" hidden>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M21 5 Q32 20 43 5 L50 8 62 20 Q64 23 61 26 L54 33 49 30 V53 Q49 58 44 58 H20 Q15 58 15 53 V30 L10 33 3 26 Q0 23 2 20 L14 8Z"/>
+          <path fill="#ba38df" d="M32 22 36 30 45 31 38 38 40 47 32 42 24 47 26 38 19 31 28 30Z"/></svg>
+        </button>
         <button id="mu" aria-label="Музыка и звуки игры" aria-pressed="true">
           <svg viewBox="0 0 64 64" aria-hidden="true" fill="white" stroke="white" stroke-width="2.6" stroke-linejoin="round">
             <path d="M6 25Q6 21 11 21H17L29 10Q35 5 35 14V50Q35 59 29 54L17 43H11Q6 43 6 39Z"/>
@@ -139,8 +142,6 @@
           <label for="effects">Звуки <output id="effectsValue" for="effects"></output></label>
           <input type="range" min="0" max="100" step="1" id="effects">
           <label>Вибрация <input type="checkbox" id="vibration"></label>
-          <label>Живые блобы <input id="faces" type="checkbox" disabled></label>
-          <small id="skinNote">Пройди «Облачное королевство», чтобы открыть скин</small>
           <label>Графика <select id="quality">
             <option value="1">Экономная</option><option value="2">Средняя</option><option value="3">Высокая</option>
           </select></label>
@@ -148,6 +149,25 @@
         </div>
         <div id="rankingPane" hidden>
           <p id="boardCaption"></p><ol id="topRuns"></ol>
+        </div>
+        <div id="skinsPane" hidden>
+          <button id="classicSkin" class="skinCard"><canvas id="classicPreview" width="144" height="144" aria-hidden="true"></canvas><span>Классика<small id="classicState"></small></span></button>
+          <button id="liveSkin" class="skinCard"><canvas id="livePreview" width="144" height="144" aria-hidden="true"></canvas><span>Живые блобы<small id="liveState"></small></span></button>
+          <button id="cosmicSkin" class="skinCard"><canvas id="cosmicPreview" width="144" height="144" aria-hidden="true"></canvas><span>Космос<small id="cosmicState"></small></span></button>
+        </div>
+        <div id="specialPane" hidden>
+          <button id="cloudMode" class="modeCard">
+            <img src="assets/cloud-handle.webp" alt="">
+            <span>Облачное королевство<small id="cloudStatus"></small></span>
+          </button>
+          <button id="blitzMode" class="modeCard">
+            <svg viewBox="0 0 100 80" aria-hidden="true">
+              <path fill="#571494" stroke="#741099" stroke-width="6" stroke-linejoin="round" d="M52 6 79 6 59 32 78 32 26 75 40 44 21 44Z"/>
+              <path fill="#ffb227" stroke="#fff478" stroke-width="4" stroke-linejoin="round" d="M52 3 79 3 59 29 78 29 26 72 40 41 21 41Z"/>
+              <path fill="#fffdb0" d="M53 6H69L38 35H29Z"/>
+            </svg>
+            <span>Блиц<small>20 бросков без бустеров</small><small id="blitzStatus"></small></span>
+          </button>
         </div>
         <button id="closePanel" class="primary">Готово</button>
       </section>
@@ -157,59 +177,59 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/core/cloud.js": "./src/core/cloud.js?v=96solid",
-          "./src/physics/cloud.js": "./src/physics/cloud.js?v=96solid",
-          "./src/render/faces.js": "./src/render/faces.js?v=96solid",
-          "./src/core/balance.js": "./src/core/balance.js?v=96solid",
-          "./src/core/stars.js": "./src/core/stars.js?v=96solid",
-          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=96solid",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=96solid",
-          "./src/core/guide.js": "./src/core/guide.js?v=96solid",
-          "./src/core/modes.js": "./src/core/modes.js?v=96solid",
-          "./src/core/rules.js": "./src/core/rules.js?v=96solid",
-          "./src/core/state.js": "./src/core/state.js?v=96solid",
-          "./src/core/storage.js": "./src/core/storage.js?v=96solid",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=96solid",
-          "./src/physics/blobs.js": "./src/physics/blobs.js?v=96solid",
-          "./src/physics/challenges.js": "./src/physics/challenges.js?v=96solid",
-          "./src/physics/cross.js": "./src/physics/cross.js?v=96solid",
-          "./src/physics/flight.js": "./src/physics/flight.js?v=96solid",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=96solid",
-          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=96solid",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=96solid",
-          "./src/physics/water.js": "./src/physics/water.js?v=96solid",
-          "./src/physics/world.js": "./src/physics/world.js?v=96solid",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=96solid",
-          "./src/play/endless.js": "./src/play/endless.js?v=96solid",
-          "./src/play/input.js": "./src/play/input.js?v=96solid",
-          "./src/play/merges.js": "./src/play/merges.js?v=96solid",
-          "./src/play/session.js": "./src/play/session.js?v=96solid",
-          "./src/play/shots.js": "./src/play/shots.js?v=96solid",
-          "./src/render/art.js": "./src/render/art.js?v=96solid",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=96solid",
-          "./src/render/drawing.js": "./src/render/drawing.js?v=96solid",
-          "./src/render/field.js": "./src/render/field.js?v=96solid",
-          "./src/render/hud.js": "./src/render/hud.js?v=96solid",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=96solid",
-          "./src/render/obstacles.js": "./src/render/obstacles.js?v=96solid",
-          "./src/render/palette.js": "./src/render/palette.js?v=96solid",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=96solid",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=96solid",
-          "./src/render/scene.js": "./src/render/scene.js?v=96solid",
-          "./src/ui/home.js": "./src/ui/home.js?v=96solid",
-          "./src/physics/finale.js": "./src/physics/finale.js?v=96solid",
-          "./src/render/finale.js": "./src/render/finale.js?v=96solid",
-          "./src/physics/hazards.js": "./src/physics/hazards.js?v=96solid",
-          "./src/render/hazards.js": "./src/render/hazards.js?v=96solid",
-          "./src/physics/wild.js": "./src/physics/wild.js?v=96solid",
-          "./src/render/wild.js": "./src/render/wild.js?v=96solid",
-          "./src/sound/music.js": "./src/sound/music.js?v=96solid",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=96solid",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=96pins"
+          "./src/core/cloud.js": "./src/core/cloud.js?v=97special",
+          "./src/physics/cloud.js": "./src/physics/cloud.js?v=97special",
+          "./src/render/faces.js": "./src/render/faces.js?v=97special",
+          "./src/core/balance.js": "./src/core/balance.js?v=97special",
+          "./src/core/stars.js": "./src/core/stars.js?v=97special",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=97special",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=97special",
+          "./src/core/guide.js": "./src/core/guide.js?v=97special",
+          "./src/core/modes.js": "./src/core/modes.js?v=97special",
+          "./src/core/rules.js": "./src/core/rules.js?v=97special",
+          "./src/core/state.js": "./src/core/state.js?v=97special",
+          "./src/core/storage.js": "./src/core/storage.js?v=97special",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=97special",
+          "./src/physics/blobs.js": "./src/physics/blobs.js?v=97special",
+          "./src/physics/challenges.js": "./src/physics/challenges.js?v=97special",
+          "./src/physics/cross.js": "./src/physics/cross.js?v=97special",
+          "./src/physics/flight.js": "./src/physics/flight.js?v=97special",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=97special",
+          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=97special",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=97special",
+          "./src/physics/water.js": "./src/physics/water.js?v=97special",
+          "./src/physics/world.js": "./src/physics/world.js?v=97special",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=97special",
+          "./src/play/endless.js": "./src/play/endless.js?v=97special",
+          "./src/play/input.js": "./src/play/input.js?v=97special",
+          "./src/play/merges.js": "./src/play/merges.js?v=97special",
+          "./src/play/session.js": "./src/play/session.js?v=97special",
+          "./src/play/shots.js": "./src/play/shots.js?v=97special",
+          "./src/render/art.js": "./src/render/art.js?v=97special",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=97special",
+          "./src/render/drawing.js": "./src/render/drawing.js?v=97special",
+          "./src/render/field.js": "./src/render/field.js?v=97special",
+          "./src/render/hud.js": "./src/render/hud.js?v=97special",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=97special",
+          "./src/render/obstacles.js": "./src/render/obstacles.js?v=97special",
+          "./src/render/palette.js": "./src/render/palette.js?v=97special",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=97special",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=97special",
+          "./src/render/scene.js": "./src/render/scene.js?v=97special",
+          "./src/ui/home.js": "./src/ui/home.js?v=97special",
+          "./src/physics/finale.js": "./src/physics/finale.js?v=97special",
+          "./src/render/finale.js": "./src/render/finale.js?v=97special",
+          "./src/physics/hazards.js": "./src/physics/hazards.js?v=97special",
+          "./src/render/hazards.js": "./src/render/hazards.js?v=97special",
+          "./src/physics/wild.js": "./src/physics/wild.js?v=97special",
+          "./src/render/wild.js": "./src/render/wild.js?v=97special",
+          "./src/sound/music.js": "./src/sound/music.js?v=97special",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=97special",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=97special"
         }
       }
     </script>
-    <script type="module" src="src/game.js?v=96solid"></script>
+    <script type="module" src="src/game.js?v=97special"></script>
   </body>
 </html>
 

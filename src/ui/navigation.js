@@ -8,7 +8,7 @@ import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { forestTheme, input, screen, session } from '../core/state.js';
-import { gateStars, cloudOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
+import { unlockCosmic, recordKey, gateStars, cloudOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { reset } from '../play/session.js';
@@ -186,7 +186,7 @@ function closeDialog() {
   main.inert = false;
   $('over').style.display = 'none';
 }
-function page(name, fromHome = false) {
+function page(name, fromHome = false, cloudsOnly = false) {
   cancelDrag();
   releaseHome();
   screen.page = name;
@@ -199,32 +199,34 @@ function page(name, fromHome = false) {
   $('home').hidden = name !== 'home';
   $('map').hidden = name !== 'map';
   $('pause').hidden = !!name;
+  $('mu').hidden = name === 'home';
+  $('skins').hidden = name !== 'home';
   if (name) { boardWidth(); soundScene(); }
   if (name === 'home') updateHome();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
     jungleSelected = Math.min(jungleFirst + player.jungleCompleted, jungleLast);
     skySelected = Math.min(cloudFirst + player.cloudCompleted, cloudLast);
-    const sky = fromHome ? player.cloudCompleted > 0 && cloudOpen() : session.mode >= cloudFirst;
+    const sky = cloudsOnly || (!fromHome && session.mode >= cloudFirst);
     setChapter(fromHome ? player.completed === places.length : session.mode >= jungleFirst, sky);
-  } else main.classList.remove('upper', 'browsing', 'skyMap', 'skyPull');
+  } else main.classList.remove('upper', 'browsing', 'skyMap');
 }
 
-function restart() {
+function restart(blitz = session.blitz) {
   silenceGame();
   discardCheckpoint();
   boardWidth();
-  reset();
+  reset(blitz);
   main.classList.toggle('forestGame', forestTheme());
   main.classList.toggle('cloudGame', session.mode >= cloudFirst);
   soundScene();
   closeDialog();
 }
-function play(n) {
+function play(n, blitz = false) {
   if (n !== 0 && !unlocked(n)) return;
   session.mode = n;
   page('');
-  restart();
+  restart(blitz);
 }
 bindMenu(play, () => {
   const data = checkpoint();
@@ -237,20 +239,23 @@ bindMenu(play, () => {
     input.guardUntil = performance.now() + 200;
     soundScene();
   } else page('home');
-});
+}, () => page('map', true, true));
+function returnToModes() {
+  page('home');
+  $('special').onclick();
+}
 $('levels').onclick = () => page('map', true);
 $('infinite').onclick = () => startNew(() => play(0));
 $('start').onclick = () => startNew(() => play(screen.selected));
-$('back').onclick = () => onSky() ? setChapter(true) : main.classList.contains('upper') ? setChapter(false) : page('home');
-$('mainMenu').onclick = () => page(session.dead && session.mode ? 'map' : 'home');
+$('back').onclick = () => onSky() ? returnToModes() : main.classList.contains('upper') ? setChapter(false) : page('home');
+$('mainMenu').onclick = () => session.blitz && session.dead ? returnToModes() : page(session.dead && session.mode ? 'map' : 'home');
 $('advance').onclick = () => {
   if (session.dead && session.won && session.mode) {
-    if (session.ultra.cloudUnlocked || session.mode === cloudLast) {
-      page('map');
-      setChapter(true, true);
+    if (session.mode === cloudLast) {
+      page('map', true, true);
     } else if (session.mode === places.length || session.mode === jungleLast) {
       page('map');
-      setChapter(true, session.mode === jungleLast && cloudOpen());
+      setChapter(true);
     } else play(session.mode + 1);
   }
 };
@@ -301,14 +306,18 @@ function show(end) {
   stats(end);
   if (end) {
     discardCheckpoint();
-    if (!session.mode) recordRun(session.score);
+    if (session.blitz && session.shots >= MOVE_LIMIT && unlockCosmic()) {
+      $('unlocked').hidden = false;
+      $('unlocked').textContent = 'Открыт скин «Космос»!';
+    }
+    if (!session.mode && !session.blitz) recordRun(session.score);
   } else saveCheckpoint();
   resultScore(end);
-  $('record').textContent = bestFor(session.mode);
-  $('dialog-title').textContent = !end ? 'Пауза' : !session.mode ? 'Игра окончена' :
+  $('record').textContent = bestFor(recordKey());
+  $('dialog-title').textContent = !end ? 'Пауза' : session.blitz ? 'Блиц завершён!' : !session.mode ? 'Игра окончена' :
     session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
   const exit = $('mainMenu').firstElementChild || $('mainMenu');
-  exit.textContent = !end && !session.finishing ? 'Сохранить и выйти' : end && session.mode ? 'К уровням' : 'В меню';
+  exit.textContent = !end && !session.finishing ? 'Сохранить и выйти' : end && session.blitz ? 'К режимам' : end && session.mode ? 'К уровням' : 'В меню';
   main.inert = true;
   $('over').style.display = 'flex';
   $('resume').style.display = end ? 'none' : 'grid';
@@ -338,7 +347,17 @@ function finish(result) {
   session.won = result === 'win';
   show(true);
   if (!session.won) return;
-  $('prize').textContent = session.ultra.prize;
+  for (const {icon, name} of tools) {
+    const amount = session.ultra.gifts?.[icon];
+    if (!amount) continue;
+    const badge = document.createElement('span');
+    const image = document.createElement('img');
+    image.src = 'assets/' + icon + '.webp';
+    image.alt = name;
+    badge.append(image);
+    badge.append('+' + amount);
+    $('prize').append(badge);
+  }
   if (session.ultra.next) {
     const next = pendingUnlock = session.ultra.next;
     const tool = tools.find(t => t.level === next);
@@ -351,7 +370,7 @@ function finish(result) {
   $('rb').before($('advance'));
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
-    session.ultra.cloudUnlocked ? 'К облакам' : session.mode === cloudLast || session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
+    session.mode === cloudLast || session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
   const gift = session.ultra.firstWin && tools.find(t => t.level === session.mode);
   if (gift) {
     $('unlocked').hidden = true;
@@ -362,8 +381,8 @@ function finish(result) {
   if (session.ultra.cloudUnlocked || session.ultra.skinUnlocked) {
     $('unlocked').hidden = false;
     $('unlocked').textContent = session.ultra.skinUnlocked
-      ? 'Скин «Живые блобы» открыт! Его можно отключить в настройках.'
-      : 'Открыто Облачное королевство!';
+      ? 'Скин «Живые блобы» открыт!'
+      : '«Облачное королевство» открыто в особых режимах!';
   }
   const c = campaignStats();
   $('dialog-title').textContent = c.levels === cloudLast ?
@@ -386,16 +405,13 @@ function setChapter(upper, sky = false) {
   main.classList.toggle('skyMap', sky);
   const open = cloudOpen();
   const total = gateStars();
-  $('toSky').inert = !upper || sky;
-  $('toJungle').inert = !sky;
   $('sky').inert = !sky;
   $('sky').setAttribute('aria-hidden', String(!sky));
-  $('skyBadge').textContent = open ? '' : total + ' / ' + cloudGate;
   $('sky').classList.toggle('locked', !open);
   $('skyTrail').inert = !open;
   $('skyLock').hidden = open;
   $('skyGoal').hidden = $('skyStart').hidden = !open;
-  $('skyProgress').textContent = open ? 'Пройдено ' + chapterCount(cloudFirst) + ' из ' + clouds.length : 'Глава 3';
+  $('skyProgress').textContent = open ? 'Пройдено ' + chapterCount(cloudFirst) + ' из ' + clouds.length : 'Особый режим';
   if (open) chooseSky(skySelected);
   else {
     $('gateBar').value = total;
@@ -411,7 +427,7 @@ function setChapter(upper, sky = false) {
   $('jungle').inert = !upper || sky;
   $('jungle').setAttribute('aria-hidden', String(!upper || sky));
   $('jungle').classList.toggle('locked', locked);
-  $('back').setAttribute('aria-label', sky ? 'К Джунглям' : upper ? 'К первой главе' : 'Назад в меню');
+  $('back').setAttribute('aria-label', sky ? 'К особым режимам' : upper ? 'К первой главе' : 'Назад в меню');
   $('jungleStart').hidden = locked;
   $('trail').inert = locked;
   $('jungleProgress').textContent = locked
@@ -421,8 +437,6 @@ function setChapter(upper, sky = false) {
   else chooseJungle(jungleSelected);
   revealLevel(upper, sky);
 }
-$('toSky').onclick = () => setChapter(true, true);
-$('toJungle').onclick = () => setChapter(true);
 $('skyStart').onclick = () => startNew(() => play(skySelected));
 $('jungleStart').onclick = () => startNew(() => play(jungleSelected));
 const lock = $('chapterLock');
@@ -443,14 +457,14 @@ let chapterDrag = null,
 function cancelDrag() {
   if (!chapterDrag) return;
   chapterDrag = null;
-  main.classList.remove('pulling', 'skyPull');
+  main.classList.remove('pulling');
 }
 addEventListener('pointerdown', (e) => {
-  if (screen.page !== 'map' || $('replaceRun').open || !e.isPrimary || e.button !== 0) return;
+  if (screen.page !== 'map' || $('replaceRun').open || onSky() || !e.isPrimary || e.button !== 0) return;
   suppressTap = false;
   const handle = e.target.closest('.chapterHandle');
   handle?.setPointerCapture(e.pointerId);
-  chapterDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, handle, sky: onSky(), upper: main.classList.contains('upper') };
+  chapterDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, handle, upper: main.classList.contains('upper') };
 });
 addEventListener('pointermove', (e) => {
   const d = chapterDrag;
@@ -458,9 +472,7 @@ addEventListener('pointermove', (e) => {
   const dy = e.clientY - d.y;
   if (Math.hypot(e.clientX - d.x, dy) > 7 * S) suppressTap = true;
   if (!suppressTap) return;
-  const skySeam = d.sky || d.handle === $('toSky');
-  const down = skySeam ? d.sky : d.upper;
-  main.classList.toggle('skyPull', skySeam);
+  const down = d.upper;
   const progress = (down ? 1 : 0) + dy / main.clientHeight;
   const distance = Math.max(0, down ? -dy : dy) / S;
   main.style.setProperty('--stretch', 1 + 0.19 * (1 - Math.exp(-distance / 65)));
@@ -485,7 +497,7 @@ addEventListener(
     if (d.handle && Math.hypot(dx, dy) > 7 * S) suppressTap = true;
     if (Math.abs(dy) < 40 * S || Math.abs(dy) < Math.abs(dx)) return;
     suppressTap = true;
-    if (d.handle && (d.handle === $('toSky') || d.handle === $('chapterUp')) !== (dy > 0)) return;
+    if (d.handle && (d.handle === $('chapterUp')) !== (dy > 0)) return;
     moveChapter(dy > 0);
   },
   true,
@@ -502,9 +514,7 @@ addEventListener(
   true,
 );
 function moveChapter(up) {
-  const current = onSky() ? 2 : main.classList.contains('upper') ? 1 : 0;
-  const next = current + (up ? 1 : -1);
-  if (next >= 0 && next <= 2) setChapter(next > 0, next === 2);
+  if (!onSky() && main.classList.contains('upper') !== up) setChapter(up);
 }
 let wheelAt = 0;
 addEventListener('wheel', (e) => {
@@ -515,14 +525,14 @@ addEventListener('wheel', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (screen.page !== 'map' || $('replaceRun').open) return;
+  if (onSky() && e.key === 'Escape') return returnToModes();
   if (['ArrowUp', 'PageUp'].includes(e.key)) moveChapter(true);
   if (['ArrowDown', 'PageDown', 'Escape'].includes(e.key)) moveChapter(false);
 });
 
 export function openStartPage() {
   if (testMap && location.hash === '#clouds') {
-    page('map');
-    setChapter(true, true);
+    page('map', true, true);
   } else page('home');
 }
 export { finish, page, play, show };
