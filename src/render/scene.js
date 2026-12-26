@@ -4,7 +4,7 @@ import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
-import { goal, progressValue } from '../core/rules.js';
+import { goal, places, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
 import { bestFor, toolCount } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
@@ -21,13 +21,17 @@ function scenery() {
   beginFrame();
   sea();
   if (screen.page === 'map') {
-    C.strokeStyle = '#99e7ff99';
-    C.lineWidth = 4;
-    C.setLineDash([3, 7]);
-    C.beginPath();
-    for (const p of places) C.lineTo(...p);
-    C.stroke();
-    C.setLineDash([]);
+    C.save();
+    try {
+      C.strokeStyle = '#99e7ff99';
+      C.lineWidth = 4;
+      C.setLineDash([3, 7]);
+      C.beginPath();
+      for (const p of places) C.lineTo(...p);
+      C.stroke();
+    } finally {
+      C.restore();
+    }
   } else {
     drawHome();
     label('Рекорд  ' + bestFor(Mode.ENDLESS), 180, 591, 16, '#fff');
