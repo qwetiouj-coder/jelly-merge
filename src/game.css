@@ -27,9 +27,9 @@ button>span{pointer-events:none;white-space:nowrap}
 #menu{position:absolute;inset:0;text-align:center;pointer-events:none}
 #menu button{pointer-events:auto}
 #home,#map{position:absolute;inset:0}
-#menu h1{position:absolute;top:15%;width:100%;margin:0;transform:rotate(-5deg);font-size:21cqw;font-weight:700;letter-spacing:.1cqw;line-height:1.12;color:#fff;text-shadow:0 1.4cqw #47a8dd,0 2.4cqw #17479b,0 4cqw 6cqw #15256d88;-webkit-text-stroke:.15cqw}
-#menu h1 span{display:block;color:#ffdd79;font-size:17cqw;text-shadow:0 1.2cqw #eb8244,0 2.2cqw #963f75}
-#choices{position:absolute;top:54%;width:100%}
+#menu h1{position:absolute;top:8.6%;left:7%;width:86%;margin:0;pointer-events:none}
+#menu h1 img{display:block;width:100%;height:auto;filter:drop-shadow(0 1.1cqw 1.3cqw #14156873)}
+#choices{position:absolute;top:48.5%;width:100%}
 #menu .pill,section button{position:relative;width:72%;height:15cqw;margin:0 auto 5cqw;font-size:5.2cqw;font-weight:1000}
 
 #map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
@@ -187,7 +187,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #shortcuts button{width:11.5cqw;aspect-ratio:1}
 
 #ranking img{width:72%;pointer-events:none}
-#choices.saved{top:52.5%}
+#choices.saved{top:47.8%}
 #menu #choices.saved .pill{height:14cqw;margin-bottom:3.3cqw;width:68%;font-size:4.7cqw}
 #menu #choices.saved #continueRun{display:flex;flex-direction:column;justify-content:center;height:16cqw;line-height:1.08;gap:.45cqw}
 #savedInfo{font:700 3.4cqw/1 Oswald,sans-serif;text-transform:none}

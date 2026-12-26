@@ -8,11 +8,11 @@ import { pal } from '../render/palette.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const toys = [
-  [121, 334, 2, 1.44],
-  [238, 331, 4, 1.23],
-  [180, 307, 8, 1.24],
-  [34, 567, 16, 0.67],
-  [326, 586, 32, 0.65],
+  [121, 285, 2, 1.44],
+  [238, 282, 4, 1.23],
+  [180, 267, 8, 1.24],
+  [34, 602, 16, 0.67],
+  [326, 614, 32, 0.65],
 ].map(([x, y, value, scale]) => {
   const j = createBlob(x, y, value);
   j.r *= scale;
