@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><base href="../"><title>Jelly Merge · Audio QA</title><script type="importmap">
-{"imports":{"./src/sound/effects.js":"./src/sound/effects.js?v=95","./src/sound/music.js":"./src/sound/music.js?v=95"}}
+{"imports":{"./src/sound/effects.js":"./src/sound/effects.js?v=95b","./src/sound/music.js":"./src/sound/music.js?v=95"}}
 </script>
 </head>
 <body>
@@ -17,7 +17,7 @@ async function test() {
   const params = new URLSearchParams(location.search);
   const fallback = params.has('fallback');
   const rate = params.get('rate') === '44100' ? 44100 : 48000;
-  const audio = new OfflineAudioContext(2, 10 * rate, rate);
+  const audio = new OfflineAudioContext(2, 14 * rate, rate);
   const requests = [], decoded = [];
   window.Audio = undefined;
   window.AudioContext = function () { return audio; };
@@ -51,6 +51,8 @@ async function test() {
   at(.1, () => fx.launchSound(.85));
   at(1, () => fx.bonusSound(3));
   at(2, () => fx.bonusSound(8, .8, true));
+  at(3.9, () => { session.finishing = true; });
+  at(5.99, () => { session.finishing = false; fx.silenceGame(); });
   for (let i = 0; i < 60; i++) at(4 + i/60, () => fx.bonusSound(i+1, 1/60, i === 59));
   for (let i = 0; i < 60; i++) at(6 + i/60, () => {
     fx.mergeSound(8, 8);
@@ -63,6 +65,8 @@ async function test() {
   at(8.5, () => { session.paused = false; fx.soundScene(); options.effects = 0; fx.applyVolume(); });
   at(8.85, () => { fx.bonusSound(3); fx.mergeSound(256, 1); });
   at(9.1, () => { options.effects = 100; fx.applyVolume(); });
+  at(10, () => fx.prizeSound());
+  for (let i = 0; i < 5; i++) at(12.5 + .24 * i, () => fx.mergeSound(8, i + 1));
   const result = await audio.startRendering();
   await Promise.all(events);
   function stats(from, to) {
@@ -80,13 +84,13 @@ async function test() {
     return {peak: +peak.toFixed(5), rms: +rms.toFixed(5), near};
   }
   return {launch:stats(0,1), bell:stats(1,1.8), final:stats(2,3.8), fast:stats(4,5),
-    chain:stats(6,7.5), pause:stats(7.8,8.5), zero:stats(9.15,10), total:stats(0,10)};
+    chain:stats(6,7.5), pause:stats(7.8,8.5), zero:stats(9.15,10), victory:stats(10,12.5), combo:stats(12.5,14), total:stats(0,14)};
 }
 try {
   const result = await test();
   const ok = result.total.peak <= .708 && !result.total.near &&
     result.pause.peak < .0001 && result.zero.peak < .0001 &&
-    ['launch','bell','final','fast','chain'].every(k => result[k].rms > .001);
+    ['launch','bell','final','fast','chain','victory','combo'].every(k => result[k].rms > .001);
   document.querySelector('pre').textContent = (ok ? 'PASS' : 'FAIL') + '\n' +
     Object.entries(result).map(([k,v]) => k + ' peak ' + v.peak + ' rms ' + v.rms + ' ceiling hits ' + v.near).join('\n');
   document.body.dataset.done = ok ? 'pass' : 'fail';
