@@ -1,3 +1,4 @@
+import { cloudLevel } from './cloud.js';
 import { Mode } from './modes.js';
 import { FPS, LOSS_TICKS, STEP, session } from './state.js';
 import { ONES_BONUS } from './balance.js';
@@ -62,7 +63,10 @@ const rules = {
   [Mode.GOLD]: ['Собери 2048', 'Соедини золотой 512 со вторым 512'],
   [Mode.CURSE]: ['Фиолетовые блобы не сливаются', 'Через 5 ходов проклятие перейдёт к соседям'],
 };
-export const ruleFor = mode => rules[mode];
+export function ruleFor(mode) {
+  const level = cloudLevel(mode);
+  return level ? [level.hint, level.detail] : rules[mode];
+}
 export const dangerRule = ['Не переполняй банку',
   'Блоб за линией ' + String(LOSS_TICKS / FPS).replace('.', ',') + ' с — конец игры'];
 export const toolRules = [

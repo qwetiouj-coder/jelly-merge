@@ -99,6 +99,12 @@ async function run() {
   const random = Math.random;
   let seed = 812;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (process.argv.includes('--cloud') || process.argv.includes('--resume')) {
+    storage.set('jelly.campaign.v1', '27');
+    storage.set('jelly.jungle.completed', '27');
+    // 27 perfect + 1 two-star + 26 one-star results.
+    storage.set('jelly.throws.v1', JSON.stringify([...Array(27).fill(10), 80, ...Array(26).fill(999)]));
+  }
   if (process.argv.includes('--preview')) document.documentElement.dataset.openLevels = 'all';
   else location.search = '?unlock=all'; // Must not bypass the release locks.
   await import('../src/game.js');
@@ -230,11 +236,99 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--cloud')) {
+    const { gateStars, skinUnlocked, options, campaignStats, chapterStars } = await import('../src/core/storage.js');
+    const { cloudContact, cloudForces } = await import('../src/physics/cloud.js');
+    const { saveCheckpoint, restoreCheckpoint } = await import('../src/play/checkpoint.js');
+    const win = () => {
+      s.score = goal(s.mode);
+      s.shots = 10;
+      step();
+      finishSequence();
+      assert.ok(s.won);
+    };
+    assert.equal(gateStars(), 109);
+    get('levels').onclick();
+    get('toSky').onclick();
+    assert.equal(get('gateBar').value, 109);
+    assert.ok(get('skyStart').hidden && !get('skyLock').hidden);
+    play(55);
+    assert.equal(screen.page, 'map');
+    get('toJungle').onclick();
+    play(28);
+    win();
+    assert.equal(gateStars(), 110);
+    assert.ok(s.ultra.cloudUnlocked);
+    get('advance').onclick();
+    assert.equal(screen.page, 'map');
+    assert.ok(canvas.parentElement.classList.skyMap);
+    assert.ok(!get('skyStart').hidden && get('skyLock').hidden);
+    assert.equal(get('skyNodes').children.filter(n => !n.disabled).length, 1);
+    play(56);
+    assert.equal(screen.page, 'map');
+    get('skyStart').onclick();
+    for (let mode = 55; mode <= 60; mode++) {
+      assert.equal(s.mode, mode);
+      assert.ok(!skinUnlocked() && s.faces && !s.engine.wild);
+      render();
+      const [a,b] = s.items;
+      const pair = {bodyA:a.hub, bodyB:b.hub};
+      if (mode === 55) {
+        assert.ok(a.asleep);
+        b.asleep = false; b.thrown = true;
+        cloudContact(pair);
+        assert.equal(a.asleep, false);
+      } else if (mode === 56) {
+        b.v = a.v; a.age = b.age = 15;
+        cloudForces();
+        assert.ok(a.hub.force.x > 0 && b.hub.force.x < 0);
+      } else if (mode === 57) {
+        b.v = 2; cloudContact(pair); cloudForces();
+        assert.ok(b.hub.velocity.y < 0 && b.hub.velocity.x > 0);
+      } else if (mode === 58) {
+        b.v = a.v; a.age = b.age = 15;
+        touch(pair); doMerges();
+        assert.ok(s.items[0].hub.velocity.y < 0);
+      } else if (mode === 59) {
+        step(105);
+        assert.ok(b.floating && b.y < 570);
+      } else {
+        b.v = 4; b.age = 15; cloudContact(pair); cloudContact(pair); doMerges();
+        assert.ok(!s.items.includes(b) && s.score === 40);
+      }
+      reset();
+      pointer('down', 180, 277); pointer('up', 180, 277);
+      step(45);
+      assert.equal(s.shots, 1);
+      saveCheckpoint();
+      assert.ok(restoreCheckpoint());
+      step(40); render();
+      assert.ok(s.faces && s.mode === mode && s.items.every(j => Number.isFinite(j.x + j.y)));
+      win();
+      assert.equal(gateStars(), 110);
+      get('advance').onclick();
+    }
+    assert.equal(screen.page, 'map');
+    assert.ok(skinUnlocked() && options.faces);
+    assert.equal(chapterStars(55), 18);
+    assert.equal(campaignStats().total, 128);
+    const reloaded = await import('../src/core/storage.js?cloud');
+    assert.ok(reloaded.skinUnlocked() && reloaded.options.faces);
+    for (const mode of [0,1,28,55]) { play(mode); assert.ok(s.faces); render(); }
+    page('home'); get('settings').onclick();
+    assert.ok(!get('faces').disabled);
+    get('faces').checked = false; get('faces').onchange(); get('closePanel').onclick();
+    for (const mode of [0,1,28,55]) { play(mode); assert.equal(s.faces, mode === 55); }
+    console.log('Passed cloud gate at 109/110, six reactions, level transitions, checkpoints, persistent skin and toggle');
+    return;
+  }
   if (process.argv.includes('--resume')) {
     const { saveCheckpoint, restoreCheckpoint, checkpoint, boardWidth } = await import('../src/play/checkpoint.js');
     const { options } = await import('../src/core/storage.js');
     player.completed = player.jungleCompleted = 27;
-    for (let mode = 0; mode <= 54; mode++) {
+    play(28); s.shots = 10; s.score = goal(28); step(); finishSequence();
+    player.cloudCompleted = 5;
+    for (let mode = 0; mode <= 60; mode++) {
       play(mode);
       pointer('down', 165, 332);
       pointer('up', 178, 415);
@@ -262,7 +356,7 @@ async function run() {
       assert.equal(s.score, points);
       assert.ok(!s.paused && s.mode === mode);
       assert.equal(s.endlessForest, forest);
-      assert.equal(canvas.parentElement.classList.forestGame, mode >= 28 || forest);
+      assert.equal(canvas.parentElement.classList.forestGame, (mode >= 28 && mode <= 54) || forest);
       assert.deepEqual(s.items.map(j => [j.x, j.y, j.v]), coords);
       assert.ok(s.items.every(j => j.hub.owner === j && s.engine.world.bodies.includes(j.hub)));
       updateGuide();
@@ -303,7 +397,7 @@ async function run() {
     get('vibration').checked = false;
     get('vibration').onchange();
     const reload = await import('../src/core/storage.js?options');
-    assert.deepEqual(reload.options, {music:35, effects:35, vibration:false, quality:1});
+    assert.deepEqual(reload.options, {faces:false, music:35, effects:35, vibration:false, quality:1});
     const { beginUltra } = await import('../src/play/endless.js');
     let normal;
     for (const fast of [false, true]) {
@@ -321,7 +415,7 @@ async function run() {
       assert.equal(checkpoint(), undefined);
     }
     assert.equal(JSON.parse(storage.get('jelly.runs.top5')).length, 2);
-    console.log('Passed resume and next shot in 55 modes, saved settings, local rankings and accelerated bonus');
+    console.log('Passed resume and next shot in 61 modes, saved settings, local rankings and accelerated bonus');
     return;
   }
   if (process.argv.includes('--guide')) {
@@ -457,7 +551,7 @@ async function run() {
     get('advance').onclick();
     assert.ok(get('jungleNodes').children[0].animation);
     assert.ok(get('jungleProgress').animation);
-    console.log('Passed 55 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
+    console.log('Passed 61 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
     return;
   }
   if (process.argv.includes('--stars')) {
@@ -491,7 +585,7 @@ async function run() {
     win(2, 45);
     assert.equal(total(), before + 3);
     assert.equal(campaignStats().total, 162);
-    assert.equal(get('dialog-title').textContent, 'Все 162 звезды!');
+    assert.equal(get('dialog-title').textContent, 'Уровень пройден!');
     win(2, 85);
     assert.equal(total(), before + 3);
     assert.equal(bestThrows(2), 45);
@@ -519,7 +613,7 @@ async function run() {
     const { drawValue } = await import('../src/core/balance.js');
     const { addScore } = await import('../src/core/storage.js');
     const { beginUltra } = await import('../src/play/endless.js');
-    const goals = Array.from({ length: 54 }, (_, i) => goal(i + 1));
+    const goals = Array.from({ length: 60 }, (_, i) => goal(i + 1));
     assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
     assert.deepEqual(goals.slice(0, 5), [3000, 4000, 5000, 6000, 7000]);
     assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
@@ -1419,7 +1513,7 @@ async function run() {
   assert.equal(screen.page, 'map');
   assert.equal(openJungle(), 27);
   assert.equal(get('jungleStart').textContent, 'Уровень 27');
-  play(55);
+  play(61);
   assert.equal(screen.page, 'map');
   const reloaded = await import('../src/core/storage.js?jungle');
   assert.equal(reloaded.player.jungleCompleted, 27);

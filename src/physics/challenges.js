@@ -193,6 +193,18 @@ function unsafe(j) {
 
 function startingRow(mode) {
   switch (mode) {
+    case Mode.SLEEPY:
+      return [[43, 4], [102, 8], [180, 2], [245, 16], [313, 4]];
+    case Mode.LOVE:
+      return [[47, 2], [178, 8], [312, 4]];
+    case Mode.SHY:
+      return [[56, 16], [174, 8], [291, 32]];
+    case Mode.GRUMPY:
+      return [[50, 8], [110, 4], [180, 2], [250, 4], [310, 8]];
+    case Mode.FLOAT:
+      return [[61, 8], [179, 2], [293, 16]];
+    case Mode.HUNGRY:
+      return [[76, 64], [180, 8], [284, 64]];
     case Mode.GOLD:
       return [[180, 512]];
     case Mode.SPROUT:
@@ -249,6 +261,7 @@ function seedLevel() {
   seedChallenge();
   for (const [x, v, y] of startingRow(session.mode)) {
     const j = createBlob(x, y ?? ground(x) - radiusFor(v), v, false, randomShape());
+    if (session.mode === Mode.SLEEPY) j.asleep = true;
     if (session.mode === Mode.GOLD) {
       j.gold = j.hard = true;
       j.shape = 'circle';

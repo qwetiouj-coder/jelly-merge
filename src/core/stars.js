@@ -1,3 +1,4 @@
+import { cloudLevel } from './cloud.js';
 // One gesture counts as one throw, including the double launcher.
 // Maximum throws for two / three stars. Winning always earns the first.
 const limits = [
@@ -8,7 +9,7 @@ const limits = [
   [110,80],[110,80],[95,65],[125,95],[135,105],[105,75],[130,100],[145,110],[115,85],
   [120,90],[130,100],[105,75],[145,100],[120,90],[155,120],[145,120],[200,140],[125,95],
 ];
-export const starLimits = mode => limits[mode - 1];
+export const starLimits = mode => cloudLevel(mode)?.limits ?? limits[mode - 1];
 export function rating(mode, shots) {
   const [two, three] = starLimits(mode);
   return shots <= three ? 3 : shots <= two ? 2 : 1;

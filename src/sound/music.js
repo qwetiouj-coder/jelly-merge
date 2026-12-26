@@ -1,3 +1,4 @@
+import { cloudLevel } from '../core/cloud.js';
 import { forestTheme, screen, session } from '../core/state.js';
 import { player, options } from '../core/storage.js';
 
@@ -42,7 +43,7 @@ export function musicScene() {
     target = 0;
     return;
   }
-  const name = screen.page ? 'Menu' : forestTheme() ? 'Jungle' : 'Ocean';
+  const name = screen.page ? 'Menu' : cloudLevel(session.mode) ? 'Cloud' : forestTheme() ? 'Jungle' : 'Ocean';
   if (scene !== name) {
     scene = name;
     track.src = new URL('../../assets/music/' + name + '.mp3', import.meta.url).href;

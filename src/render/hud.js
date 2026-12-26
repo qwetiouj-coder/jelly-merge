@@ -240,6 +240,7 @@ function panel() {
     label('Собери 256 на лиане, чтобы порвать её', 180, 686, 13);
   else if (session.mode === Mode.RAIN)
     label('Ходов до капли · ' + (5 - session.shots % 5) + '     Капли без очков', 180, 686, 13);
+  else if (session.mode >= Mode.SLEEPY) label(ruleFor(session.mode)[0], 180, 686, 13, '#ffefbf', 'center', 700, 330);
   else if (session.mode >= Mode.GEYSER) label(jungleHint(), 180, 686, 13);
   else if (session.mode === Mode.ONES) {
     const next = nextOnesStage();

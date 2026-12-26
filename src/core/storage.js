@@ -1,3 +1,4 @@
+import { clouds, cloudGate, cloudFirst, cloudLast } from './cloud.js';
 import { rating } from './stars.js';
 import { jungleFirst, jungleLast, places } from './rules.js';
 import { session } from './state.js';
@@ -26,6 +27,7 @@ const validCount = (x) => Number.isSafeInteger(x) && x >= 0;
 const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
 export const options = {
+  faces: settings?.faces === true,
   music: volume(settings?.music), effects: volume(settings?.effects),
   vibration: settings?.vibration !== false,
   quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,
@@ -48,7 +50,10 @@ const savedLevels = readValue(progressKey, 0, true);
 const jungleKey = 'jelly.jungle.completed';
 const savedJungle = readValue(jungleKey, 0, true);
 const firstWon = readValue('jelly.jungle.1', 0, true) === 1;
+const cloudKey = 'jelly.cloud.completed';
+const savedCloud = readValue(cloudKey, 0);
 const player = {
+  cloudCompleted: validCount(savedCloud) && savedCloud <= clouds.length ? savedCloud : 0,
   muted: readValue('jmute', 0, true) === 1,
   stock:
     Array.isArray(savedTools) && [2, 3].includes(savedTools.length) && savedTools.every(validCount)
@@ -93,12 +98,14 @@ function grantTool() {
 // The preview allows arbitrary wins. Keep them separate from sequential unlocks.
 const previews = testMap ? readValue('wins', []) : [];
 const extraWins = new Set(Array.isArray(previews)
-  ? previews.filter(n => Number.isInteger(n) && n >= 1 && n <= jungleLast) : []);
+  ? previews.filter(n => Number.isInteger(n) && n >= 1 && n <= cloudLast) : []);
 export function cleared(n) {
+  if (n >= cloudFirst) return extraWins.has(n) || n < cloudFirst + player.cloudCompleted;
   return extraWins.has(n) || (n < jungleFirst
     ? n <= player.completed : n < jungleFirst + player.jungleCompleted);
 }
 export function chapterCount(first) {
+  if (first === cloudFirst) return clouds.reduce((n, _, i) => n + Number(cleared(first + i)), 0);
   if (!testMap) return first === 1 ? player.completed : player.jungleCompleted;
   return places.reduce((sum, _, i) => sum + Number(cleared(first + i)), 0);
 }
@@ -107,15 +114,24 @@ function syncPreviewProgress() {
   while (player.completed < places.length && cleared(player.completed + 1)) player.completed++;
   while (jungleFirst + player.jungleCompleted <= jungleLast && cleared(jungleFirst + player.jungleCompleted))
     player.jungleCompleted++;
+  while (player.cloudCompleted < clouds.length && cleared(cloudFirst + player.cloudCompleted))
+    player.cloudCompleted++;
 }
 if (testMap) syncPreviewProgress();
 
 function completeLevel(n) {
-  if (!Number.isInteger(n) || n < 1 || n > jungleLast || cleared(n)) return;
+  if (!Number.isInteger(n) || n < 1 || n > cloudLast || cleared(n)) return;
   if (testMap) {
     extraWins.add(n);
     saveValue('wins', [...extraWins]);
     syncPreviewProgress();
+    return;
+  }
+  if (n >= cloudFirst) {
+    if (n === cloudFirst + player.cloudCompleted && cloudOpen()) {
+      player.cloudCompleted++;
+      saveValue(cloudKey, player.cloudCompleted);
+    }
     return;
   }
   if (player.completed === places.length && n === jungleFirst + player.jungleCompleted) {
@@ -133,7 +149,7 @@ export { addScore, completeLevel, grantTool, player, saveStock, saveValue };
 
 // Legacy victories have no throw count. Give credit for the win only.
 const savedRuns = readValue('jelly.throws.v1', [], true);
-const throws = Array.from({ length: jungleLast }, (_, i) => {
+const throws = Array.from({ length: cloudLast }, (_, i) => {
   const n = Array.isArray(savedRuns) && savedRuns[i];
   return cleared(i + 1) && validCount(n) && n > 0 ? n : null;
 });
@@ -142,39 +158,51 @@ export function stars(mode) {
   return bestThrows(mode) ? rating(mode, bestThrows(mode)) : Number(cleared(mode));
 }
 export function chapterStars(first) {
-  return places.reduce((sum, _, i) => sum + stars(first + i), 0);
+  return (first === cloudFirst ? clouds : places).reduce((sum, _, i) => sum + stars(first + i), 0);
 }
+export const gateStars = () => chapterStars(1) + chapterStars(jungleFirst);
+export const cloudOpen = () => testMap || gateStars() >= cloudGate;
+export const skinUnlocked = () => player.cloudCompleted === clouds.length;
 export function campaignStats() {
   let levels = 0, perfect = 0, score = 0, next = 0;
-  for (let i = 1; i <= jungleLast; i++) {
+  for (let i = 1; i <= cloudLast; i++) {
     if (!cleared(i)) continue;
     levels++;
     score += bestFor(i);
     if (stars(i) === 3) perfect++;
     else if (!next) next = i;
   }
-  return { levels, perfect, score, next, total: chapterStars(1) + chapterStars(jungleFirst) };
+  return { levels, perfect, score, next, total: gateStars() + chapterStars(cloudFirst) };
 }
 export function saveVictory() {
   const { mode, shots, ultra } = session;
-  const first = mode < jungleFirst ? 1 : jungleFirst;
+  const gated = !cloudOpen();
+  const hadSkin = skinUnlocked();
+  const first = mode >= cloudFirst ? cloudFirst : mode < jungleFirst ? 1 : jungleFirst;
   const before = chapterStars(first);
   const firstWin = !cleared(mode);
   if (firstWin) {
     ultra.firstWin = true;
     ultra.prize = grantTool();
-    if (mode < jungleLast && !cleared(mode + 1)) ultra.next = mode + 1;
+    if (mode !== jungleLast && mode < cloudLast && !cleared(mode + 1)) ultra.next = mode + 1;
   }
   completeLevel(mode);
+  if (!hadSkin && skinUnlocked()) {
+    ultra.skinUnlocked = true;
+    options.faces = true;
+    saveOptions();
+  }
   if (!cleared(mode) || !shots) return;
   session.rating = rating(mode, shots);
   if (bestThrows(mode) && bestThrows(mode) <= shots) return;
   throws[mode - 1] = shots;
   saveValue('jelly.throws.v1', throws);
-  if (before < 81 && chapterStars(first) === 81) {
+  if (gated && cloudOpen()) ultra.cloudUnlocked = true;
+  const max = first === cloudFirst ? clouds.length * 3 : 81;
+  if (before < max && chapterStars(first) === max) {
     player.stock = player.stock.map(n => n + 1);
     saveStock();
-    ultra.prize += (ultra.prize ? ' · ' : '') + '81 звезда  +1 каждого бустера';
+    ultra.prize += (ultra.prize ? ' · ' : '') + max + (max === 81 ? ' звезда' : ' звёзд') + '  +1 каждого бустера';
   }
 }
 

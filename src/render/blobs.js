@@ -1,3 +1,4 @@
+import { face } from './faces.js';
 import { Mode } from '../core/modes.js';
 import { clamp, screen, session, time } from '../core/state.js';
 import { H, cv, extra, viewWidth } from '../core/viewport.js';
@@ -276,7 +277,15 @@ function draw(j, k = 1) {
   let sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40),
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
   sx = Math.min(sx, sy * 1.16);
-  const cy = y + b * 0.038;
+  // Keep tiny next-shot previews and mystery blocks numeric.
+  const alive = (j.portraitMode || (session.faces && !screen.page)) && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
+  if (alive) {
+    const size = Math.min(w, b) * (j.shape === 'triangle' || j.shape === 'star' ? .74 : 1);
+    face(j, x, y - size * .145, size);
+    sx *= .78;
+    sy *= .78;
+  }
+  const cy = y + b * (alive ? .174 : .038);
   // For convex shapes, the polygon joining the curve endpoints is
   // inside the quadratic path. Only borderline cases need Canvas hit tests.
   const a = m.width * sx * 0.52, d = sy * 16;

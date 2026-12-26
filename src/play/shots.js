@@ -102,6 +102,7 @@ function launch(world, pj) {
   const j = createBlob(pj.x, TOP, pj.v, false, pj.shape);
   if (session.mode === Mode.DARK && world === session.engine.world)
     j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
+  if (session.mode === Mode.SLEEPY) j.thrown = true;
   j.wild = pj.wild;
   j.wind = session.wind;
   j.hard = pj.hard;

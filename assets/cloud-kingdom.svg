@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="1280" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="air" x2="0" y2="1">
+  <stop stop-color="#6350cf"/><stop offset=".26" stop-color="#67bcf5"/><stop offset=".5" stop-color="#ad9cf7"/><stop offset=".69" stop-color="#ffaacf"/><stop offset=".88" stop-color="#ffcf96"/><stop offset="1" stop-color="#b367de"/>
+ </linearGradient>
+ <linearGradient id="puff" x2=".12" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#ffe4fc"/><stop offset=".83" stop-color="#d8aeff"/><stop offset="1" stop-color="#aa8cf1"/></linearGradient>
+ <linearGradient id="rose" x2="1" y2=".24"><stop stop-color="#ffcca0"/><stop offset=".35" stop-color="#ff78a6"/><stop offset="1" stop-color="#b33aab"/></linearGradient>
+ <linearGradient id="stone"><stop stop-color="#fffddd"/><stop offset=".55" stop-color="#ffdbbd"/><stop offset="1" stop-color="#ef8eb1"/></linearGradient>
+ <linearGradient id="rock" x2=".55" y2="1"><stop stop-color="#a660c0"/><stop offset=".7" stop-color="#753fbc"/><stop offset="1" stop-color="#562f99"/></linearGradient>
+ <path id="cloud" d="M-78 3Q-81-13-61-14Q-56-38-31-30C-19-68 33-64 39-27Q62-34 67-13Q88-12 84 1Q80 13 54 11Q29 19 11 13Q-5 25-35 12Q-75 16-78 3" fill="url(#puff)"/>
+ <path id="glint" fill="#ffffdc" d="M0-8Q.8-1 6 0Q1 1 0 8Q-1 1-6 0Q-.9-1 0-8"/>
+ <g id="island">
+  <path d="M-53 0Q-49 14-37 18L-29 36L-19 29L-7 52Q-3 62 4 54L19 26L23 34L41 13Q55 11 56 0" fill="url(#rock)"/>
+  <path d="M-51 1L-30 30L-25 16L-13 22L0 55L-5 14L27 6" fill="#ed87e0" opacity=".48"/>
+  <ellipse rx="59" ry="13" fill="#20acb6"/><ellipse cy="-4" rx="58" ry="11" fill="#85f5bd"/>
+  <path d="M-52 -4Q-49-25-38-16Q-36-35-20-19L-14 0M22-1Q30-31 38-15Q47-31 50-7" fill="#5edbc8"/>
+ </g>
+ <g id="spire" stroke-linejoin="round">
+  <rect x="-12" y="-49" width="24" height="49" rx="3" fill="url(#stone)"/>
+  <path d="M-4-27V-35A4 6 0 0 1 4-35V-27Z" fill="#9350b6"/>
+  <path d="M0-93V-68" stroke="#ad5496" stroke-width="2"/><path d="M0-92Q9-94 18-88L0-83" fill="#fff384"/>
+  <path d="M-16-48Q-9-56 0-83Q9-56 16-48Q0-43-16-48" fill="url(#rose)" stroke="#ca549f" stroke-width="2"/>
+  <path d="M-11-52L-2-72L-6-52" fill="#fff7d1"/>
+  <path d="M-15-47Q0-43 15-47" stroke="#ffdf73" fill="none" stroke-width="3"/>
+ </g>
+ <g id="palace">
+  <use xlink:href="#island"/>
+  <use xlink:href="#spire" transform="translate(0 -10) scale(1.15)"/>
+  <use xlink:href="#spire" transform="translate(-25 -4) scale(.8)"/>
+  <use xlink:href="#spire" transform="translate(25 -4) scale(.8)"/>
+  <rect x="-18" y="-29" width="36" height="28" rx="5" fill="url(#stone)"/>
+  <path d="M-7 0V-12Q0-26 7-12V0" fill="#ae549b" stroke="#ffc450" stroke-width="3"/>
+  <path d="M-21-26L0-46L21-26Z" fill="url(#rose)"/>
+  <use xlink:href="#glint" y="-33"/>
+ </g>
+ <g id="balloon">
+  <path d="M-10 18L-5 37H5L10 18" fill="none" stroke="#ab527f" stroke-width="1.8"/>
+  <rect x="-7" y="33" width="14" height="11" rx="3" fill="#dd7d51"/>
+  <rect x="-8" y="32" width="16" height="4" rx="2" fill="#ffce69"/>
+  <path d="M-7 22Q-27 4-23-14C-20-43 21-43 24-14Q27 4 7 22Z" fill="url(#rose)"/>
+  <path d="M-3 22Q-24-20-2-35Q20-22 4 22Z" fill="#ffe999"/>
+  <ellipse cx="-12" cy="-23" rx="7" ry="3" transform="rotate(-45 -12 -23)" fill="white" opacity=".77"/>
+ </g>
+</defs>
+<rect width="360" height="640" fill="url(#air)"/>
+<g opacity=".7">
+ <use xlink:href="#glint" x="30" y="42"/><use xlink:href="#glint" x="231" y="96"/>
+ <use xlink:href="#glint" x="90" y="100"/><use xlink:href="#glint" x="141" y="182"/>
+ <use xlink:href="#glint" x="309" y="22"/><use xlink:href="#glint" x="247" y="234"/>
+ <use xlink:href="#glint" x="32" y="357"/><use xlink:href="#glint" x="133" y="308"/>
+ <use xlink:href="#glint" x="177" y="376"/><use xlink:href="#glint" x="216" y="512"/>
+</g>
+<g fill="none" opacity=".62" stroke-width="8">
+ <circle cx="87" cy="359" r="152" stroke="#ff8aa9"/><circle cx="87" cy="359" r="145" stroke="#ffd789"/>
+ <circle cx="87" cy="359" r="138" stroke="#ffffc2"/><circle cx="87" cy="359" r="131" stroke="#83ffcf"/>
+ <circle cx="87" cy="359" r="124" stroke="#84dfff"/><circle cx="87" cy="359" r="117" stroke="#ad8bfd"/>
+</g>
+<use xlink:href="#cloud" transform="translate(-6 124) scale(.94)"/>
+<use xlink:href="#cloud" transform="translate(42 144) scale(.58)"/>
+<use xlink:href="#cloud" transform="translate(298 193) scale(1.34 .77)"/>
+<use xlink:href="#palace" transform="translate(304 152) scale(.81)"/>
+<use xlink:href="#cloud" transform="translate(350 161) scale(.59)"/>
+<use xlink:href="#balloon" transform="translate(40 283) scale(.78) rotate(-12)"/>
+<use xlink:href="#cloud" transform="translate(249 355) scale(1.35 .82)"/>
+<use xlink:href="#cloud" transform="translate(6 406) scale(1.38)"/>
+<use xlink:href="#cloud" transform="translate(121 438) scale(1.5)"/>
+<use xlink:href="#island" transform="translate(54 404) scale(.68)"/>
+<use xlink:href="#cloud" transform="translate(334 478) scale(1.35)"/>
+<use xlink:href="#balloon" transform="translate(316 392) scale(.53) rotate(14)"/>
+<use xlink:href="#cloud" transform="translate(8 538) scale(1.3)"/>
+<use xlink:href="#cloud" transform="translate(277 606) scale(2.4)"/>
+<use xlink:href="#cloud" transform="translate(23 631) scale(2.7)"/>
+<use xlink:href="#cloud" transform="translate(181 671) scale(2)"/>
+</svg>

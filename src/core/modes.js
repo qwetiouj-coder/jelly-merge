@@ -55,6 +55,12 @@ export const Mode = Object.freeze({
   COLLECTOR: 52,
   GOLD: 53,
   CURSE: 54,
+  SLEEPY: 55,
+  LOVE: 56,
+  SHY: 57,
+  GRUMPY: 58,
+  FLOAT: 59,
+  HUNGRY: 60,
 });
 export const MOVE_LIMIT = 20;
 export const SPLIT_DELAY = 110;
