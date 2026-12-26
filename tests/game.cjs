@@ -283,6 +283,18 @@ async function run() {
       draw(createBlob(120, 400, v));
     });
     assert.equal(planetFor(8192), undefined);
+    // Shared round sprites should rasterize the number once. A deformed
+    // body must still draw its label separately and keep the exact hull.
+    const moon = createBlob(180, 400, 2);
+    addBody(moon);
+    printed = [];
+    draw(moon);
+    draw(moon);
+    assert.deepEqual(printed, ['2']);
+    moon.sc = .7;
+    draw(moon);
+    assert.deepEqual(printed, ['2', '2']);
+    printed = null;
     for (const left of [false, true]) {
       reset();
       s.portal.left = left;
