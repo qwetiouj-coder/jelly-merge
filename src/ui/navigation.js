@@ -1,5 +1,5 @@
 import { ruleFor, dangerRule, toolRules, unlockTool } from '../core/guide.js';
-import { prizeSound, soundScene } from '../sound/effects.js';
+import { prizeSound, silenceGame, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { inJungle, jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, recordRun, updateHome, startNew } from './menu.js';
@@ -156,6 +156,7 @@ function page(name, fromHome = false) {
 }
 
 function restart() {
+  silenceGame();
   discardCheckpoint();
   boardWidth();
   reset();

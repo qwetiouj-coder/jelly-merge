@@ -116,6 +116,6 @@ export function advanceUltra() {
   // Preserve the slow opening, then shorten the tail on crowded boards.
   const gap = u.queue.length > 20 ? 2 : 3;
   u.wait = remaining ? gap + Math.round(22 * remaining ** 2 * Math.exp(-0.27 * (u.index - 1))) : 44;
-  bonusSound(u.index, u.wait / FPS, !remaining);
+  bonusSound(u.index, Math.ceil(u.wait / (u.fast ? 5 : 1)) / FPS, !remaining);
 }
 
