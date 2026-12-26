@@ -1,6 +1,7 @@
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
-import { options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
+import { cloudFirst } from '../core/cloud.js';
+import { skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint } from '../play/checkpoint.js';
 
@@ -31,7 +32,7 @@ export function updateHome() {
   $('continueRun').hidden = !run;
   $('choices').classList.toggle('saved', !!run);
   if (run) {
-    const name = !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : 'Джунгли ' + (run.mode - 27);
+    const name = !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : run.mode < cloudFirst ? 'Джунгли ' + (run.mode - 27) : 'Облака ' + (run.mode - cloudFirst + 1);
     $('savedInfo').textContent = name + ' · ' + run.score.toLocaleString('ru-RU');
   }
 }
@@ -55,7 +56,12 @@ export function bindMenu(play, resume) {
     $('rankingPane').hidden = !board;
     $('panelTitle').textContent = board ? 'Таблица лидеров' : 'Настройки';
     if (board) ranking();
-    else muted();
+    else {
+      muted();
+      $('faces').disabled = !skinUnlocked();
+      $('faces').checked = skinUnlocked() && options.faces;
+      $('skinNote').hidden = skinUnlocked();
+    }
     panel.showModal();
   }
   $('settings').onclick = () => open(false);
@@ -89,6 +95,10 @@ export function bindMenu(play, resume) {
     options.vibration = $('vibration').checked;
     saveOptions();
     if (options.vibration) globalThis.navigator?.vibrate?.(18);
+  };
+  $('faces').onchange = () => {
+    options.faces = skinUnlocked() && $('faces').checked;
+    saveOptions();
   };
   $('quality').value = options.quality;
   setQuality(options.quality);

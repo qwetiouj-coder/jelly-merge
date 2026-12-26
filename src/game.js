@@ -3,7 +3,7 @@ import { bindInput } from './play/input.js';
 import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
 import { render, scenery } from './render/scene.js';
-import { finish, page } from './ui/navigation.js';
+import { finish, openStartPage } from './ui/navigation.js';
 import { bindHome } from './ui/home.js';
 
 import { bindSparkles } from './render/sparkles.js';
@@ -55,5 +55,5 @@ bindSparkles();
 bindSound();
 bindInput();
 bindHome();
-page('home');
+openStartPage();
 requestAnimationFrame(loop);

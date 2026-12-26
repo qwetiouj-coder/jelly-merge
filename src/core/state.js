@@ -9,9 +9,11 @@ const time = { now: 0 };
 function createSession(level) {
   return {
     mode: level,
+    faces: level >= Mode.SLEEPY,
     engine: null,
     items: [],
     merges: [],
+    meals: [],
     effects: [],
     nextId: 0,
     score: 0,
@@ -75,7 +77,7 @@ function createSession(level) {
 const session = createSession(0);
 // Visual theme only. Shape rules and collision logic still use the actual chapter.
 export const forestTheme = () => !screen.page &&
-  (session.mode >= Mode.JUNGLE || (session.mode === Mode.ENDLESS && session.endlessForest));
+  ((session.mode >= Mode.JUNGLE && session.mode <= Mode.CURSE) || (session.mode === Mode.ENDLESS && session.endlessForest));
 const input = { guardUntil: 0, drag: null, press: null, cut: null, tool: -1, aim: false, power: 0, dx: 0, dy: 1 };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 

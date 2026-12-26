@@ -1,3 +1,4 @@
+import { eatMeals, scatter } from '../physics/cloud.js';
 import { COMBO_WINDOW, ONES_BONUS, maxCombo } from '../core/balance.js';
 import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
@@ -67,7 +68,8 @@ function mergeEffects(n, award) {
 function doMerges() {
   const drop = session.engine.wild?.drop;
   const feeding = drop?.pending.length;
-  if (!session.merges.length && !feeding) return;
+  if (!session.merges.length && !feeding && !session.meals.length) return;
+  if (session.meals.length) eatMeals();
   // Resolve only once per blob, after Matter finishes all perimeter contacts.
   if (feeding) {
     for (const j of drop.pending) {
@@ -111,6 +113,8 @@ function doMerges() {
     n.sv = 0;
     addBody(n, vx, vy); // всплеск при слиянии
     if (vine && v < 32) hang(n, vine);
+    if (session.faces) n.emoteUntil = time.now + .55;
+    if (session.mode === Mode.GRUMPY) scatter(n);
     thaw(n);
     session.combo = time.now - session.lastMerge < COMBO_WINDOW
       ? Math.min(maxCombo(session.mode), session.combo + 1) : 1;

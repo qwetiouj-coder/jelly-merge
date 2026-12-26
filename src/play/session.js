@@ -1,5 +1,6 @@
+import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
-import { bestFor } from '../core/storage.js';
+import { bestFor, options, skinUnlocked } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -31,11 +32,13 @@ function reset() {
     Engine.clear(session.engine);
   }
   Object.assign(session, createSession(session.mode));
+  session.faces ||= options.faces && skinUnlocked();
   session.previousBest = bestFor(session.mode);
   startGuide();
   rewards.reset();
   session.engine = build();
   Events.on(session.engine, 'collisionStart', (e) => {
+    if (session.mode >= Mode.SLEEPY) for (const p of e.pairs) cloudContact(p);
     for (const p of e.pairs) touch(p);
     impactSound(e.pairs);
   });
@@ -73,6 +76,7 @@ function stepPhysics() {
     releaseTrapped();
     if (session.mode === Mode.BRIDGE || session.mode === Mode.PYRAMID) updateStructure();
     if (!s) softenPile();
+    if (session.mode >= Mode.SLEEPY) cloudForces();
     for (const j of session.items) applyForces(j);
     stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
     bounce();

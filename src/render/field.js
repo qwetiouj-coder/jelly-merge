@@ -17,7 +17,7 @@ const bubbles = Array.from({ length: 28 }, (_, i) => [
 function sea() {
   const home = screen.page === 'home', top = home ? 0 : screen.page ? 65 : 81,
     depth = home ? 710 : screen.page === 'map' ? 632 : 666 - top,
-    forest = forestTheme();
+    cloud = !screen.page && session.mode >= Mode.SLEEPY, forest = forestTheme();
   if (!home) box(
     L - 1.25,
     top,
@@ -27,10 +27,21 @@ function sea() {
     forest
       ? grad(top, depth, '#328d6c', '#1c6954', '#114539', '#092d29')
       : grad(top, depth, '#338bc1', '#245ca4', '#243c87', '#191f62'),
-    forest ? '#a8e4a0' : '#a3efffbb',
+    cloud ? '#fff4ff' : forest ? '#a8e4a0' : '#a3efffbb',
   );
   C.save();
   if (!home) C.clip();
+  if (cloud) {
+    const width = W - 2 * L + 2.5;
+    jellyImage('palace', L - 1.25, top, width, depth);
+    C.fillStyle = grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298');
+    C.fillRect(L - 1.25, top, width, depth);
+    for (let i = 0; i < 16; i++)
+      star(L + 21 + (i * 197 % (width - 42)), 173 + (i * 73 % 460), 2.6 + 1.7 * Math.sin(i + time.now * 2), '#fff9cbcf');
+    lossLine();
+    C.restore();
+    return;
+  }
   if (forest) {
     const width = W - 2 * L + 2.5;
     jellyImage('rainforest', L - 1.25, top, width, depth);
@@ -132,7 +143,7 @@ function terrain() {
 }
 
 function decor() {
-  if (session.mode >= Mode.HOURGLASS) jungleObstacles();
+  if (session.mode >= Mode.HOURGLASS && session.mode <= Mode.CURSE) jungleObstacles();
   if (session.mode === Mode.LEDGES || session.mode === Mode.MOVING_LEDGES)
     for (const [x, y, w, h] of session.mode === Mode.MOVING_LEDGES
       ? platforms(session.elapsed)
@@ -246,7 +257,7 @@ function motionArt() {
 
 function lossLine() {
   const { dir, x } = lossBoundary(),
-    c = session.danger ? '#ff8b95' : '#beefff88',
+    c = session.danger ? '#ff8b95' : session.mode >= Mode.SLEEPY ? '#fff7deee' : '#beefff88',
     pad = L + insetAt(session.elapsed);
   C.save();
   C.setLineDash([4, 6]);

@@ -1,9 +1,10 @@
+import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
 import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
-import { goal, inJungle, places, progressValue } from '../core/rules.js';
+import { goal, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
 import { bestFor, toolCount } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
@@ -66,7 +67,7 @@ function paintPile() {
 
 // One reusable transparent layer at the original pixel density. The animated
 // background, guide and rewards stay outside it. Let labels settle first.
-let layer, cachedItems, quietFrames = 0;
+let layer, cachedItems, cachedPhase, quietFrames = 0;
 document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
 function drawPile() {
   const items = session.items;
@@ -86,7 +87,8 @@ function drawPile() {
     return;
   }
   layer ??= document.createElement('canvas');
-  if (cachedItems !== items || layer.width !== cv.width || layer.height !== cv.height) {
+  const phase = facePhase();
+  if (cachedPhase !== phase || cachedItems !== items || layer.width !== cv.width || layer.height !== cv.height) {
     if (layer.width !== cv.width) layer.width = cv.width;
     if (layer.height !== cv.height) layer.height = cv.height;
     const target = layer.getContext('2d');
@@ -95,6 +97,7 @@ function drawPile() {
     target.clearRect(0, 0, layer.width, layer.height);
     target.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, extra * cv.width / viewWidth, 0);
     withContext(target, paintPile);
+    cachedPhase = phase;
     cachedItems = items;
   }
   C.drawImage(layer, -extra, 0, viewWidth, H);
@@ -107,7 +110,7 @@ function render() {
   sea();
   panel();
   if (session.mode) {
-    label(inJungle() ? 'Ур. ' + (session.mode - places.length) : 'Ур. ' + session.mode, toolCount() === 3 ? 196 : 180, 106, 13);
+    label('Ур. ' + ((session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
     jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {

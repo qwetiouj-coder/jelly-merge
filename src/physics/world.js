@@ -55,8 +55,8 @@ function build(preview = false) {
     e.rotor = createCross(o, a);
     Composite.add(e.world, e.rotor);
   }
-  if (session.mode >= Mode.HOURGLASS) installJungle(e, o, preview);
-  if (session.mode >= Mode.GEYSER) installWild(e, o, preview);
+  if (session.mode >= Mode.HOURGLASS && session.mode <= Mode.CURSE) installJungle(e, o, preview);
+  if (session.mode >= Mode.GEYSER && session.mode <= Mode.CURSE) installWild(e, o, preview);
   installMotion(e, o, preview);
   if (
     [
@@ -69,6 +69,7 @@ function build(preview = false) {
       Mode.MOVING_LEDGES,
       Mode.MOON_FAN,
       Mode.PULSE,
+      Mode.FLOAT,
     ].includes(session.mode)
   )
     Composite.add(e.world, Bodies.rectangle(180, 45, viewWidth, 60, o));

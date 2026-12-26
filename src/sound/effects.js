@@ -109,7 +109,7 @@ function enabled() {
 function makeSample(name) {
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(1, Math.ceil(rate * {
-    swell: 0.48, lift: 0.33, gem: 0.47,
+    chirp: .26, swell: 0.48, lift: 0.33, gem: 0.47,
     tap: 0.085, wall: 0.31, slap: 0.35, launch: 0.32, jelly: 0.395, glass: 0.65,
   }[name]), rate);
   const data = buffer.getChannelData(0);
@@ -170,6 +170,10 @@ function makeSample(name) {
     for (let i = 0; i < data.length; i++) data[i] = Math.tanh(data[i] * strength);
   }
   switch (name) {
+    case 'chirp':
+      voice(0, 340, 940, .04, .27, .058, .006, .16);
+      voice(.072, 1150, 660, .028, .14, .045);
+      break;
     case 'swell':
       water(254, 226, 1.65, 98, 1.22);
       break;
@@ -271,6 +275,13 @@ function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo') {
 
 function accent(name, volume, rate = 1, delay = 0) {
   sound(name, volume, rate, delay, 'accent');
+}
+
+let lastChirp = -1;
+export function cloudSound() {
+  if (!audible() || ctx.currentTime - lastChirp < .22) return;
+  lastChirp = ctx.currentTime;
+  sound('chirp', .94, 1.28 - (session.mode - Mode.SLEEPY) * .086, 0, 'pop');
 }
 
 export function tap() {
@@ -414,6 +425,7 @@ export function mergeSound(value, combo) {
   if (nextMerge > t + .085) return;
   const delay = Math.max(0, nextMerge - t);
   nextMerge = t + delay + .075;
+  if (session.mode >= Mode.SLEEPY && combo > 1) cloudSound();
   const size = Math.min(9, Math.log2(value));
   const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
   sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');

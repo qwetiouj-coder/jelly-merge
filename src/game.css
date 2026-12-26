@@ -335,3 +335,58 @@ nav button::before,#map #back::before,#menu #shortcuts button::before{
 #over section:has(#toolReveal:not([hidden])) button{height:11cqw;margin-top:3cqw}
 @keyframes sunspin{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.sun::before{animation:none}}
+
+/* The third map shares the same vertical gesture as the ocean / jungle seam. */
+body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellipse at 48% 6%,#7464d9,#493899 50%,#281d60)}
+#sky{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
+.skyMap #sky{transform:none;visibility:visible;transition-delay:0s}
+.skyMap #jungle{transform:translateY(100%);visibility:hidden;transition-delay:0s,.38s}
+.skyArt{position:absolute;top:9.16%;height:89%;width:var(--field-width);left:50%;transform:translateX(-50%);border-radius:7.7cqw;overflow:hidden;border:2px solid #ffdcff;
+ background:linear-gradient(#4933ac88,#5e49931a 29%,#b757d326 52%,#50308284 65%,#442282ee 84%,#35227c),url(../assets/cloud-kingdom.svg) center/cover,#8278dc}
+#map #sky h3,#map #sky p{position:relative;color:#fff4cd;text-shadow:0 .55cqw #4b3b97,0 0 1.5cqw #5742a2}
+#map #sky h3{font-size:7.1cqw;margin-top:24cqw}
+#map #sky p{font-weight:700;color:white}
+#skyTrail,#skyTrail svg{position:absolute;inset:0;width:100%;height:100%}
+#skyTrail svg{filter:drop-shadow(0 .55cqw .45cqw #613997bb)}
+#skyNodes button{width:16.667%;font-size:6.5cqw;filter:drop-shadow(0 .7cqw .6cqw #5c277388)}
+#skyNodes button.sel{filter:drop-shadow(0 0 .85cqw white) drop-shadow(0 1cqw 1cqw #a45086)}
+#skyNodes button:disabled:after{display:block}
+#skyNodes button:before{
+ content:"";position:absolute;z-index:-1;bottom:-9%;width:149%;height:28%;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 15%,#fff 29%,#ffe8fa 56%,#c396f8 70%,transparent 71%)}
+#skyNodes button:disabled{opacity:1}
+#skyNodes canvas{position:absolute;width:78%;height:auto;top:3%;left:98%;pointer-events:none;filter:drop-shadow(0 .55cqw .4cqw #61377799)}
+#skyNodes button:nth-child(1) canvas,#skyNodes button:nth-child(3) canvas{left:-76%}
+#skyNodes button:nth-child(4) canvas{top:12%;left:-76%}
+#skyNodes button:nth-child(5) canvas{top:22%}
+#skyNodes button:disabled canvas{opacity:.6}
+@media(prefers-reduced-motion:no-preference){.skyMap #skyNodes button.sel canvas{animation:bob 2.8s ease-in-out infinite}}
+@keyframes bob{50%{translate:0 -10%;rotate:5deg}}
+#skyGoal{color:#fffce2;text-shadow:0 .6cqw #562770}
+#menu #skyStart{position:absolute;top:77.8%;left:14%;margin:0}
+#sky.locked #skyTrail{filter:blur(.9cqw);opacity:.5}
+#skyLock{position:absolute;top:33%;width:78%;left:11%;border:2px solid #e6d5ff;
+ background:linear-gradient(#7458d9ed,#48308ef5);border-radius:7cqw;padding:4cqw 4cqw 6cqw;box-shadow:0 1.3cqw #421a78aa;display:grid;justify-items:center;gap:1cqw;font-size:4.7cqw}
+#skyLock img{width:28cqw;margin-top:-15cqw;filter:drop-shadow(0 1.5cqw 1cqw #31075288)}
+#skyLock strong{font-size:6.7cqw;color:#ffef95}
+#skyLock progress{width:89%;height:5cqw;margin-top:3cqw;accent-color:#ffe145}
+#gateCount,#skyBadge{padding-left:6.8cqw;background:var(--gold-star) left center/5.7cqw auto no-repeat}
+#skinNote{display:block;font-size:3.4cqw;color:#ffe3a3;text-align:left;line-height:1.2}
+#preferences input:disabled{opacity:.5}
+#toSky,#toJungle,.skyMap #chapterDown{visibility:hidden;pointer-events:none}
+#toSky{top:0;width:52%;left:24%;--hint:-5%;--enter:-110%}
+#toSky::before{inset:1.5cqw 0 0;background:linear-gradient(#fff,#e3f2ff 60%,#af9bf9);border-radius:6cqw 6cqw 10cqw 10cqw;box-shadow:0 .8cqw #8169cc,0 1.2cqw #45318b}
+#skyBadge{position:relative;color:#553277;font:700 5cqw Oswald;text-transform:none;text-shadow:0 .4cqw white;margin-top:1cqw}
+#toJungle{top:calc(100% - 14.5cqw);--hint:5%;--enter:110%}
+#toJungle::before{transform-origin:center;transform:scaleY(-1);inset:0 0 .9cqw}
+main.pulling #toJungle::before{transform:scaleY(calc(-1 * var(--stretch)))}
+main.skyMap #chapterDown,main.skyMap #chapterDown::before{animation:none}
+#skyNodes button:not(:disabled) canvas{pointer-events:auto}
+.upper:not(.skyMap) #toSky,.skyMap #toJungle{visibility:visible;pointer-events:auto}
+main.skyPull.pulling #sky{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
+main.skyPull.pulling #jungle{visibility:visible;transform:translateY(var(--pull));transition:none}
+main.skyPull.pulling #water,main.skyPull.pulling #c{opacity:0}
+.skyPull #chapterDown{visibility:hidden}
+.skyPull #toSky{top:var(--pull);transition:none}
+.skyPull #toJungle{top:calc(var(--pull) - 14.5cqw);transition:none}
+@media(prefers-reduced-motion:reduce){#map #sky{transition:none}}
