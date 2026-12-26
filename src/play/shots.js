@@ -161,7 +161,7 @@ function* forecast(pj, batch) {
   const startTick = session.engine.wild?.tick || 0;
   let stop = false;
   Events.on(sim, 'collisionStart', (e) => {
-    for (const p of e.pairs) if (p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
+    for (const p of e.pairs) if (p.bodyA.iceWall || p.bodyB.iceWall || p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
   for (let i = 0; i < limit && !stop; i++) {
     if (session.mode === Mode.QUAKE)

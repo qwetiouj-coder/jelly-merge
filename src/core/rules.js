@@ -136,6 +136,7 @@ function canMerge(a, b) {
   return a.v === b.v || a.wild || b.wild;
 }
 function launchBound(j) {
+  if (session.winter?.ice) return 180 - Math.min(171-L,211)*Math.sin(25*Math.PI/32)+j.r+5;
   // The mystery sprite has a fixed display radius, but its collider can be larger.
   return L + (session.mode === Mode.BOWL ? (177 - L) * (1 - Math.sin(25 * Math.PI / 32)) + 4 : 0) + insetAt(session.elapsed) + Math.max(j.r, radiusFor(j.v)) + 3;
 }

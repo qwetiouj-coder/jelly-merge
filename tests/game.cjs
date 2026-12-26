@@ -271,7 +271,9 @@ async function run() {
       assert.equal(s.engine.world.bodies.filter(b=>b.snowman).length, w.man ? 2 : 0);
       if (id===72) {
         const ice=s.engine.world.bodies.filter(b=>b.iceWall);
-        assert.equal(ice.length,3);
+        assert.ok(ice.length > 50);
+        assert.ok(w.wind && !w.sticky && !w.man && !w.drift && !w.gifts && !s.twin);
+        assert.ok(!s.engine.world.bodies.some(b=>b.snowman));
         assert.ok(ice.every(b=>b.friction===0 && b.frictionStatic===0));
       }
       if(w.man) assert.equal(Math.max(...s.engine.world.bodies.filter(p=>p.snowman).map(p=>p.position.y+p.circleRadius)),FLOOR+2);
