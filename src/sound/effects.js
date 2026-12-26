@@ -33,6 +33,11 @@ function prepareSweep() {
 
 export function sweepSound(index, finale = false) {
   if (!audible()) return;
+  if (index < 1) return; // An empty sweep has no audible start or finish.
+  if (!finale && index === 1) {
+    clearVoices('combo');
+    if (bank.has(inGame)) accent(inGame, .51);
+  }
   const number = session.sweep?.number ?? 1;
   const i = (index - 1) % pops.length;
   const name = finale ? mini[(number - 1) % mini.length] : pops[i];
@@ -402,7 +407,7 @@ const notes = [0, 2, 4, 7, 9, 12, 14, 16];
 export function mergeSound(value, combo) {
   if (!audible()) return;
   const t = ctx.currentTime;
-  if (value >= 256) {
+  if (value >= 256 && session.mode !== Mode.ENDLESS) {
     milestone(value);
     return;
   }
@@ -412,6 +417,8 @@ export function mergeSound(value, combo) {
   const size = Math.min(9, Math.log2(value));
   const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
   sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');
+  // The scoring merge runs before clearSmall reserves the sweep.
+  if (session.mode === Mode.ENDLESS && (session.sweep || session.score >= session.nextClear)) return;
   if (value > 1 && t - lastAccent > .4) {
     const step = bells[Math.min(combo - 1, bells.length - 1)];
     if (bank.has(step)) {
