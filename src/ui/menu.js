@@ -1,7 +1,10 @@
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
-import { cloudFirst } from '../core/cloud.js';
-import { skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
+import { createBlob } from '../physics/blobs.js';
+import { draw } from '../render/blobs.js';
+import { withContext } from '../render/drawing.js';
+import { cloudFirst, cloudGate, clouds } from '../core/cloud.js';
+import { gateStars, cloudOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint } from '../play/checkpoint.js';
 
@@ -32,7 +35,7 @@ export function updateHome() {
   $('continueRun').hidden = !run;
   $('choices').classList.toggle('saved', !!run);
   if (run) {
-    const name = !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : run.mode < cloudFirst ? 'Джунгли ' + (run.mode - 27) : 'Облака ' + (run.mode - cloudFirst + 1);
+    const name = run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : run.mode < cloudFirst ? 'Джунгли ' + (run.mode - 27) : 'Облака ' + (run.mode - cloudFirst + 1);
     $('savedInfo').textContent = name + ' · ' + run.score.toLocaleString('ru-RU');
   }
 }
@@ -48,24 +51,66 @@ export function startNew(action) {
   $('replaceNo').onclick = () => panel.close();
   panel.showModal();
 }
-export function bindMenu(play, resume) {
+const skins = ['classic', 'live', 'cosmic'];
+function paintSkins() {
+  const hints = {
+    classic: '',
+    live: skinUnlocked() ? '' : 'Пройди все 6 уровней королевства',
+    cosmic: cosmicUnlocked() ? '' : 'Сделай 20 бросков за один блиц',
+  };
+  for (const id of skins) {
+    const button = $(id + 'Skin');
+    const chosen = selectedSkin() === id;
+    button.disabled = !!hints[id];
+    button.setAttribute('aria-pressed', String(chosen));
+    $(id + 'State').textContent = hints[id] || (chosen ? 'Выбран' : 'Выбрать');
+    const ctx = $(id + 'Preview').getContext('2d');
+    ctx.clearRect(0, 0, 144, 144);
+    const j = createBlob(72, 72, id === 'live' ? 2 : id === 'cosmic' ? 8 : 4);
+    j.r = 65;
+    j.outfit = id;
+    if (id === 'live') j.portraitMode = cloudFirst;
+    withContext(ctx, () => draw(j));
+  }
+}
+function modes() {
+  const open = cloudOpen();
+  $('cloudStatus').textContent = open
+    ? 'Пройдено ' + chapterCount(cloudFirst) + ' из ' + clouds.length
+    : gateStars() + ' / ' + cloudGate + ' звёзд для открытия';
+  $('cloudMode').classList.toggle('sealed', !open);
+  $('blitzStatus').textContent = 'Рекорд ' + bestFor('blitz').toLocaleString('ru-RU') +
+    (cosmicUnlocked() ? '' : '  ·  Скин «Космос»');
+}
+export function bindMenu(play, resume, openClouds) {
   const panel = $('preferences');
   const muted = () => $('enableSound').hidden = !player.muted;
-  function open(board) {
-    $('settingsPane').hidden = board;
-    $('rankingPane').hidden = !board;
-    $('panelTitle').textContent = board ? 'Таблица лидеров' : 'Настройки';
-    if (board) ranking();
-    else {
-      muted();
-      $('faces').disabled = !skinUnlocked();
-      $('faces').checked = skinUnlocked() && options.faces;
-      $('skinNote').hidden = skinUnlocked();
-    }
+  const titles = {settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
+  function open(id) {
+    for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
+    $('panelTitle').textContent = titles[id];
+    if (id === 'ranking') ranking();
+    if (id === 'settings') muted();
+    if (id === 'skins') paintSkins();
+    if (id === 'special') modes();
     panel.showModal();
   }
-  $('settings').onclick = () => open(false);
-  $('ranking').onclick = () => open(true);
+  for (const id of Object.keys(titles)) $(id).onclick = () => open(id);
+  for (const id of skins) $(id + 'Skin').onclick = () => {
+    if ($(id + 'Skin').disabled) return;
+    options.faces = id === 'live';
+    options.cosmic = id === 'cosmic';
+    saveOptions();
+    paintSkins();
+  };
+  $('cloudMode').onclick = () => {
+    panel.close();
+    openClouds();
+  };
+  $('blitzMode').onclick = () => {
+    panel.close();
+    startNew(() => play(0, true));
+  };
   $('closePanel').onclick = () => panel.close();
   $('enableSound').onclick = () => {
     if (player.muted) $('mu').onclick();
@@ -95,10 +140,6 @@ export function bindMenu(play, resume) {
     options.vibration = $('vibration').checked;
     saveOptions();
     if (options.vibration) globalThis.navigator?.vibrate?.(18);
-  };
-  $('faces').onchange = () => {
-    options.faces = skinUnlocked() && $('faces').checked;
-    saveOptions();
   };
   $('quality').value = options.quality;
   setQuality(options.quality);

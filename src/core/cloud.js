@@ -3,7 +3,7 @@ import { Mode } from './modes.js';
 // Stable campaign IDs. The gate counts only the first two chapters.
 export const cloudFirst = Mode.SLEEPY;
 export const cloudLast = Mode.HUNGRY;
-export const cloudGate = 110;
+export const cloudGate = 50;
 export const clouds = [
   { title: 'Сони', hint: 'Разбуди спящих блобов броском', detail: 'После удара они снова могут сливаться',
     goal: 6000, limits: [90, 65], x: 90, y: 450 },

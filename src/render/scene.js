@@ -34,7 +34,7 @@ function scenery() {
     }
   } else {
     drawHome();
-    label('Рекорд  ' + bestFor(Mode.ENDLESS), 180, 591, 16, '#fff');
+    label('Рекорд  ' + bestFor(Mode.ENDLESS), 180, 649, 16, '#fff');
   }
 }
 

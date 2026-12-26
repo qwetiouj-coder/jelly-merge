@@ -3,6 +3,7 @@ import { cv, pos } from '../core/viewport.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw, poke } from '../render/blobs.js';
 import { C, dot, star } from '../render/drawing.js';
+import { selectedSkin } from '../core/storage.js';
 import { pal } from '../render/palette.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,8 +11,8 @@ const toys = [
   [121, 334, 2, 1.44],
   [238, 331, 4, 1.23],
   [180, 307, 8, 1.24],
-  [54, 554, 16, 0.67],
-  [295, 584, 32, 0.65],
+  [34, 567, 16, 0.67],
+  [326, 586, 32, 0.65],
 ].map(([x, y, value, scale]) => {
   const j = createBlob(x, y, value);
   j.r *= scale;
@@ -23,6 +24,7 @@ let held = null;
 function drawHome() {
   const now = performance.now();
   for (const j of toys) {
+    j.outfit = selectedSkin();
     j.y = j.baseY + 5 * Math.sin(time.now * 2 + j.x);
     if (j.pop) {
       const age = (now - j.pop.start) / 1000;
@@ -105,3 +107,4 @@ function bindHome() {
     cv.addEventListener(event, releaseHome);
 }
 export { bindHome, drawHome, releaseHome };
+

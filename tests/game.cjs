@@ -110,6 +110,10 @@ async function run() {
     // 27 perfect + 1 two-star + 26 one-star results.
     storage.set('jelly.throws.v1', JSON.stringify([...Array(27).fill(10), 80, ...Array(26).fill(999)]));
   }
+  if (process.argv.includes('--cloud')) {
+    storage.set('jelly.jungle.completed', '1');
+    storage.set('jelly.throws.v1', JSON.stringify([...Array(10).fill(10), ...Array(17).fill(999), 80]));
+  }
   if (process.argv.includes('--preview')) document.documentElement.dataset.openLevels = 'all';
   else location.search = '?unlock=all'; // Must not bypass the release locks.
   await import('../src/game.js');
@@ -241,6 +245,48 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--special')) {
+    const { selectedSkin, cosmicUnlocked, leaderboardEntry } = await import('../src/core/storage.js');
+    assert.ok(get('mu').hidden && !get('skins').hidden);
+    get('skins').onclick();
+    assert.ok(get('cosmicSkin').disabled && get('liveSkin').disabled);
+    get('closePanel').onclick();
+    get('special').onclick();
+    get('blitzMode').onclick();
+    assert.ok(s.blitz && get('skins').hidden && !get('mu').hidden);
+    assert.equal(toolCount(), 0);
+    for (let i=0; i<20; i++) {
+      if (i===6) {
+        show(false);
+        get('mainMenu').onclick();
+        assert.match(get('savedInfo').textContent, /Блиц/);
+        get('continueRun').onclick();
+        input.guardUntil = 0;
+      }
+      assert.equal(s.current.v, s.deck[i]);
+      assert.ok(s.blitz);
+      render();
+      pointer('down', 180, 285);
+      pointer('up', 180, 285);
+      assert.equal(s.shots, i+1);
+      step(45);
+    }
+    finishSequence();
+    assert.ok(!s.current && s.score > 0 && cosmicUnlocked());
+    assert.equal(bestFor('blitz'), s.score);
+    assert.equal(bestFor(0), 0);
+    assert.equal(leaderboardEntry(), null);
+    assert.equal(storage.get('jelly.runs.top5'), undefined);
+    get('rb').onclick();
+    assert.ok(s.blitz && !s.shots && s.current.v === 8);
+    page('home'); get('skins').onclick(); get('cosmicSkin').onclick();
+    assert.equal(selectedSkin(), 'cosmic');
+    get('closePanel').onclick(); get('infinite').onclick();
+    assert.ok(!s.blitz && s.cosmic);
+    render();
+    console.log('Passed 20 real throws, checkpoint, records, skin selection and restart', bestFor('blitz'));
+    return;
+  }
   if (process.argv.includes('--cloud')) {
     const { gateStars, skinUnlocked, options, campaignStats, chapterStars } = await import('../src/core/storage.js');
     const { cloudContact, cloudForces } = await import('../src/physics/cloud.js');
@@ -252,23 +298,27 @@ async function run() {
       finishSequence();
       assert.ok(s.won);
     };
-    assert.equal(gateStars(), 109);
+    assert.equal(gateStars(), 49);
     get('levels').onclick();
     scenery();
     assert.deepEqual(dash, [], 'Ocean route must not leak its dash pattern');
-    get('toSky').onclick();
+    page('home');
+    get('special').onclick();
+    get('cloudMode').onclick();
     scenery();
     assert.deepEqual(dash, []);
-    assert.equal(get('gateBar').value, 109);
+    assert.equal(get('gateBar').value, 49);
     assert.ok(get('skyStart').hidden && !get('skyLock').hidden);
     play(55);
     assert.equal(screen.page, 'map');
-    get('toJungle').onclick();
+    get('back').onclick(); get('closePanel').onclick();
     play(28);
     win();
-    assert.equal(gateStars(), 110);
+    assert.equal(gateStars(), 50);
     assert.ok(s.ultra.cloudUnlocked);
     get('advance').onclick();
+    assert.equal(s.mode, 29);
+    page('home'); get('special').onclick(); get('cloudMode').onclick();
     assert.equal(screen.page, 'map');
     assert.ok(canvas.parentElement.classList.skyMap);
     assert.ok(!get('skyStart').hidden && get('skyLock').hidden);
@@ -316,21 +366,21 @@ async function run() {
       step(40); render();
       assert.ok(s.faces && s.mode === mode && s.items.every(j => Number.isFinite(j.x + j.y)));
       win();
-      assert.equal(gateStars(), 110);
+      assert.equal(gateStars(), 50);
       get('advance').onclick();
     }
     assert.equal(screen.page, 'map');
     assert.ok(skinUnlocked() && options.faces);
     assert.equal(chapterStars(55), 18);
-    assert.equal(campaignStats().total, 128);
+    assert.equal(campaignStats().total, 68);
     const reloaded = await import('../src/core/storage.js?cloud');
     assert.ok(reloaded.skinUnlocked() && reloaded.options.faces);
     for (const mode of [0,1,28,55]) { play(mode); assert.ok(s.faces); render(); }
-    page('home'); get('settings').onclick();
-    assert.ok(!get('faces').disabled);
-    get('faces').checked = false; get('faces').onchange(); get('closePanel').onclick();
+    page('home'); get('skins').onclick();
+    assert.ok(!get('liveSkin').disabled);
+    get('classicSkin').onclick(); get('closePanel').onclick();
     for (const mode of [0,1,28,55]) { play(mode); assert.equal(s.faces, mode === 55); }
-    console.log('Passed cloud gate at 109/110, six reactions, level transitions, checkpoints, persistent skin and toggle');
+    console.log('Passed cloud gate at 49/50, six reactions, level transitions, checkpoints, persistent skin and toggle');
     return;
   }
   if (process.argv.includes('--resume')) {
@@ -408,7 +458,7 @@ async function run() {
     get('vibration').checked = false;
     get('vibration').onchange();
     const reload = await import('../src/core/storage.js?options');
-    assert.deepEqual(reload.options, {faces:false, music:35, effects:35, vibration:false, quality:1});
+    assert.deepEqual(reload.options, {faces:false, cosmic:false, music:35, effects:35, vibration:false, quality:1});
     const { beginUltra } = await import('../src/play/endless.js');
     let normal;
     for (const fast of [false, true]) {
@@ -585,6 +635,11 @@ async function run() {
       assert.equal(rating(mode, three), 3);
       win(mode, mode === 2 ? two + 1 : three);
       assert.equal(stars(mode), mode === 2 ? 1 : 3);
+      if (mode === 5) {
+        const badge = get('prize').children.at(-1);
+        assert.equal(badge.children[0].src, 'assets/knife.webp');
+        assert.equal(badge.children[1], '+1');
+      }
       assert.equal(get('toolReveal').hidden, ![5,7,10].includes(mode));
     }
     assert.equal(campaignStats().total, 160);
@@ -780,7 +835,8 @@ async function run() {
     assert.ok(canvas.parentElement.classList.skyMap);
     assert.ok(get('skyNodes').children.every(n => !n.disabled));
     get('back').onclick();
-    assert.ok(!canvas.parentElement.classList.skyMap && canvas.parentElement.classList.upper);
+    assert.ok(!canvas.parentElement.classList.skyMap && screen.page === 'home' && get('preferences').open);
+    get('closePanel').onclick();
     for (const mode of [27, 38, 27, 2, 1]) {
       play(mode);
       s.score = goal(mode);
@@ -985,9 +1041,9 @@ async function run() {
   assert.ok(homeLabels().includes('8'));
   pointer('cancel', 260, 355);
   time.now += 1;
-  pointer('down', 54, 554);
+  pointer('down', 34, 567);
   ms = 1000;
-  pointer('down', 295, 584);
+  pointer('down', 326, 586);
   ms = 4999;
   assert.ok(!homeLabels().includes('16'));
   ms = 5100;
@@ -1021,14 +1077,8 @@ async function run() {
   pullChapter('chapterUp', 100);
   assert.ok(board.classList.upper);
   assert.ok(get('chapterUp').inert && !get('chapterDown').inert);
-  pullChapter('toSky', 100, 'pointercancel');
-  assert.ok(!board.classList.skyMap && !board.classList.skyPull);
-  pullChapter('toSky', 100);
-  assert.ok(board.classList.skyMap && get('toSky').inert && !get('toJungle').inert);
-  pullChapter('toJungle', -18);
-  assert.ok(board.classList.skyMap && !board.classList.pulling);
-  pullChapter('toJungle', -100);
-  assert.ok(board.classList.upper && !board.classList.skyMap && !get('toSky').inert);
+  events.keydown({ key:'ArrowUp' });
+  assert.ok(board.classList.upper && !board.classList.skyMap);
   pullChapter('chapterDown', -100);
   assert.ok(!get('chapterUp').inert && get('chapterDown').inert);
   assert.ok(!board.classList.upper);

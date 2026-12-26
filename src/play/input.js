@@ -92,7 +92,7 @@ function bindInput() {
       session.sweep ||
       session.engine?.wild?.swap ||
       session.finishing ||
-      (session.mode === Mode.TARGET && session.shots >= MOVE_LIMIT) ||
+      ((session.blitz || session.mode === Mode.TARGET) && session.shots >= MOVE_LIMIT) ||
       screen.page ||
       input.press ||
       input.cut ||

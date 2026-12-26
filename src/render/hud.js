@@ -4,7 +4,7 @@ import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
-import { bestFor, player, toolCount } from '../core/storage.js';
+import { bestFor, player, toolCount, recordKey } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
@@ -158,15 +158,15 @@ function panel() {
   if (!jellyImage('cup', 114, 15, 32, 32)) cup(130, 31);
   label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(Mode.ENDLESS),
+    collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(recordKey()),
     151,
     40,
-    !session.mode && bestFor(Mode.ENDLESS) > 99999 ? 16 : 21,
+    !session.mode && bestFor(recordKey()) > 99999 ? 16 : 21,
     'white',
     'left', 700, 94,
   );
   if (!session.mode) {
-    const progress = session.sweep ? 1 : 1 - (session.nextClear - session.score) / session.clearStep;
+    const progress = session.blitz ? (MOVE_LIMIT - session.shots) / MOVE_LIMIT : session.sweep ? 1 : 1 - (session.nextClear - session.score) / session.clearStep;
     jellyBar(20, 54, 320, 18, progress);
   }
   if (session.finishing) return;
@@ -180,7 +180,11 @@ function panel() {
     C.restore();
   }
   if (limited) label('Ходы: ' + (MOVE_LIMIT - session.shots), 286, 138, 15, '#fff3ab');
-  if (!limited || session.shots < MOVE_LIMIT - 1) {
+  if (session.blitz) {
+    label('БЛИЦ', 24, 106, 16, '#ffeb88', 'left');
+    label('Бросков  ' + (MOVE_LIMIT - session.shots) + ' / ' + MOVE_LIMIT, 134, 106, 15);
+  }
+  if ((!limited && !session.blitz) || session.shots < MOVE_LIMIT - 1) {
     C.save();
     C.translate(10 + extra, 0);
     if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
@@ -210,6 +214,8 @@ function panel() {
       13,
       '#ffafb8',
     );
+  else if (session.blitz)
+    label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собирай цепочки слияний и побей рекорд', 180, 686, 13);
   else if (session.sweep?.index) {
     const { points, award, lastPop } = session.sweep;
     const total = points - award + countUp(award, time.now - lastPop);

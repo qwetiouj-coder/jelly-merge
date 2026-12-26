@@ -28,6 +28,7 @@ const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
 export const options = {
   faces: settings?.faces === true,
+  cosmic: settings?.cosmic === true,
   music: volume(settings?.music), effects: volume(settings?.effects),
   vibration: settings?.vibration !== false,
   quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,
@@ -44,6 +45,19 @@ export function bestFor(mode) {
     scores.set(mode, validCount(score) ? score : 0);
   }
   return scores.get(mode);
+}
+export const recordKey = () => session.blitz ? 'blitz' : session.mode;
+let cosmicEarned = readValue('jelly.skin.cosmic', false) === true;
+export const cosmicUnlocked = () => cosmicEarned;
+export function selectedSkin() {
+  if (options.faces && skinUnlocked()) return 'live';
+  return options.cosmic && cosmicUnlocked() ? 'cosmic' : 'classic';
+}
+export function unlockCosmic() {
+  if (cosmicUnlocked()) return false;
+  cosmicEarned = true;
+  saveValue('jelly.skin.cosmic', true);
+  return true;
 }
 const progressKey = 'jelly.campaign.v1';
 const savedLevels = readValue(progressKey, 0, true);
@@ -65,7 +79,7 @@ const player = {
 };
 function addScore(points) {
   session.score += points;
-  const { mode, score } = session;
+  const score = session.score, mode = recordKey();
   if (score > bestFor(mode)) {
     scores.set(mode, score);
     saveValue(scoreKey(mode), score);
@@ -80,19 +94,20 @@ export const tools = [
   { level: 10, name: 'магнит', icon: 'magnet' },
 ];
 export function toolCount() {
+  if (session.blitz) return 0;
   const level = session.mode || player.completed + 1;
   return tools.filter(tool => tool.level <= level).length;
 }
 function grantTool() {
   const count = toolCount();
-  if (!count) return '';
+  if (!count) return null;
   const stock = player.stock.slice(0, count);
   const least = Math.min(...stock);
   const choices = stock.map((_, i) => i).filter(i => stock[i] === least);
   const i = choices[Math.floor(Math.random() * choices.length)];
   player.stock[i]++;
   saveStock();
-  return '+1 ' + tools[i].name;
+  return tools[i];
 }
 
 // The preview allows arbitrary wins. Keep them separate from sequential unlocks.
@@ -161,7 +176,7 @@ export function chapterStars(first) {
   return (first === cloudFirst ? clouds : places).reduce((sum, _, i) => sum + stars(first + i), 0);
 }
 export const gateStars = () => chapterStars(1) + chapterStars(jungleFirst);
-export const cloudOpen = () => testMap || gateStars() >= cloudGate;
+export const cloudOpen = () => gateStars() >= cloudGate || (testMap && location.hash === '#clouds');
 export const skinUnlocked = () => player.cloudCompleted === clouds.length;
 export function campaignStats() {
   let levels = 0, perfect = 0, score = 0, next = 0;
@@ -183,13 +198,15 @@ export function saveVictory() {
   const firstWin = !cleared(mode);
   if (firstWin) {
     ultra.firstWin = true;
-    ultra.prize = grantTool();
+    const gift = grantTool();
+    if (gift) ultra.gifts = { [gift.icon]: 1 };
     if (mode !== jungleLast && mode < cloudLast && !cleared(mode + 1)) ultra.next = mode + 1;
   }
   completeLevel(mode);
   if (!hadSkin && skinUnlocked()) {
     ultra.skinUnlocked = true;
     options.faces = true;
+    options.cosmic = false;
     saveOptions();
   }
   if (!cleared(mode) || !shots) return;
@@ -202,7 +219,8 @@ export function saveVictory() {
   if (before < max && chapterStars(first) === max) {
     player.stock = player.stock.map(n => n + 1);
     saveStock();
-    ultra.prize += (ultra.prize ? ' · ' : '') + max + (max === 81 ? ' звезда' : ' звёзд') + '  +1 каждого бустера';
+    ultra.gifts ??= {};
+    for (const {icon} of tools) ultra.gifts[icon] = (ultra.gifts[icon] || 0) + 1;
   }
 }
 

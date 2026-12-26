@@ -24,7 +24,7 @@ function nextShotValue() {
   if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE)
     return [16, 32, 32, 64, 64, 128][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.MONKEY) return [16, 16, 32, 32, 64, 128][Math.floor(Math.random() * 6)];
-  if (session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
+  if (session.blitz || session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
   if (session.mode === Mode.BRIDGE && session.engine.bridge)
     return [4, 8, 8, 16, 16, 32][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
