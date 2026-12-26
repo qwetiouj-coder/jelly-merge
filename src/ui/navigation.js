@@ -525,5 +525,11 @@ addEventListener('keydown', (e) => {
   if (['ArrowDown', 'PageDown', 'Escape'].includes(e.key)) moveChapter(false);
 });
 
+export function openStartPage() {
+  if (testMap && location.hash === '#clouds') {
+    page('map');
+    setChapter(true, true);
+  } else page('home');
+}
 export { finish, page, play, show };
 

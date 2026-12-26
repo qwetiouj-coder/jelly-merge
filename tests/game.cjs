@@ -763,6 +763,13 @@ async function run() {
   if (process.argv.includes('--preview')) {
     page('map');
     assert.equal(available(), 27);
+    const { openStartPage } = await import('../src/ui/navigation.js');
+    location.hash = '#clouds';
+    openStartPage();
+    assert.ok(canvas.parentElement.classList.skyMap);
+    assert.ok(get('skyNodes').children.every(n => !n.disabled));
+    get('back').onclick();
+    assert.ok(!canvas.parentElement.classList.skyMap && canvas.parentElement.classList.upper);
     for (const mode of [27, 38, 27, 2, 1]) {
       play(mode);
       s.score = goal(mode);

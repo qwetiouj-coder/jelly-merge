@@ -378,7 +378,10 @@ body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellips
 #toSky::before{inset:1.5cqw 0 0;background:linear-gradient(#fff,#e3f2ff 60%,#af9bf9);border-radius:6cqw 6cqw 10cqw 10cqw;box-shadow:0 .8cqw #8169cc,0 1.2cqw #45318b}
 #skyBadge{position:relative;color:#553277;font:700 5cqw Oswald;text-transform:none;text-shadow:0 .4cqw white;margin-top:1cqw}
 #toJungle{top:calc(100% - 14.5cqw);--hint:5%;--enter:110%}
-#toJungle::before{transform:scaleY(-1);inset:0 0 .9cqw}
+#toJungle::before{transform-origin:center;transform:scaleY(-1);inset:0 0 .9cqw}
+main.pulling #toJungle::before{transform:scaleY(calc(-1 * var(--stretch)))}
+main.skyMap #chapterDown,main.skyMap #chapterDown::before{animation:none}
+#skyNodes button:not(:disabled) canvas{pointer-events:auto}
 .upper:not(.skyMap) #toSky,.skyMap #toJungle{visibility:visible;pointer-events:auto}
 main.skyPull.pulling #sky{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
 main.skyPull.pulling #jungle{visibility:visible;transform:translateY(var(--pull));transition:none}

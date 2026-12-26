@@ -2,6 +2,7 @@ import { Mode } from '../core/modes.js';
 import { session as s, clamp, time } from '../core/state.js';
 import { addScore } from '../core/storage.js';
 import { Body } from './matter.js';
+import { rewards } from '../render/rewards.js';
 import { cloudSound } from '../sound/effects.js';
 
 // Kick the whole jelly, keeping relative velocities within the mesh.
@@ -55,6 +56,7 @@ export function cloudContact(pair) {
 export function eatMeals() {
   for (const [big, small] of s.meals) {
     addScore(small.v * 10);
+    rewards.merge(small.x, small.y, small.r, small.v, 1, small.v * 10);
     big.sv = .12;
     ping(big, '#ffde6e');
   }
