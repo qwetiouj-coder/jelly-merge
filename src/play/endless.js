@@ -1,4 +1,4 @@
-import { bonusSound, syncAmbience } from '../sound/effects.js';
+import { bonusSound, sweepSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { goalReached } from '../core/rules.js';
@@ -16,8 +16,10 @@ function clearSmall() {
   if (session.mode || session.sweep || session.score < session.nextClear) return;
   cancel();
   session.danger = 0;
+  const number = 1 + (session.clearStep - STEP) / 5000;
   session.sweep = {
-    limit: session.nextClear >= 2 * STEP ? 8 : 4,
+    number,
+    limit: number >= 5 ? 16 : number >= 3 ? 8 : 4,
     start: time.now,
     lastMotion: time.now,
     queue: null,
@@ -26,7 +28,8 @@ function clearSmall() {
     ticks: 0,
     prize: grantTool(),
   };
-  session.nextClear += STEP;
+  session.clearStep += 5000;
+  session.nextClear += session.clearStep;
   session.notice = 'Бонусная серия';
   session.noticeUntil = Infinity;
 }
@@ -43,12 +46,12 @@ function advanceSweep() {
       if (quietFor < 1.5 || (time.now - s.lastMotion < 0.5 && quietFor < 6)) return;
     }
     s.queue = session.items
-      .filter((j) => [2, 4, 8].includes(j.v) && j.v <= s.limit)
+      .filter((j) => [2, 4, 8, 16].includes(j.v) && j.v <= s.limit)
       .sort((a, b) => b.y - a.y || a.x - b.x);
   }
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
-    bonusSound(8, BONUS_INTERVAL, true);
+    sweepSound(s.index, true);
     session.notice = (s.points ? 'Серия +' + s.points + (s.prize ? '  ·  ' : '') : '') + s.prize;
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;
@@ -63,7 +66,7 @@ function advanceSweep() {
   addScore(s.award);
   s.points += s.award;
   s.lastPop = time.now;
-  bonusSound(s.index);
+  sweepSound(s.index);
   s.ticks = popTicks;
   rewards.burst(j.x, j.y, j.r, pal(j.v).base, Math.min(3, s.index - 1));
 }

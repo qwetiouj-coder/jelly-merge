@@ -24,14 +24,15 @@ export const maxCombo = mode => mode === Mode.ENDLESS ? 12 : 8;
 const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
 const standard = [2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 32];
 const gold = [2, 4, 8, 8, 16, 16, 32, 32, 32, 32];
-const endless50 = [...starter, 64];
-const endless100 = [...starter, 64, 128];
+const endless = [...starter, 8];
+const endless50 = [...endless, 64];
+const endless100 = [...endless50, 128];
 function distribution(mode, score) {
   if (mode === Mode.GOLD) return gold;
   if (mode === Mode.ENDLESS) {
     if (score >= 100000) return endless100;
     if (score >= 50000) return endless50;
-    return starter;
+    return endless;
   }
   return mode <= Mode.ROW ? starter : standard;
 }

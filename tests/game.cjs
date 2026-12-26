@@ -272,6 +272,16 @@ async function run() {
       step(30);
       assert.equal(s.shots, 2, 'resume throw ' + mode);
     }
+    play(0);
+    s.score = 30600;
+    s.nextClear = 40000;
+    saveCheckpoint();
+    delete checkpoint().clearStep;
+    assert.ok(restoreCheckpoint());
+    assert.deepEqual([s.score, s.nextClear, s.clearStep], [30600, 45000, 20000]);
+    saveCheckpoint();
+    assert.ok(restoreCheckpoint());
+    assert.deepEqual([s.nextClear, s.clearStep], [45000, 20000]);
     play(1);
     step(40);
     saveCheckpoint();
@@ -513,9 +523,10 @@ async function run() {
     assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
     const sorted = values => values.slice().sort((a, b) => a - b);
     const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
+    const endlessBag = sorted([...starter, 8]);
     for (const [mode, score, expected] of [
       [2, 0, starter], [14, 0, [2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 32]],
-      [0, 49999, starter], [0, 50000, [...starter, 64]], [0, 100000, [...starter, 64, 128]],
+      [0, 49999, endlessBag], [0, 50000, [...endlessBag, 64]], [0, 100000, [...endlessBag, 64, 128]],
     ]) {
       const state = { mode, score, bag: [] };
       assert.deepEqual(sorted(expected.map(() => drawValue(state))), expected);
@@ -560,24 +571,28 @@ async function run() {
       finishSequence();
       assert.deepEqual(player.stock, [4, 2, 3]);
     }
-    for (const milestone of [50000, 100000]) {
-      screen.page = '';
-      s.mode = 0;
-      reset();
+    screen.page = '';
+    s.mode = 0;
+    reset();
+    for (const [milestone, next, limit] of [
+      [10000,25000,4], [25000,45000,4], [45000,70000,8],
+      [70000,100000,8], [100000,135000,16], [135000,175000,16],
+    ]) {
       empty();
       const before = total();
-      s.nextClear = milestone;
+      assert.equal(s.nextClear, milestone);
       s.score = milestone - 1;
       addBody(createBlob(110, FLOOR - 15, 8));
       addBody(createBlob(250, FLOOR - 25, 16));
       s.resting = true;
       addScore(1);
       step(450);
-      assert.equal(s.nextClear, milestone + 10000);
+      assert.equal(s.nextClear, next);
+      assert.equal(s.clearStep, next - milestone);
       assert.equal(s.sweep, null);
-      assert.equal(s.score, milestone + 16);
+      assert.equal(s.score, milestone + (limit === 4 ? 0 : limit === 8 ? 16 : 64));
       assert.equal(total(), before + 1);
-      assert.deepEqual(s.items.map(j => j.v), [16]);
+      assert.deepEqual(s.items.map(j => j.v), limit === 4 ? [8, 16] : limit === 8 ? [16] : []);
     }
     reset();
     empty();
@@ -586,7 +601,7 @@ async function run() {
     let ticks = 0;
     while (!s.dead && ticks < 240) { step(); ticks++; }
     assert.ok(s.dead && s.score === 80 && !s.items.length);
-    console.log('Passed campaign goals, decks, combo caps, rewards, 50k/100k and 40-blob finale in', ticks, 'ticks');
+    console.log('Passed campaign goals, decks, combo caps, rewards, six endless milestones and 40-blob finale in', ticks, 'ticks');
     return;
   }
   if (process.argv.includes('--simulate')) {
@@ -1467,13 +1482,18 @@ async function run() {
   );
   s.score = 30000;
   step(420);
-  assert.equal(s.nextClear, 40000);
+  assert.equal(s.nextClear, 45000);
+  assert.equal(total(), before + 2);
+  assert.deepEqual(s.items.map(j => j.v), [8, 16]);
+  s.score = 45000;
+  step(420);
+  assert.equal(s.nextClear, 70000);
   assert.equal(total(), before + 3);
   assert.deepEqual(
     s.items.map((j) => j.v),
     [16],
   );
-  assert.equal(s.score, 30016);
+  assert.equal(s.score, 45016);
   // Cross the threshold with a merge, then let its new 4 meet another 4.
   reset();
   s.items.forEach(removeBlob);

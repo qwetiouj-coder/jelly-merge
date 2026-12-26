@@ -1,4 +1,4 @@
-import { session, time } from '../core/state.js';
+import { STEP, session, time } from '../core/state.js';
 import { testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
 import { ledges, jungleLast } from '../core/rules.js';
@@ -80,6 +80,16 @@ export function restoreCheckpoint() {
   reset();
   const e = session.engine;
   Object.assign(session, data.state, { engine: e });
+  // Older saves reserved flat 10k milestones, including the active sweep.
+  // Place the next target above the last paid score, keeping the queue intact.
+  if (!session.mode && !data.state.clearStep) {
+    const paid = session.nextClear - STEP;
+    session.nextClear = session.clearStep = STEP;
+    while (session.nextClear <= paid && Number.isSafeInteger(paid)) {
+      session.clearStep += 5000;
+      session.nextClear += session.clearStep;
+    }
+  }
   Object.assign(e, data.geometry);
   Object.assign(e.gravity, data.gravity);
   e.timing.timestamp = data.timestamp;
