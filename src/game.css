@@ -464,8 +464,8 @@ body:has(main.winterGame),body:has(main.winterMap){background:linear-gradient(#2
 
 /* Current campaign step remains distinct from the orange selection. */
 .nodes button[aria-current="step"]{
-  outline:.62cqw solid #fff9b2;outline-offset:.25cqw;
-  box-shadow:0 0 0 1.05cqw #ffb31e,0 0 2.6cqw .65cqw #ffd841a8;
+  border-radius:50%;outline:.56cqw solid #fff9b2;outline-offset:-.12cqw;
+  box-shadow:0 0 0 .65cqw #ffb31e,0 0 1.9cqw .4cqw #ffd841a8;
 }
 .nodes button[aria-current="step"]::after{
   content:"";position:absolute;top:-1.38cqw;left:calc(50% - 1.7cqw);
