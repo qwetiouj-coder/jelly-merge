@@ -365,7 +365,7 @@ body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellips
 #map #sky h3{font-size:7.1cqw;margin-top:24cqw}
 #map #sky p{font-weight:700;color:white}
 #skyTrail{position:absolute;inset:0;width:100%;height:100%}
-#skyNodes button{width:22cqw;height:22cqw;font-size:8cqw;filter:drop-shadow(0 .7cqw .6cqw #5c277388)}
+#skyNodes button{width:16.667cqw;height:16.667cqw;font-size:6.5cqw;filter:drop-shadow(0 .7cqw .6cqw #5c277388)}
 #skyNodes button.sel{filter:drop-shadow(0 0 .85cqw white) drop-shadow(0 1cqw 1cqw #a45086)}
 #skyNodes button:disabled:after{display:block}
 #skyNodes button:before{
@@ -373,7 +373,9 @@ body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellips
  background:radial-gradient(ellipse at 50% 15%,#fff 29%,#ffe8fa 56%,#c396f8 70%,transparent 71%)}
 #skyNodes button:disabled{opacity:1}
 #skyNodes canvas{position:absolute;width:78%;height:auto;top:3%;left:98%;pointer-events:none;filter:drop-shadow(0 .55cqw .4cqw #61377799)}
-#skyNodes button:is(:nth-child(1),:nth-child(2),:nth-child(6)) canvas{left:-76%}
+#skyNodes button:nth-child(1) canvas,#skyNodes button:nth-child(3) canvas{left:-76%}
+#skyNodes button:nth-child(4) canvas{top:12%;left:-76%}
+#skyNodes button:nth-child(5) canvas{top:22%}
 #skyNodes button:disabled canvas{opacity:.6}
 @media(prefers-reduced-motion:no-preference){.skyMap #skyNodes button:enabled canvas{animation:bob 3.6s ease-in-out infinite}
 .skyMap #skyNodes button.sel canvas{animation-name:cheer}}
