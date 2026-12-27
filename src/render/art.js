@@ -3,32 +3,47 @@ import { L, W } from '../core/viewport.js';
 import { C, box, dot, grad, star } from './drawing.js';
 
 // Vector artwork in logical canvas coordinates.
-const jellyUI = Object.fromEntries(
-  Object.entries({
-    crown: 'assets/crown.webp',
-    reef: 'assets/pearl-reef.webp',
-    iceSprout: 'assets/ice-sprout.webp',
-    jungle: 'assets/jungle-objects.webp?v=1',
-    galaxy: 'assets/galaxy.webp',
-    winter: 'assets/winter.webp?v=106',
-    snowman: 'assets/snowman.webp?v=108',
-    palace: 'assets/cloud-kingdom.svg',
-    rainforest: 'assets/rainforest.webp?v=19',
-    cup: 'assets/cup.webp',
-    next: 'assets/ui/counter/night-idle.svg',
-    track: 'assets/ui/bars/track.svg',
-    power: 'assets/ui/bars/mango.svg',
-    knifeFrame: 'assets/ui/boost/sky.svg',
-    hammerFrame: 'assets/ui/boost/mango.svg',
-    toolActive: 'assets/ui/boost/lime.svg',
-    badge: 'assets/ui/round/grape-idle.svg',
-    scoreBlob: 'assets/ui/score-blob.svg',
-  }).map(([name, src]) => {
+const sources = {
+  crown: 'assets/crown.webp',
+  reef: 'assets/pearl-reef.webp',
+  iceSprout: 'assets/ice-sprout.webp',
+  jungle: 'assets/jungle-objects.webp?v=1',
+  galaxy: 'assets/galaxy.webp',
+  winter: 'assets/winter.webp?v=106',
+  snowman: 'assets/snowman.webp?v=108',
+  palace: 'assets/cloud-kingdom.svg',
+  rainforest: 'assets/rainforest.webp?v=19',
+  cup: 'assets/cup.webp',
+  next: 'assets/ui/counter/night-idle.svg',
+  track: 'assets/ui/bars/track.svg',
+  power: 'assets/ui/bars/mango.svg',
+  knifeFrame: 'assets/ui/boost/sky.svg',
+  hammerFrame: 'assets/ui/boost/mango.svg',
+  toolActive: 'assets/ui/boost/lime.svg',
+  badge: 'assets/ui/round/grape-idle.svg',
+  scoreBlob: 'assets/ui/score-blob.svg',
+};
+const jellyUI = new Map();
+function imageFor(name) {
+  if (!sources[name]) return;
+  if (!jellyUI.has(name)) {
     const img = new Image();
-    img.src = src;
-    return [name, img];
-  }),
-);
+    img.decoding = 'async';
+    img.src = sources[name];
+    jellyUI.set(name, img);
+  }
+  return jellyUI.get(name);
+}
+// Keep chapter backgrounds and obstacle atlases off the initial load.
+// Direct resumes also work since draw calls request missing assets.
+imageFor('crown');
+export function prepareArt(chapter) {
+  imageFor(chapter);
+  if (chapter === 'rainforest') imageFor('jungle');
+  if (chapter === 'winter') imageFor('snowman');
+  if (chapter === 'rainforest' || chapter === 'reef') imageFor('iceSprout');
+}
+
 // Source rectangles include a few transparent pixels around the bevels.
 const jungleFrames = {
   relic: [26, 31, 228, 227], brick: [293, 83, 248, 146], spring: [562, 54, 256, 197],
@@ -36,14 +51,14 @@ const jungleFrames = {
   bud: [7, 619, 272, 132], amber: [283, 552, 261, 257], jade: [557, 551, 265, 257],
 };
 export function jungleSprite(name, x, y, w, h) {
-  const img = jellyUI.jungle;
+  const img = imageFor('jungle');
   if (!img.complete || !img.naturalWidth) return false;
   C.drawImage(img, ...jungleFrames[name], x, y, w, h);
   return true;
 }
 
 function jellyImage(name, x, y, w, h) {
-  const img = jellyUI[name];
+  const img = imageFor(name);
   if (!img?.complete || !img.naturalWidth) return false;
   C.drawImage(img, x, y, w, h);
   return true;
@@ -222,7 +237,7 @@ function bubbleTool(i, active) {
 }
 // Crop the base as the tip rises, keeping the leaves at their natural scale.
 export function sproutStem(x, top, height) {
-  const img = jellyUI.iceSprout;
+  const img = imageFor('iceSprout');
   if (!img.complete || !img.naturalWidth) return false;
   const scale = 24 / 80;
   const length = Math.min(height / scale, 580);
@@ -238,7 +253,7 @@ function ice(j) {
   C.save();
   C.translate(j.x, j.y);
   C.scale((j.r + 3) / 40, (j.r + 3) / 40);
-  const img = jellyUI.iceSprout;
+  const img = imageFor('iceSprout');
   if (img.complete && img.naturalWidth) {
     box(-35, -35, 70, 70, 10, grad(-35, 70, '#ccffff52', '#9feaff0a', '#599aff40'));
     C.globalAlpha *= 0.82;

@@ -19,6 +19,13 @@ import { trails, afterglow, drawHeart } from './sparkles.js';
 import { rewards, drawUltra } from './rewards.js';
 
 function scenery() {
+  // Drop the previous world's meshes when leaving play, even if the
+  // next scene never draws a pile (e.g. returning to the level map).
+  if (layer) {
+    layer.width = layer.height = 0;
+    layer = cachedItems = null;
+    quietFrames = 0;
+  }
   beginFrame();
   sea();
   if (screen.page === 'map') {
@@ -81,7 +88,7 @@ function drawPile() {
   const items = session.items;
   // Between two endless bonus pops the pile is frozen. Removing a blob
   // replaces the items array, which invalidates the layer automatically.
-  const frozen = !!session.sweep?.queue;
+  const frozen = !!session.sweep?.queue || (session.finishing && !session.ultra?.fast);
   if ((!session.resting && !frozen) || items.length < 8 ||
       items.some((j) => j.poke || (!frozen && (!j.skinSettled || j.sc !== 1)))) {
     cachedItems = null;
@@ -89,7 +96,7 @@ function drawPile() {
     paintPile();
     return;
   }
-  if (quietFrames < 24) {
+  if (!frozen && quietFrames < 24) {
     quietFrames++;
     paintPile();
     return;

@@ -50,11 +50,28 @@ export function winterSpawn() {
 
 // Bond the two touching surface particles. Their contact stays attached
 // even as the bodies flatten, roll or get lifted by the pile.
+// Group particle contacts by owner. A link removal always replaces the
+// links array, including during magnet use, pruning and save restoration.
+const neighbours = new WeakMap();
+function linked(links, a, b) {
+  let index = neighbours.get(links);
+  if (!index) {
+    index = { size: 0, owners: new Map() };
+    neighbours.set(links, index);
+  }
+  while (index.size < links.length) {
+    const { bodyA, bodyB } = links[index.size++];
+    const x = bodyA.owner, y = bodyB.owner;
+    if (!index.owners.has(x)) index.owners.set(x, new Set());
+    index.owners.get(x).add(y);
+  }
+  return index.owners.get(a)?.has(b) || index.owners.get(b)?.has(a);
+}
+
 export function stick(a,b) {
   if (!a || !b || a===b || a.gone || b.gone || (a.v===b.v && !a.gift && !b.gift)) return;
   const links = s.winter.links;
-  if (links.some(({bodyA:x,bodyB:y}) =>
-    (x.owner===a && y.owner===b) || (x.owner===b && y.owner===a))) return;
+  if (linked(links, a, b)) return;
   let bodyA,bodyB,best=Infinity;
   for (const x of a.parts) for (const y of b.parts) {
     const d=(x.position.x-y.position.x)**2+(x.position.y-y.position.y)**2;

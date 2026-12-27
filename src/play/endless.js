@@ -114,7 +114,10 @@ export function advanceUltra() {
   checkVictory();
   u.hearts.push({ x: j.x, y: j.y, start: time.now, sign: u.index % 2 ? 1 : -1 });
   removeBlob(j);
-  pruneRemoved();
+  // Physics never resumes after the finale. Shrink the drawing list on
+  // each pop, then prune the particle and constraint arrays just once.
+  if (u.index === u.queue.length) pruneRemoved();
+  else session.items = session.items.filter(item => item !== j);
   rewards.burst(j.x, j.y, j.r, pal(j.v).base);
   const remaining = 1 - u.index / u.queue.length;
   // Preserve the slow opening, then shorten the tail on crowded boards.

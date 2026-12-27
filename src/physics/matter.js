@@ -48,20 +48,22 @@ export function optimizeContacts(engine) {
   denseWorlds.set(engine.pairs.list, { rows: [], ready: false });
 }
 Resolver.preSolveVelocity = function prepare(pairs) {
-  prepareVelocity(pairs);
   const cache = denseWorlds.get(pairs);
-  if (!cache) return;
+  if (!cache) return prepareVelocity(pairs);
   cache.ready = false;
   const rows = cache.rows;
   rows.length = pairs.length < 160 ? 0 : pairs.length;
-  if (!rows.length) return;
+  if (!rows.length) return prepareVelocity(pairs);
   for (let i = 0; i < pairs.length; i++) {
     const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
     if (!pair.isActive || pair.isSensor || a.inverseInertia || b.inverseInertia ||
         a.angle !== a.anglePrev || b.angle !== b.anglePrev || a.isSleeping || b.isSleeping) {
       rows.length = 0;
-      return;
+      return prepareVelocity(pairs);
     }
+  }
+  for (let i = 0; i < pairs.length; i++) {
+    const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
     const r = rows[i] ??= {};
     r.p = a.position;
     r.q = b.position;
@@ -79,6 +81,17 @@ Resolver.preSolveVelocity = function prepare(pairs) {
     r.separation = pair.separation;
     r.friction = pair.friction;
     r.grip = pair.friction * pair.frictionStatic;
+    // Warm-start only translations here. All inverse inertias are zero.
+    for (let k = 0; k < r.contacts.length; k++) {
+      const contact = r.contacts[k];
+      const n = contact.normalImpulse, t = contact.tangentImpulse;
+      if (!n && !t) continue;
+      const dx = r.nx * n + r.tx * t, dy = r.ny * n + r.ty * t;
+      r.u.x += dx * r.ma;
+      r.u.y += dy * r.ma;
+      r.v.x -= dx * r.mb;
+      r.v.y -= dy * r.mb;
+    }
   }
   cache.ready = true;
 };
@@ -203,4 +216,52 @@ Resolver.solvePosition = function positions(pairs, delta, damping) {
     r.b.x -= x * r.mb;
     r.b.y -= y * r.mb;
   }
+};
+// Keep pair keys numeric while both ids fit in 16 bits. The ordered
+// combination is unique and exactly representable even in a long run.
+const { Pair, Pairs } = globalThis.Matter;
+const originalId = Pair.id;
+Pair.id = function pairId(a, b) {
+  if (!a.jellyParticle || !b.jellyParticle || a.id >= 65536 || b.id >= 65536)
+    return originalId(a, b);
+  const larger = Math.max(a.id,b.id);
+  return larger * larger + Math.min(a.id,b.id);
+};
+
+// Compact ended contacts once rather than splicing the middle of a large
+// array for each disappearance. Keep list order and the three event queues.
+const updatePairs = Pairs.update;
+Pairs.update = function update(pairs, collisions, timestamp) {
+  const { list, table, collisionStart, collisionEnd, collisionActive } = pairs;
+  if (!denseWorlds.has(list) || list.length < 96) return updatePairs(pairs, collisions, timestamp);
+  collisionStart.length = collisionEnd.length = collisionActive.length = 0;
+  for (let i = 0; i < list.length; i++) list[i].confirmedActive = false;
+  for (let i = 0; i < collisions.length; i++) {
+    const collision = collisions[i];
+    let pair = collision.pair;
+    if (pair) {
+      (pair.isActive ? collisionActive : collisionStart).push(pair);
+      Pair.update(pair, collision, timestamp);
+      pair.confirmedActive = true;
+    } else {
+      pair = Pair.create(collision, timestamp);
+      table[pair.id] = pair;
+      collisionStart.push(pair);
+      list.push(pair);
+    }
+  }
+  let live = 0;
+  for (let i = 0; i < list.length; i++) {
+    const pair = list[i];
+    if (!pair.confirmedActive) {
+      Pair.setActive(pair, false, timestamp);
+      collisionEnd.push(pair);
+      if (!pair.collision.bodyA.isSleeping && !pair.collision.bodyB.isSleeping) {
+        delete table[pair.id];
+        continue;
+      }
+    }
+    list[live++] = pair;
+  }
+  list.length = live;
 };

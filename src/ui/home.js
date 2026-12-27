@@ -20,6 +20,7 @@ const toys = [
   return j;
 });
 let held = null;
+export const homeInteracting = () => !!held;
 
 function drawHome() {
   const now = performance.now();
