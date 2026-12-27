@@ -255,7 +255,7 @@ function panel() {
     label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собирай цепочки слияний и побей рекорд', 180, 686, 13);
   else if (session.sweep?.index) {
     const { points, award, lastPop } = session.sweep;
-    const total = points - award + countUp(award, time.now - lastPop);
+    const total = points - award + countUp(award, time.now - lastPop, Math.min(.36, (session.sweep.duration ?? .8) * .55));
     label('За серию  +' + total, 180, 686, 18, '#89ffde');
   } else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
