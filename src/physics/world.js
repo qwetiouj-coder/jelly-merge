@@ -10,7 +10,7 @@ import {
   platforms,
   switchGravity,
 } from '../core/rules.js';
-import { FPS, SUBSTEPS, clamp, session } from '../core/state.js';
+import { PHYSICS_MS, FPS, clamp, session } from '../core/state.js';
 import { FLOOR, H, L, W, viewWidth } from '../core/viewport.js';
 import { Bodies, Body, Composite, Engine, optimizeContacts } from './matter.js';
 import { turnGears } from './finale.js';
@@ -149,7 +149,7 @@ function stepWorld(engine, seconds) {
   motion(engine, seconds);
   if (engine.wild?.gears) turnGears(engine.wild.gears);
   if (engine.rotor) rotateCross(engine);
-  Engine.update(engine, 1000 / (FPS * SUBSTEPS));
+  Engine.update(engine, PHYSICS_MS);
 }
 
 export { build, stepWorld, updateMotion };

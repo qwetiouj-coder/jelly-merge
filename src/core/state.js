@@ -2,6 +2,8 @@ import { Mode } from './modes.js';
 const STEP = 10000;
 const FPS = 60;
 const SUBSTEPS = 2;
+// Speed up motion only. Game clocks, cooldowns and loss timers stay at 60 Hz.
+export const PHYSICS_MS = 1000 * 1.15 / (FPS * SUBSTEPS);
 const LOSS_TICKS = 2.5 * FPS;
 const screen = { page: 'home', selected: 1 };
 const time = { now: 0 };
@@ -47,6 +49,8 @@ function createSession(level) {
     deck: [],
     bag: [],
     secondaryBag: [],
+    difficultDraws: 0,
+    secondaryDifficultDraws: 0,
     paused: false,
     dead: false,
     won: false,

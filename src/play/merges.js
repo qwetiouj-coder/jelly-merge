@@ -16,12 +16,27 @@ import { rewards } from '../render/rewards.js';
 
 import { mergeSound } from '../sound/effects.js';
 
+// Ignore contacts inside a paired projectile. Walls, obstacles and other
+// blobs consume the shot's one opportunity, even if they do not merge.
+function firstContact(j, other) {
+  if (!j?.shotId || j.firstHit !== undefined || other?.shotId === j.shotId) return;
+  j.firstHit = other && !session.vortex && !j.portalUntil ? other.id : 0;
+  j.hitAge = j.age;
+}
+function direct(j, other) {
+  // canMerge waits for newborn bodies to clear their first two frames.
+  return j.firstHit === other.id && j.age <= Math.max(2,j.hitAge);
+}
 function touch(p) {
   contact(p);
   if (session.mode === Mode.STICKY) sticky(p);
   const a = p.bodyA.owner,
     b = p.bodyB.owner;
 
+  if (a !== b) {
+    firstContact(a,b);
+    firstContact(b,a);
+  }
   if (p.bodyA.collector || p.bodyB.collector) {
     const j = a || b;
     if (j && !j.gone) {
@@ -37,15 +52,15 @@ function touch(p) {
   }
   if (canMerge(a, b)) {
     a.gone = b.gone = true;
-    session.merges.push([a, b]);
+    session.merges.push([a, b, direct(a,b) || direct(b,a)]);
   }
 }
-function mergeEffects(n, award) {
+function mergeEffects(n, award, precise) {
   const { x, y, v } = n;
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
   mergeSound(v, session.combo);
-  rewards.merge(x, y, n.r, v, session.combo, award);
+  rewards.merge(x, y, n.r, v, session.combo, award, precise);
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   // Keep the rings and score feedback on every merge. Limit only the
   // decorative spray when several large chains happen at once.
@@ -88,7 +103,7 @@ function doMerges() {
     }
     drop.pending.length = 0;
   }
-  for (const [a, b] of session.merges) {
+  for (const [a, b, precise] of session.merges) {
     sync(a);
     sync(b);
     const ma = a.r * a.r,
@@ -127,12 +142,13 @@ function doMerges() {
     session.mergesMade++;
     trackMerge(v, session.combo);
     session.peakCombo = Math.max(session.peakCombo, session.combo);
-    const award = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
+    const base = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
+    const award = precise ? base * 1.5 : base;
     addScore(award);
     session.bestBlob = Math.max(session.bestBlob, v);
     damageStones(n);
 
-    mergeEffects(n, award);
+    mergeEffects(n, award, precise);
   }
   session.merges.length = 0;
   pruneRemoved();

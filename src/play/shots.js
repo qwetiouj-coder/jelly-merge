@@ -32,7 +32,7 @@ function nextShotValue() {
   if (session.blitz || session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
   if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
   if (session.mode === Mode.TUTORIAL && !session.shots) return 4;
-  return drawValue(session);
+  return drawValue(session, session.bag, L);
 }
 // A chain can change the stage while aiming or waiting for the next shot.
 // Only unlaunched blobs change. Keep the gesture and clamp the larger radius.
@@ -68,7 +68,7 @@ function spawn() {
   );
   if (session.mode === Mode.DIVIDER) {
     session.twin = createBlob(265.5, TOP, session.rightNext);
-    session.rightNext = drawValue(session, session.secondaryBag);
+    session.rightNext = drawValue(session, session.secondaryBag, L);
     session.previewB = createBlob(322, 106, session.rightNext);
   }
   session.current.masked = session.mode === Mode.MYSTERY;
@@ -80,7 +80,7 @@ function spawn() {
   if (session.current.masked) session.current.r = 31;
   session.bonus = session.mode === Mode.EXTRA_SHOT && Math.random() < 0.5;
   if (session.mode === Mode.EXTRA_SHOT)
-    session.twin = session.bonus ? createBlob(270, TOP, drawValue(session, session.secondaryBag)) : null;
+    session.twin = session.bonus ? createBlob(270, TOP, drawValue(session, session.secondaryBag, L)) : null;
   if (session.bonus) session.current.x = 105;
   session.current.wild = session.wildNext;
   session.wildNext = session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
@@ -106,6 +106,7 @@ function launch(world, pj) {
   const j = createBlob(pj.x, TOP, pj.v, false, pj.shape);
   if (session.mode === Mode.DARK && world === session.engine.world)
     j.lit = session.shots % 3 === 0 || Math.random() < 0.25;
+  if (world === session.engine.world && !pj.gift) j.shotId = session.shots + 1;
   if (session.mode === Mode.SLEEPY) j.thrown = true;
   if (session.mode === Mode.METEORS) j.meteor = true;
   if (pj.gift) j.gift = true;
@@ -165,7 +166,7 @@ function* forecast(pj, batch) {
     stepWorld(sim, start + (i + 1) / (FPS * SUBSTEPS));
     if (session.mode === Mode.WATER && j.hub.velocity.y < 0) stop = true;
     if (j.caught || j.rope) stop = true;
-    if (i % SUBSTEPS === 0 || stop) {
+    if ((i + 1) % SUBSTEPS === 0 || stop) {
       sync(j);
       points.push([j.x, j.y]);
       if (session.mode === Mode.PIPES) {

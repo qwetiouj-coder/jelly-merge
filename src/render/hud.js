@@ -322,7 +322,7 @@ function panel() {
   else if (fanLevel()) label('До порыва · ' + Math.max(0, session.fanAt - session.score), 180, 687, 13);
   else
     label(
-      session.shots ? 'Коснись пустого места или потяни' : 'Тяни в сторону броска и отпусти',
+      session.shots ? 'Попади в пару первым касанием · +50% очков' : 'Тяни в сторону броска и отпусти',
       180,
       686,
       13,
@@ -347,7 +347,7 @@ function trajectory(pj, guide) {
   for (const [x, y] of guide) {
     if (y >= firstPossibleHit && hitsPile(x, y, pj.r)) break;
     const step = Math.hypot(x - lastX, y - lastY);
-    if (dist + step >= 13) {
+    while (dist + step >= 13) {
       const k = (13 - dist) / step;
       dot(
         lastX + (x - lastX) * k,

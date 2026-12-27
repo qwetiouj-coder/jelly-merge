@@ -31,7 +31,7 @@ function settle() {
     wakePile();
     return;
   }
-  if (++session.quiet >= 32) {
+  if (++session.quiet >= 26) {
     if (session.engine.rotor && crossNearPile()) return;
     session.resting = true;
     for (const j of session.items) {

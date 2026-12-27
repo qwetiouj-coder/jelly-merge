@@ -20,6 +20,10 @@ const { session:s, screen, time } = await import('../src/core/state.js');
 const { reset, tick } = await import('../src/play/session.js');
 const { bindInput } = await import('../src/play/input.js');
 const { goal } = await import('../src/core/balance.js');
+// Compare placement strategies without changing the engine or the launch rate.
+// Example: STRATEGY=center SHOT_TICKS=34 node tests/playtest.mjs 0 7 12 47 66
+const strategy = process.env.STRATEGY || 'aim';
+assert.ok(['aim','center','scatter'].includes(strategy));
 const interval = Number(process.env.SHOT_TICKS || 40);
 assert.ok(Number.isInteger(interval) && interval >= 34);
 const { lastLevel } = await import('../src/core/cloud.js');
@@ -46,9 +50,12 @@ function aim() {
     const score=top+(match ? 550-Math.abs(x-hit.x)*3 : 0)+Math.random()*18;
     if(score>best) { target=x; best=score; }
   }
+  // Keep the random draws above identical for all three policies.
+  if (strategy==='center') target=180;
+  if (strategy==='scatter') target=28+((s.shots*137)%304);
   const e={button:0,pointerId:1,clientX:target,clientY:153};
   node.onpointerdown(e);
-  node.onpointerup({...e,clientY:268});
+  node.onpointerup({...e,clientY:strategy==='aim'?268:153});
 }
 function attempt(mode, trial) {
   let seed=127+mode*731+trial*569;

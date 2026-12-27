@@ -1,7 +1,7 @@
 import { quakeGravity } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { floorY, insetAt, radiusFor } from '../core/rules.js';
-import { FPS, SUBSTEPS, input, session } from '../core/state.js';
+import { FPS, PHYSICS_MS, SUBSTEPS, input, session } from '../core/state.js';
 import { L, TOP, W } from '../core/viewport.js';
 import { AIR_DRAG, bead, profile } from './blobs.js';
 import { density, dragInWater, liftInWater, submerged } from './water.js';
@@ -21,7 +21,7 @@ function freeFlight(pj, speed, limit) {
   if (session.wind || engine.shelves || engine.float || mode === Mode.LEDGES ||
       mode === Mode.SLOPE || mode === Mode.GRAVITY) return null;
   const gravity = engine.gravity;
-  const dt = 1000 / (FPS * SUBSTEPS);
+  const dt = PHYSICS_MS;
   const scale = dt / globalThis.Matter.Common._baseDelta;
   const drag = 1 - AIR_DRAG * scale;
   const fall = gravity.y * gravity.scale * dt * dt;
@@ -50,11 +50,11 @@ function freeFlight(pj, speed, limit) {
     vy = vy * (drag - friction) + fall * (depth ? 1 - liftInWater(depth, rho) : 1);
     x += vx;
     y += vy;
-    const inset = engine.sides ? insetAt(elapsed + (i + 1) * dt / 1000) : 0;
+    const inset = engine.sides ? insetAt(elapsed + (i + 1) / (FPS * SUBSTEPS)) : 0;
     const wall = x <= left + width + inset || x >= right - width - inset;
     if (wall && !engine.rotor) return null;
     const hit = wall || y >= floor || (depth && vy <= 0) || (engine.rotor && hitsCross(x, y, r, i + 1));
-    if (i % SUBSTEPS === 0 || hit) points.push([x, y]);
+    if ((i + 1) % SUBSTEPS === 0 || hit) points.push([x, y]);
     if (hit) break;
   }
   return points;
