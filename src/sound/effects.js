@@ -10,9 +10,9 @@ const voices = new Set();
 // Includes queued notes. Keep reward cues and the last bonus audible even
 // if impact and merge samples from the same physics tick are still playing.
 const maxVoices = 12;
-const priority = { contact: 0, pop: 1, throw: 2, combo: 2, accent: 3, bell: 4, tap: 4 };
-const limits = { contact: 2, pop: 2, throw: 2, combo: 3, accent: 11, bell: 1, tap: 1 };
-const trims = { contact: .24, pop: .31, throw: .29, combo: .70, accent: .82, bell: 1, tap: .86 };
+const priority = { speech: 5, contact: 0, pop: 1, throw: 2, combo: 2, accent: 3, bell: 4, tap: 4 };
+const limits = { speech: 1, contact: 2, pop: 2, throw: 2, combo: 3, accent: 11, bell: 1, tap: 1 };
+const trims = { speech: 1, contact: .24, pop: .31, throw: .29, combo: .70, accent: .82, bell: 1, tap: .86 };
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
 const extraSlime = ['impact', 'splat', 'swipe'];
@@ -88,6 +88,7 @@ function unlock() {
       blobFilter.frequency.value = 2400;
       blobFilter.gain.value = -8;
       blobFilter.connect(effects);
+      cheers.forEach(loadEffect);
       ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, inGame, endGame, victory].forEach(loadEffect);
     } catch {
       ctx = null;
@@ -244,7 +245,7 @@ export function silenceGame() {
   release();
   for (const voice of voices) if (voice.group !== 'tap') fade(voice, ctx.currentTime);
   nextHit = nextMerge = nextBounce = nextBell = nextArrival = 0;
-  lastAccent = lastRank = -1;
+  lastAccent = -1;
   duckMusic(0);
 }
 
@@ -403,44 +404,21 @@ export function arrivalSound(value) {
   accent('gem', 0.49, pitch(degree(rank) + 7), 0.135);
 }
 
-let lastAccent = -1, lastRank = -1;
-function milestone(value) {
-  const rank = Math.min(6, Math.log2(value) - 8);
-  const t = ctx.currentTime;
-  // A larger merge always wins over a simultaneous smaller one.
-  if (t - lastAccent < 0.23 && rank <= lastRank) return;
-  clearVoices('accent');
+const cheers = ['voice_great', 'voice_perfect', 'voice_awesome', 'voice_legendary', 'voice_wow'];
+let lastAccent = -1;
+export function cheer(rank) {
+  const name = cheers[rank];
+  if (!audible() || !bank.has(name)) return;
   clearVoices('combo');
-  duckMusic(.42);
-  const level = .87;
-  lastAccent = t;
-  lastRank = rank;
-  if (bank.has(inGame)) {
-    duckMusic(.8);
-    return accent(inGame, .75);
-  }
-  const rise = Math.min(4, rank);
-  accent('swell', level, 1.23 - rise * 0.1);
-  accent('lift', level * 0.57, 0.93 + 0.08 * rise, 0.089);
-  const run = [0, 4, 7, 12, 16, 19, 24];
-  const count = 3 + rise;
-  const interval = 0.078 - 0.007 * rise;
-  for (let i = 0; i < count; i++) {
-    accent('gem', level * (0.75 - i * 0.046), pitch(run[i]), 0.065 + interval * i);
-  }
-  const end = 0.065 + (count - 1) * interval;
-  accent('glass', level * 0.61, 392 / 659.25 * pitch(run[count - 1]), end);
-  if (rank >= 3) accent('gem', level * 0.58, 1, end + 0.028);
+  lastAccent = ctx.currentTime;
+  duckMusic(bank.get(name).duration);
+  sound(name, [1.12, .91, 1.04, 1.1, 1.4][rank], 1, 0, 'speech');
 }
 
 const notes = [0, 2, 4, 7, 9, 12, 14, 16];
 export function mergeSound(value, combo) {
   if (!audible()) return;
   const t = ctx.currentTime;
-  if (value >= 256 && session.mode !== Mode.ENDLESS) {
-    milestone(value);
-    return;
-  }
   if (nextMerge > t + .06 || t - lastAccent < .1) return;
   const delay = Math.max(0, nextMerge - t);
   nextMerge = t + delay + .075;
