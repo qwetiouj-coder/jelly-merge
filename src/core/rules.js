@@ -115,8 +115,17 @@ const sizes = {
   [Mode.PYRAMID]: 0.85,
   [Mode.BRIDGE]: 0.76,
 };
-const radiusFor = (v) =>
-  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : session.mode === Mode.ENDLESS ? session.fieldScale : specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
+// Reduce spare space only where moving mechanisms redistribute the pile.
+const mixing = new Set([Mode.FAN, Mode.CROSS, Mode.TRAMPOLINE, Mode.GRAVITY,
+  Mode.BUBBLE, Mode.MOON_FAN, Mode.GEYSER, Mode.QUAKE, Mode.GEARS,
+  Mode.GRUMPY, Mode.BLACK_HOLE, Mode.BLIZZARD, Mode.CHRISTMAS]);
+function radiusFor(v) {
+  const base = 15 + 6.6 * Math.log2(v);
+  if (screen.page) return base;
+  if (session.mode === Mode.ENDLESS) return base * session.fieldScale;
+  const scale = specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1;
+  return base * scale * (mixing.has(session.mode) ? 1.07 : 1);
+}
 
 function randomShape() {
   if (session.winter) return Math.random() < .28 ? 'cane' : 'circle';

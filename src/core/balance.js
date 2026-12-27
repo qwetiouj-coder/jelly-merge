@@ -50,9 +50,66 @@ function distribution(mode, score) {
   return mode <= Mode.ROW ? starter : standard;
 }
 
-export function drawValue(s, bag = s.bag) {
-  if (!bag.length) bag.push(...(s.mode === Mode.BRIDGE && s.engine.bridge
-    ? bridge : distribution(s.mode, s.score)));
-  const index = Math.floor(Math.random() * bag.length);
-  return bag.splice(index, 1)[0];
+// Estimate an open shot by probing the top of the pile at several offsets.
+// This is a snapshot for the NEXT preview, not a guarantee about moving bodies.
+function exposed(target, items, left, right) {
+  const r = target.r;
+  for (const offset of [0, -.85, .85, -1.4, 1.4]) {
+    const x = target.x + offset*r;
+    if (x < left+r || x > right-r) continue;
+    const y = target.y - Math.sqrt(4-offset*offset)*r;
+    let blocked = false;
+    for (const item of items) {
+      if (item === target || item.y - item.r - r >= y) continue;
+      const dx = item.x-x, dy = Math.max(0,item.y-y);
+      if (dx*dx + dy*dy < (r+item.r)**2) {
+        blocked = true;
+        break;
+      }
+    }
+    if (!blocked) return true;
+  }
+  return false;
+}
+
+function category(value, items, left, right) {
+  let present = false;
+  for (const j of items) {
+    if (j.gray || j.ice || j.cursed || j.gift || j.rain || j.asleep || (j.v!==value && !j.wild)) continue;
+    present = true;
+    if (exposed(j,items,left,right)) return 0;
+  }
+  return present ? 1 : 2;
+}
+
+export function drawValue(s, bag = s.bag, edge = 6) {
+  const pool = s.mode === Mode.BRIDGE && s.engine.bridge ? bridge : distribution(s.mode,s.score);
+  if (!bag.length) bag.push(...pool);
+  const take = list => list[Math.floor(Math.random()*list.length)];
+  // Leave the tutorial, bespoke sequences and wildcard previews alone.
+  if (!s.items?.length || s.blitz || s.wildNext || pool === lesson || pool === collector ||
+      pool === monkey || pool === bridge || pool === gold || s.mode === Mode.MYSTERY) {
+    return bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+  }
+  const secondary = bag === s.secondaryBag;
+  const split = s.mode === Mode.DIVIDER;
+  const left = split && secondary ? 185 : edge;
+  const right = split && !secondary ? 175 : 360-edge;
+  const items = s.items.filter(j=>!j.gone && (!split || j.side === (secondary ? 1 : -1)));
+  const groups = [[],[],[]];
+  const seen = new Map();
+  for (const v of bag) {
+    if (!seen.has(v)) seen.set(v,category(v,items,left,right));
+    groups[seen.get(v)].push(v);
+  }
+  const key = secondary ? 'secondaryDifficultDraws' : 'difficultDraws';
+  const streak = s[key] || 0;
+  // 40 / 40 / 20, renormalized over nonempty buckets. Never modify a
+  // committed preview. After two hard draws favour a visible pair.
+  const weights = groups.map((g,i)=>g.length ? [2,2,1][i] : 0);
+  const roll = Math.random()*(weights[0]+weights[1]+weights[2]);
+  const kind = groups[0].length && streak >= 2 ? 0 :
+    roll < weights[0] ? 0 : roll < weights[0]+weights[1] ? 1 : 2;
+  s[key] = kind === 0 ? 0 : Math.min(2,streak+1);
+  return bag.splice(bag.indexOf(take(groups[kind])),1)[0];
 }

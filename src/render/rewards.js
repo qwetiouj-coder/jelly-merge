@@ -14,12 +14,13 @@ const rewards = (() => {
   });
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
   let bursts = [],
+    precision = null,
     popup = null,
     banner = null;
   function reset() {
     resetSparkles();
     bursts = [];
-    popup = banner = null;
+    precision = popup = banner = null;
   }
   function burst(x, y, r, color, rank = -1) {
     bursts.push({
@@ -46,7 +47,8 @@ const rewards = (() => {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
       } catch {}
   }
-  function merge(x, y, r, v, chain, award = v * chain) {
+  function merge(x, y, r, v, chain, award = v * chain, precise = false) {
+    if (precise) precision = {x, y:y-r-48, start:time.now};
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     if (rank >= 0) celebrate(x, y, r, rank, chain);
     // A chain owns a single label. The actual score has already been
@@ -247,7 +249,8 @@ const rewards = (() => {
   }
   function overlay(hideBanner = false) {
     if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
-    if (!banner && !bursts.length && !popup) return;
+    if (precision && (hideBanner || time.now - precision.start >= .75)) precision = null;
+    if (!banner && !bursts.length && !popup && !precision) return;
     C.save();
     C.beginPath();
     C.roundRect(L - 1, 82, W - 2 * L + 2, 582, 26);
@@ -272,6 +275,23 @@ const rewards = (() => {
     bursts.length = count;
     C.restore();
     if (popup && !popup.banner) floatingPoints();
+    if (precision) {
+      const t = time.now - precision.start;
+      const x = clamp(precision.x, L+61, W-L-61);
+      let y = Math.max(150, precision.y - (reduced.matches ? 0 : t*26));
+      if (banner && y > banner.baseY-65 && y < banner.baseY+160) y = banner.baseY-80;
+      C.save();
+      C.globalAlpha = Math.min(1,(.75-t)/.22);
+      C.textAlign = 'center';
+      C.font = '700 17px Oswald,system-ui';
+      C.strokeStyle = '#24205d';
+      C.lineWidth = 5;
+      C.lineJoin = 'round';
+      C.strokeText('ТОЧНО! +50%', x, y);
+      C.fillStyle = '#a0ffdd';
+      C.fillText('ТОЧНО! +50%', x, y);
+      C.restore();
+    }
     if (!banner || hideBanner) return;
     const { rank, start, baseY, chain } = banner,
       u = time.now - start,

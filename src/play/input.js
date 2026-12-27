@@ -63,18 +63,18 @@ function move(e) {
   }
   if (input.drag.poke) {
     const d = input.drag;
-    if (!session.current || Math.hypot(x - d.x, y - d.y) < 8) return;
+    if (!session.current || Math.hypot(x - d.x, y - d.y) < 6) return;
     startAim(d.id, d.x, d.y);
   }
   const u = x - input.drag.x,
     // A thumb near the bottom can build power without leaving the screen.
     v = input.drag.y >= 430 ? Math.abs(y - input.drag.y) : Math.max(0, y - input.drag.y),
     d = Math.hypot(u, v);
-  const power = clamp((d - 5) / 115, 0, 1);
+  const power = clamp((d - 3) / 110, 0, 1);
   const origin = session.winter?.center ?? session.current;
   const edge = (u < 0 ? origin.x : W - origin.x) - L - insetAt(session.elapsed),
     limit = Math.min(1.29, Math.asin(Math.min(1, edge / (origin.r + 25 + power * 72))));
-  const angle = clamp(Math.atan2(u, v), -limit, limit);
+  const angle = power ? clamp(Math.atan2(u, v), -limit, limit) : 0;
   const dx = Math.sin(angle), dy = Math.cos(angle);
   if (power === input.power && dx === input.dx && dy === input.dy) return;
   if (power !== input.power) stretch(power);
