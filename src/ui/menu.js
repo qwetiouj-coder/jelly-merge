@@ -1,3 +1,4 @@
+import { flagTasks, openTasks, refreshTasks } from './tasks.js';
 import { bindStatistics } from './statistics.js';
 import { recordAttempt } from '../core/attempts.js';
 import { $, setQuality } from '../core/viewport.js';
@@ -33,6 +34,7 @@ function ranking() {
 }
 
 export function updateHome() {
+  flagTasks();
   const run = checkpoint();
   $('continueRun').hidden = !run;
   $('choices').classList.toggle('saved', !!run);
@@ -107,12 +109,23 @@ export function bindMenu(play, resume, openLocation) {
   bindStatistics();
   const panel = $('preferences');
   const muted = () => $('enableSound').hidden = !player.muted;
-  const titles = {settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
+  function midnight() {
+    const next=new Date();
+    next.setHours(24,0,0,0);
+    setTimeout(()=>{refreshTasks();midnight()},Math.max(1000,next.getTime()-Date.now()+100));
+  }
+  midnight();
+  globalThis.addEventListener('storage',event=>{
+    if (event.key?.endsWith('jtools') || event.key?.endsWith('jelly.tasks.v1')) refreshTasks();
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshTasks()});
+  const titles = {tasks:'Награды',settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
   function open(id) {
     $('statsPane').hidden = true;
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
     $('closePanel').textContent = id === 'skins' ? 'Сохранить' : id === 'special' ? 'Назад' : 'Готово';
+    if (id === 'tasks') openTasks();
     if (id === 'ranking') ranking();
     if (id === 'settings') muted();
     if (id === 'skins') paintSkins();
