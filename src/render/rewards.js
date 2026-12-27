@@ -23,10 +23,12 @@ const rewards = (() => {
     banner = null;
   let qualifying, threshold, triples, shown, wow, freeAt;
   const waiting = [];
+  let pendingWow = null;
   function reset() {
     qualifying = triples = shown = 0;
     threshold = 3;
     freeAt = 0;
+    pendingWow = null;
     wow = null;
     waiting.length = 0;
     resetSparkles();
@@ -51,6 +53,7 @@ const rewards = (() => {
     if (++qualifying < threshold) return false;
     qualifying = 0;
     threshold = 7 - threshold;
+    pendingWow = null;
     enqueue({ x, y, r, rank, chain });
     return true;
   }
@@ -62,6 +65,7 @@ const rewards = (() => {
     if (!waiting.length || time.now < freeAt || speaking()) return;
     const event = waiting.shift();
     const { x, y, r, rank } = event;
+    banner = wow = null;
     const baseY = y < 325 ? 424 : 269;
     cheer(rank);
     if (rank === 4) {
@@ -80,16 +84,19 @@ const rewards = (() => {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
       } catch {}
   }
-  function merge(x, y, r, v, chain, award = v * chain, precise = false) {
+  function merge(x, y, r, v, chain, award = v * chain, precise = false, onBonus = null) {
     if (precise) precision = {x, y:y-r-60, start:time.now};
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     const mini = chain === 3 && ++triples % 2 === 0;
-    if (mini) enqueue({ x, y, r, rank: 4 });
     const main = rank >= 0 && celebrate(x, y, r, rank, chain);
+    // Resolve WOW at frame end so a regular reward on any physics
+    // substep wins before we play audio or award a winter gift.
+    if (main) onBonus?.();
+    else if (mini && !waiting.length && time.now >= freeAt && !speaking())
+      pendingWow = { x, y, r, rank: 4, onBonus };
     // A chain owns a single label. The actual score has already been
     // credited for every merge, including simultaneous contacts.
     popup = { x, y: y - r, value: award, start: time.now, banner: main && banner?.start === time.now && banner.chain === chain ? banner : null };
-    return Number(main) + Number(mini);
   }
 
   function points(value, age, y, size) {
@@ -288,6 +295,14 @@ const rewards = (() => {
     C.restore();
   }
   function overlay(hideBanner = false) {
+    if (pendingWow) {
+      const mini = pendingWow;
+      pendingWow = null;
+      if (!hideBanner) {
+        enqueue(mini);
+        mini.onBonus?.();
+      }
+    }
     if (hideBanner) {
       waiting.length = 0;
       wow = null;
@@ -394,7 +409,7 @@ const rewards = (() => {
     merge,
     field,
     overlay,
-    active: () => speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
+    active: () => !!pendingWow || speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
   };
 })();
 
