@@ -1,3 +1,5 @@
+import { cheer } from '../sound/effects.js';
+import { drawWow } from './wow.js?v=voices127';
 import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
@@ -17,7 +19,14 @@ const rewards = (() => {
     precision = null,
     popup = null,
     banner = null;
+  let qualifying, threshold, triples, shown, wow, freeAt;
+  const waiting = [];
   function reset() {
+    qualifying = triples = shown = 0;
+    threshold = 3;
+    freeAt = 0;
+    wow = null;
+    waiting.length = 0;
     resetSparkles();
     bursts = [];
     precision = popup = banner = null;
@@ -34,14 +43,35 @@ const rewards = (() => {
     });
     if (bursts.length > 16) bursts.shift();
   }
+  // Alternate every three and four eligible merges. The mini cheer has
+  // its own counter and never consumes a regular reward.
   function celebrate(x, y, r, rank, chain = 1) {
+    if (++qualifying < threshold) return false;
+    qualifying = 0;
+    threshold = 7 - threshold;
+    enqueue({ x, y, r, rank, chain });
+    return true;
+  }
+  function enqueue(event) {
+    waiting.push(event);
+    playNext();
+  }
+  function playNext() {
+    if (!waiting.length || time.now < freeAt) return;
+    const event = waiting.shift();
+    const { x, y, r, rank } = event;
+    cheer(rank);
+    if (rank === 4) {
+      wow = { start: time.now, x: clamp(x, L+95, W-L-95), y: clamp(y-r-72, 179, 565) };
+      freeAt = time.now + 1.04;
+      return;
+    }
     burst(x, y, r, colors[rank], rank);
-    if (banner && time.now - banner.start < 0.68 && rank <= banner.rank && chain <= banner.chain) return;
-    const recent = banner && time.now - banner.start < 0.68;
     banner = {
-      rank: recent ? Math.max(rank, banner.rank) : rank, start: time.now, x, y, chain,
-      baseY: recent ? banner.baseY : y < 325 ? 424 : 269,
+      ...event, start: time.now, baseY: y < 325 ? 424 : 269,
+      growth: 1 + .035 * Math.min(shown++, 5),
     };
+    freeAt = time.now + 1.24;
     if (options.vibration && !reduced.matches)
       try {
         navigator.vibrate?.([14 + rank * 8, 35, 10 + rank * 4]);
@@ -50,11 +80,13 @@ const rewards = (() => {
   function merge(x, y, r, v, chain, award = v * chain, precise = false) {
     if (precise) precision = {x, y:y-r-48, start:time.now};
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
-    if (rank >= 0) celebrate(x, y, r, rank, chain);
+    const mini = chain === 3 && ++triples % 2 === 0;
+    if (mini) enqueue({ x, y, r, rank: 4 });
+    const main = rank >= 0 && celebrate(x, y, r, rank, chain);
     // A chain owns a single label. The actual score has already been
     // credited for every merge, including simultaneous contacts.
-    popup = { x, y: y - r, value: award, start: time.now, banner: rank >= 0 ? banner : null };
-    return rank >= 0;
+    popup = { x, y: y - r, value: award, start: time.now, banner: main && banner?.start === time.now && banner.chain === chain ? banner : null };
+    return Number(main) + Number(mini);
   }
 
   function points(value, age, y, size) {
@@ -249,6 +281,15 @@ const rewards = (() => {
     C.restore();
   }
   function overlay(hideBanner = false) {
+    if (hideBanner) {
+      waiting.length = 0;
+      wow = null;
+    } else playNext();
+    if (wow) {
+      const age = time.now - wow.start;
+      if (age >= .72) wow = null;
+      else drawWow(wow.x, wow.y, age, reduced.matches);
+    }
     if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
     if (precision && (hideBanner || time.now - precision.start >= .75)) precision = null;
     if (!banner && !bursts.length && !popup && !precision) return;
@@ -299,8 +340,8 @@ const rewards = (() => {
       img = art[rank];
     fiesta(u, baseY, rank);
     const fade = clamp((1.24 - u) / 0.32, 0, 1);
-    const scale = reduced.matches ? 1 : 1 - Math.exp(-13 * u) * Math.cos(19 * u) * 0.8;
-    const w = (174 + rank * 37) * scale,
+    const scale = reduced.matches ? 1 : 1 - Math.exp(-10 * u) * Math.cos(23 * u) * .84;
+    const w = Math.min(281, (174 + rank * 30) * banner.growth) * scale,
       h = img.naturalWidth ? (w * img.naturalHeight) / img.naturalWidth : 48 * scale;
     C.save();
     C.globalAlpha = fade * Math.min(1, u * 14);
@@ -308,7 +349,7 @@ const rewards = (() => {
     if (img.naturalWidth) C.drawImage(img, -w / 2, -h / 2, w, h);
     else {
       const title = ['GREAT!', 'PERFECT!', 'AWESOME!', 'LEGENDARY!'][rank];
-      C.font = '700 ' + 40 * scale + 'px Oswald,sans-serif';
+      C.font = '700 ' + Math.min(44, 37 * banner.growth) * scale + 'px Oswald,sans-serif';
       C.textAlign = 'center';
       C.textBaseline = 'middle';
       C.strokeStyle = '#35205f';
@@ -333,7 +374,7 @@ const rewards = (() => {
     merge,
     field,
     overlay,
-    active: () => banner && time.now - banner.start < 1.12,
+    active: () => waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
   };
 })();
 

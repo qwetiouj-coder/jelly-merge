@@ -60,10 +60,10 @@ function mergeEffects(n, award, precise) {
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
   mergeSound(v, session.combo);
-  const bonus = rewards.merge(x, y, n.r, v, session.combo, award, precise);
-  if (bonus && session.mode === Mode.CHRISTMAS) {
+  const bonuses = rewards.merge(x, y, n.r, v, session.combo, award, precise);
+  if (bonuses && session.mode === Mode.CHRISTMAS) {
     const w = session.winter;
-    w.pendingGifts = (w.pendingGifts || 0) + 1;
+    w.pendingGifts = (w.pendingGifts || 0) + bonuses;
   }
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   // Keep the rings and score feedback on every merge. Limit only the
