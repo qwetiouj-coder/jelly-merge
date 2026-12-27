@@ -15,7 +15,7 @@ import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
 import { build, stepWorld, updateMotion } from '../physics/world.js';
 import { advanceMagnet } from './boosters.js';
-import { advanceSweep, clearSmall, beginUltra, advanceUltra } from './endless.js';
+import { expandField, advanceSweep, clearSmall, beginUltra, advanceUltra } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
 import { applyForces, spawn, syncOnesStage } from './shots.js';
@@ -134,6 +134,7 @@ function tick() {
     advanceSweep();
     return;
   }
+  expandField();
   if (session.mode === Mode.SWAP && advanceSwap()) return;
   stepPhysics();
   if (session.mode === Mode.ONES) syncOnesStage();

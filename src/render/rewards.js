@@ -204,14 +204,15 @@ const rewards = (() => {
     }
     C.restore();
   }
-  function bonus({ index, award, lastPop }) {
-    const t = time.now - lastPop;
+  function bonus({ index, award, lastPop, duration = BONUS_INTERVAL }) {
+    const age = time.now - lastPop;
+    const t = age * BONUS_INTERVAL / duration;
     const power = Math.min(1, (index - 1) / 8);
     const color = colors[Math.min(index - 1, 3)];
     C.save();
-    fiesta(t, 164, Math.min(3, index - 1));
+    fiesta(age, 164, Math.min(3, index - 1));
     C.translate(W / 2, 163);
-    const fade = clamp((BONUS_INTERVAL - t) / 0.17, 0, 1);
+    const fade = duration < .32 ? 1 : clamp((BONUS_INTERVAL - t) / 0.17, 0, 1);
     C.globalAlpha = fade * fade * (3 - 2 * fade);
     if (!reduced.matches) {
       // Add more glints with each pop, keeping the center clear for the award.
@@ -222,7 +223,7 @@ const rewards = (() => {
         const r = (4 + power * 5) * (0.7 + 0.3 * Math.cos(i + t * 13));
         star(Math.cos(a) * 113 * d, Math.sin(a) * 40 * d, r, i % 2 ? color : '#ffe965');
       }
-      const k = 1 - 0.34 * Math.exp(-13 * t) * Math.cos(24 * t);
+      const k = 1 - Math.min(.34, duration * .5) * Math.exp(-13 * t) * Math.cos(24 * t);
       C.scale(k, k);
     }
     C.lineJoin = 'round';
@@ -240,8 +241,8 @@ const rewards = (() => {
       C.fillText(text, 0, y);
     }
     title('БОНУС', -6, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
-    badge(index + 1, 53, t, 0.9);
-    points(award, t, 117, 41);
+    badge(index + 1, 53, duration < .32 ? t + .36 : t, 0.9);
+    points(award, duration < .32 ? t + .36 : t, 117, 41);
     C.restore();
   }
   function overlay(hideBanner = false) {

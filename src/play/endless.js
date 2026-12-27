@@ -4,13 +4,56 @@ import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { goalReached } from '../core/rules.js';
 import { addScore, saveVictory, grantTool } from '../core/storage.js';
-import { pruneRemoved, removeBlob } from '../physics/blobs.js';
+import { Body } from '../physics/matter.js';
+import { pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
 import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
 
 const popTicks = Math.round(BONUS_INTERVAL * FPS);
+
+// A large sweep gets up to speed sooner. Keep the final award readable.
+function sweepDelay(index, count) {
+  if (index === count) return count === 1 ? popTicks : Math.round(.42 * FPS);
+  const pace = Math.min(1, count / 20);
+  return Math.round(6 + (popTicks - 6) * Math.exp(-(.24 + .22 * pace) * (index - 1 + pace)));
+}
+
+// Shrink in place, keeping body identities, velocities and contacts intact.
+// Store progress in the run so a mid-transition save resumes at the same size.
+export function expandField() {
+  if (session.mode || session.blitz || session.score < 100000 || session.fieldScale <= .8) return;
+  const frame = ++session.zoomTicks;
+  if (frame % 3) return;
+  const u = Math.min(1, frame / 45);
+  const next = 1 - .2 * u * u * (3 - 2 * u);
+  const ratio = next / session.fieldScale;
+  session.fieldScale = next;
+  wakePile();
+  for (const j of session.items) {
+    j.r *= ratio;
+    j.compliance = Math.max(0, Math.min(1.8, (j.r - 25) / 24));
+    for (const p of j.hard ? j.parts : [...j.parts, j.hub]) {
+      const {x,y} = p.position;
+      Body.scale(p, ratio, ratio);
+      Body.setPosition(p, {x:j.x + (x-j.x)*ratio, y:j.y + (y-j.y)*ratio});
+      if (!j.hard) {
+        Body.setInertia(p, Infinity);
+        p.restitution = .12 + .005 * j.r;
+      }
+    }
+    for (const c of j.cons) {
+      c.rest *= ratio;
+      c.length *= ratio;
+      c.base = .052 + j.r * .00065;
+    }
+    sync(j);
+  }
+  if (session.current) session.current.r *= ratio;
+  if (session.preview) session.preview.r *= ratio;
+  session.dirty = true;
+}
 
 // Reserve the milestone once, but let falling blobs and new merges finish first.
 function clearSmall() {
@@ -69,7 +112,8 @@ function advanceSweep() {
   s.points += s.award;
   s.lastPop = time.now;
   sweepSound(s.index);
-  s.ticks = popTicks;
+  s.ticks = sweepDelay(s.index, s.queue.length);
+  s.duration = s.ticks / FPS;
   rewards.burst(j.x, j.y, j.r, pal(j.v).base, Math.min(3, s.index - 1));
 }
 

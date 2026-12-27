@@ -28,6 +28,8 @@ function createSession(level) {
     effects: [],
     nextId: 0,
     score: 0,
+    fieldScale: 1,
+    zoomTicks: 0,
     combo: 0,
     lastMerge: -9,
     shots: 0,

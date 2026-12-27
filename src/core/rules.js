@@ -116,7 +116,7 @@ const sizes = {
   [Mode.BRIDGE]: 0.76,
 };
 const radiusFor = (v) =>
-  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
+  (15 + 6.6 * Math.log2(v)) * (screen.page ? 1 : session.mode === Mode.ENDLESS ? session.fieldScale : specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1);
 
 function randomShape() {
   if (session.winter) return Math.random() < .28 ? 'cane' : 'circle';
