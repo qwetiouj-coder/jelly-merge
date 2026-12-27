@@ -53,7 +53,8 @@ export function sweepSound(index, finale = false) {
 
 async function loadEffect(name) {
   try {
-    const response = await fetch('assets/sfx/' + name + '.mp3?v=48');
+    const version = name.startsWith('voice_') ? 'full128' : '48';
+    const response = await fetch('assets/sfx/' + name + '.mp3?v=' + version);
     if (response.ok) bank.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
   } catch {
     // Synthesized sounds remain available while offline.
@@ -241,9 +242,13 @@ function clearVoices(group) {
   }
 }
 
-export function silenceGame() {
+export function silenceGame(keepSpeech = false) {
   release();
-  for (const voice of voices) if (voice.group !== 'tap') fade(voice, ctx.currentTime);
+  for (const voice of voices) {
+    if (voice.group === 'tap' || (keepSpeech && voice.group === 'speech')) continue;
+    fade(voice, ctx.currentTime);
+  }
+  if (!keepSpeech) speechUntil = 0;
   nextHit = nextMerge = nextBounce = nextBell = nextArrival = 0;
   lastAccent = -1;
   duckMusic(0);
@@ -406,13 +411,23 @@ export function arrivalSound(value) {
 
 const cheers = ['voice_great', 'voice_perfect', 'voice_awesome', 'voice_legendary', 'voice_wow'];
 let lastAccent = -1;
+// The simulation and the audio device advance independently. Reserve the
+// spoken line through its decoded end, even after its banner disappears.
+let speechUntil = 0;
+export function speaking() {
+  return audible() && ctx.state === 'running' && ctx.currentTime < speechUntil;
+}
+
 export function cheer(rank) {
   const name = cheers[rank];
   if (!audible() || !bank.has(name)) return;
   clearVoices('combo');
   lastAccent = ctx.currentTime;
-  duckMusic(bank.get(name).duration);
-  sound(name, [1.12, .91, 1.04, 1.1, 1.4][rank], 1, 0, 'speech');
+  const line = sound(name, [1.12, .91, 1.04, 1.1, 1.4][rank], 1, 0, 'speech');
+  if (line) {
+    speechUntil = line.end + .06;
+    duckMusic(line.end - ctx.currentTime);
+  }
 }
 
 const notes = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -491,7 +506,8 @@ export function applyVolume() {
   syncAmbience();
 }
 export function soundScene() {
-  if (screen.page || session.paused || session.dead || !enabled()) silenceGame();
+  if (screen.page || session.paused || !enabled()) silenceGame();
+  else if (session.dead) silenceGame(true);
   if (!enabled()) clearVoices('tap');
   musicScene();
   prepareSweep();
