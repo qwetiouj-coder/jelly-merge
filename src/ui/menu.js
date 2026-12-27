@@ -97,6 +97,7 @@ export function bindMenu(play, resume, openLocation) {
   function open(id) {
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
+    $('closePanel').textContent = id === 'skins' ? 'Сохранить' : id === 'special' ? 'Назад' : 'Готово';
     if (id === 'ranking') ranking();
     if (id === 'settings') muted();
     if (id === 'skins') paintSkins();

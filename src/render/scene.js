@@ -10,7 +10,7 @@ import { input, screen, session } from '../core/state.js';
 import { bestFor, toolCount } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
-import { ice, jellyBar } from './art.js';
+import { ice, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
 import { C, label, withContext } from './drawing.js';
 import { decor, lossClock, motionArt, sea, terrain } from './field.js';
@@ -35,7 +35,10 @@ function scenery() {
     }
   } else {
     drawHome();
-    label('Рекорд  ' + bestFor(Mode.ENDLESS), 180, 649, 16, '#fff');
+    const record = String(bestFor(Mode.ENDLESS));
+    const offset = (record.length - 1) * 4.5;
+    jellyImage('crown', 161 - offset, 638, 23, 22);
+    label(record, 194, 649, 17, '#fff');
   }
 }
 

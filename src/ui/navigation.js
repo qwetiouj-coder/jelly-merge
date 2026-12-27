@@ -67,8 +67,8 @@ clouds.forEach(({x, y}, i) => {
   const b = document.createElement('button');
   b.innerHTML = '<span>' + (i + 1) + '</span>';
   appendStars(b);
-  b.style.left = (x - 30) / 3.6 + '%';
-  b.style.top = (y - 30) / 7.1 + '%';
+  b.style.left = x / 3.6 + '%';
+  b.style.top = y / 7.1 + '%';
   b.onclick = () => chooseSky(i + region.first);
   // Six tiny portraits use the same expression and number renderer as the board.
   const portrait = document.createElement('canvas');
@@ -130,8 +130,8 @@ places.forEach(([x, y], i) => {
   const b = document.createElement('button');
   b.innerHTML = '<span>' + (i + 1) + '</span>';
   b.disabled = !unlocked(i + 1);
-  b.style.left = (x - 21.6) / 3.6 + '%';
-  b.style.top = (y - 21.6) / 7.1 + '%';
+  b.style.left = x / 3.6 + '%';
+  b.style.top = y / 7.1 + '%';
   b.onclick = () => choose(i + 1);
   $('nodes').append(b);
   const node = b.cloneNode(true);
