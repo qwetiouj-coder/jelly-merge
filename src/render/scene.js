@@ -1,3 +1,4 @@
+import { motif } from './cosmetics.js';
 import { spaceArt } from './space.js';
 import { facePhase } from './faces.js';
 import { swapPoint } from '../physics/wild.js';
@@ -185,6 +186,12 @@ function render() {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r * (1 + (1 - p.l) * 1.2), 0, 7);
       ctx.stroke();
+    } else if (p.variant !== undefined && session.finishEffect && session.finishEffect !== 'standard') {
+      const t = 1 - p.l;
+      const spin = session.finishEffect === 'paws' ? .6 : session.finishEffect === 'party' ? 5 : 2;
+      ctx.globalAlpha = Math.min(1, p.l*2.6);
+      motif(session.finishEffect, p.x, p.y, (p.r + 4.8) * Math.sin(Math.PI * (.12 + .85*t)),
+        p.variant, (p.variant%2 ? 1 : -1) * (t * spin + .3));
     } else {
       ctx.fillStyle = p.c;
       ctx.beginPath();

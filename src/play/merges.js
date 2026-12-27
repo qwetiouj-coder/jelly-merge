@@ -77,6 +77,7 @@ function mergeEffects(n, award, precise) {
       sp = 1 + Math.random() * 2.6;
     session.effects.push({
       k: 0,
+      variant: k + session.mergesMade,
       x: x + Math.cos(an) * n.r * 0.6,
       y: y + Math.sin(an) * n.r * 0.6,
       vx: Math.cos(an) * sp,

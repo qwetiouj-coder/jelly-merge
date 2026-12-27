@@ -14,7 +14,7 @@ export function facePhase() {
   }
   return key;
 }
-function blinking(j) {
+export function blinking(j) {
   return !reduced.matches && (now() + (j.id || 1) * 13 + j.v) % 29 === 0;
 }
 function curve(x, y, w, bend) {

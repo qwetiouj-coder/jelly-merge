@@ -1,3 +1,4 @@
+import { ears, kitten, pattern, skinColors } from './cosmetics.js';
 import { reduced } from '../core/storage.js';
 import { candyEdge, sweet, cane, present } from './winter.js';
 import { planetFor, planetTexture, saturn } from './space.js';
@@ -266,10 +267,12 @@ function roundPlanet(value, color, left, top, w, b) {
 function draw(j, k = 1) {
   if (j.gift) return present(j,k);
   if (j.shape === 'cane') return cane(j,k);
-  const candy = (j.outfit ? j.outfit === 'candy' : !screen.page && session.candy) &&
-    (!j.hard || session.winter) && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
-  const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
-    !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
+  const plain = !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
+  const outfit = j.outfit || (!screen.page && session.outfit);
+  const candy = plain && outfit === 'candy' && (!j.hard || session.winter);
+  const cosmic = plain && outfit === 'cosmic' && !j.hard;
+  const coat = plain && skinColors(outfit, j.v);
+  const cat = coat && outfit === 'kittens';
   const planet = cosmic && planetFor(j.v);
   const base =
       j.hub && session.resting && j.sc === 1
@@ -303,17 +306,19 @@ function draw(j, k = 1) {
     return;
   }
   C.save();
+  if (cat && j.shape !== 'star' && j.shape !== 'triangle') ears(x,y,w,b,coat);
   if (planet && j.v === 256) saturn(x, y, w, b, false);
   if (j.rain) C.globalAlpha *= 0.48;
   path(h);
   C.fillStyle = j.wild
     ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
-    : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
+    : coat ? grad(top, b, ...coat) : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
   C.fill();
-  C.strokeStyle = candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
+  C.strokeStyle = coat ? coat[2] : candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
   C.lineWidth = 2;
   C.stroke();
   C.clip();
+  if (coat) pattern(outfit, j.v, left, top, w, b);
   if (candy) sweet(j.v, left, top, w, b);
   if (planet) planetTexture(j.v, left, top, w, b);
   if (j.hard && !candy) {
@@ -375,10 +380,11 @@ function draw(j, k = 1) {
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
   sx = Math.min(sx, sy * 1.16);
   // Keep tiny next-shot previews and mystery blocks numeric.
-  const alive = (j.portraitMode || j.outfit === "live" || (session.faces && !screen.page)) && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
+  const alive = (cat || j.portraitMode || outfit === 'live') && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
   if (alive) {
     const size = Math.min(w, b) * (j.shape === 'triangle' || j.shape === 'star' ? .74 : 1);
-    face(j, x, y - size * .145, size);
+    if (cat) kitten(j, x, y - size * .13, size);
+    else face(j, x, y - size * .145, size);
     sx *= .78;
     sy *= .78;
   }
@@ -425,17 +431,17 @@ function draw(j, k = 1) {
   C.textAlign = 'center';
   C.textBaseline = 'alphabetic';
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  if (alive || candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+  if (coat || alive || candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
-    C.lineWidth = candy || cosmic || alive ? 4.5 : 3;
-    C.strokeStyle = candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
+    C.lineWidth = coat || candy || cosmic || alive ? 4.5 : 3;
+    C.strokeStyle = coat ? (outfit === 'sakura' ? '#9a2860' : outfit === 'bakery' ? '#78333c' : '#3a215d') : candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
       P.tx === '#fff' || P.tx === '#fffef1' ? '#37105c' : '#ffffffcc';
     C.strokeText(str, 0, offset);
   } else {
     C.fillStyle = '#ffffff68';
     C.fillText(str, 0, offset + 2);
   }
-  C.fillStyle = candy || cosmic || alive ? '#fff' : P.tx;
+  C.fillStyle = coat || candy || cosmic || alive ? '#fff' : P.tx;
   C.fillText(str, 0, offset);
   C.restore();
 }

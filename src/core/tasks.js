@@ -27,7 +27,13 @@ export function trackWin(mode) {
   saveValue(key,progress);
 }
 const knife=[1,0,0], hammer=[0,1,0], magnet=[0,0,1], set=[1,1,1];
-export const calendar=[knife, hammer, magnet, [2,0,0], [0,2,0], [0,0,2], [2,2,2]];
+const none = [0,0,0];
+function calendar(history, day) {
+  const days = [10,20,30,40,50,60].map((gems,i) => ({gems, amounts: i === 5 ? set : none}));
+  days.push(history.crystalDay && history.crystalDay !== day
+    ? {gems:100, amounts:none} : {crystals:true, amounts:none});
+  return days;
+}
 export function taskBoard() {
   const day=today(), history=rewardHistory();
   if (day>history.day) Object.assign(history,{day,claims:0});
@@ -50,7 +56,8 @@ export function taskBoard() {
   daily.push(quest('Все задания дня', completed, daily.length, set, 16));
   const collected=!!(history.claims&1);
   const index=(history.gifts+7-Number(collected))%7;
-  const gift=row('Подарок · день '+(index+1),'',calendar[index],true,1);
+  const week = calendar(history, day);
+  const gift = row('Подарок · день '+(index+1),'',week[index].amounts,true,1);
   const medals=[
     row('Первое желе','Сделай слияние',knife,blob>0,1,true),
     row('Великолепная цепочка','Комбо ×8 · рекорд ×'+combo,hammer,combo>=8,2,true),
@@ -58,11 +65,11 @@ export function taskBoard() {
     row('Легенда','Собери 8 192',set,blob>=8192,8,true),
     row('Покоритель океана','Пройди «Океан»',set,chapterCount(1)===27,16,true),
     row('Повелитель джунглей','Пройди «Джунгли»',set,chapterCount(28)===27,32,true),
-    row('Коллекционер','Открой все скины',set,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true),
+    row('Коллекционер','Открой три скина особых режимов',set,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true),
     row('Перфекционист','Звёзды · '+stats.total+' / 216',[3,3,3],stats.total>=216,128,true),
     row('Без границ','100 000 в бесконечном режиме',set,bestFor(0)>=100000,256,true),
   ];
-  return {day,history,index,gift,daily,medals,available:[gift,...daily,...medals].some(r=>r.ready)};
+  return {day,history,index,gift,week,daily,medals,available:[gift,...daily,...medals].some(r=>r.ready)};
 }
 export function claimTask(day,permanent,bit) {
   const board=taskBoard();
@@ -73,7 +80,12 @@ export function claimTask(day,permanent,bit) {
   if (permanent) history.medals|=bit;
   else {
     history.claims|=bit;
-    if (bit===1) history.gifts++;
+    if (bit===1) {
+      const reward = board.week[board.index];
+      history.gifts++;
+      history.dailyGems += reward.gems || 0;
+      if (reward.crystals) history.crystalDay = day;
+    }
   }
   return collectReward(history,task.amounts);
 }

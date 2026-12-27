@@ -28,8 +28,8 @@ function element() {
     children: [],
     style: { setProperty: noop },
     dataset: {},
-    append(child) {
-      this.children.push(child);
+    append(...children) {
+      this.children.push(...children);
     },
     classList: {
       add(...keys) { for (const key of keys) this[key] = true; },
@@ -466,7 +466,7 @@ async function run() {
       assert.equal(s.engine.gravity.y, .38);
       const before = s.portal && {...s.portal};
       const wind = s.wind;
-      const count = mode === 66 ? 5 : 1;
+      const count = mode === 66 ? 5 : mode === 65 ? 3 : 1;
       for (let i=0; i<count; i++) {
         assert.ok(!s.current.wild);
         pointer('down', 180, 285); pointer('up', 180, mode === 64 ? 410 : 285);
@@ -481,7 +481,10 @@ async function run() {
         } else step(52);
         render();
         assert.equal(s.shots, i+1);
-        if (mode === 65) {
+        if (mode === 65 && i < 2) {
+          assert.equal(before.floor, s.portal.floor);
+          assert.equal(before.height, s.portal.height);
+        } else if (mode === 65) {
           assert.ok(Math.abs(before.floor - s.portal.floor) >= 53);
           assert.ok(Math.abs(before.height - s.portal.height) >= 53);
         }
@@ -587,7 +590,7 @@ async function run() {
         step(105);
         assert.ok(b.floating && b.y < 570);
       } else {
-        b.v = 4; b.age = 15; cloudContact(pair); cloudContact(pair); doMerges();
+        a.v = 8; b.v = 4; b.age = 15; cloudContact(pair); cloudContact(pair); doMerges();
         assert.ok(!s.items.includes(b) && s.score === 40);
       }
       reset();
@@ -611,7 +614,8 @@ async function run() {
     for (const mode of [0,1,28,55]) { play(mode); assert.ok(s.faces); render(); }
     page('home'); get('skins').onclick();
     assert.ok(!get('liveSkin').disabled);
-    get('classicSkin').onclick(); get('closePanel').onclick();
+    get('shelves').children[1].children.find(el => el.dataset.pack === 'classic').onclick();
+    get('shopClose').onclick();
     for (const mode of [0,1,28,55]) { play(mode); assert.equal(s.faces, mode === 55); }
     console.log('Passed cloud gate at 49/50, six reactions, level transitions, checkpoints, persistent skin and toggle');
     return;
