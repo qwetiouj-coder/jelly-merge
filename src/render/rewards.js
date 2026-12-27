@@ -54,6 +54,7 @@ const rewards = (() => {
     // A chain owns a single label. The actual score has already been
     // credited for every merge, including simultaneous contacts.
     popup = { x, y: y - r, value: award, start: time.now, banner: rank >= 0 ? banner : null };
+    return rank >= 0;
   }
 
   function points(value, age, y, size) {

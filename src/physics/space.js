@@ -17,9 +17,18 @@ export function resetSpace() {
 // Move by at least one opening radius, preserving the teleport cooldown.
 export function relocatePortals(p) {
   const offset = (v, min, span) => min + (v - min + 54 + Math.random() * (span - 108)) % span;
-  p.floor = offset(p.floor, 112, 136);
-  p.height = offset(p.height, 324, 164);
-  p.left = Math.random() < .5;
+  p.slide = {tick:0, x:p.floor, y:p.height,
+    targetX:offset(p.floor,112,136), targetY:offset(p.height,324,164)};
+}
+
+function slidePortals(p) {
+  const move = p.slide;
+  if (!move) return;
+  const t = Math.min(1, ++move.tick / (FPS * .5));
+  const ease = t*t*(3-2*t);
+  p.floor = move.x + (move.targetX - move.x)*ease;
+  p.height = move.y + (move.targetY - move.y)*ease;
+  if (t === 1) p.slide = null;
 }
 
 // Used by both the shot preview and the actual simulation. Pull the whole
@@ -96,7 +105,10 @@ function portals(p) {
 }
 
 export function spaceTick() {
-  if (s.portal) portals(s.portal);
+  if (s.portal) {
+    slidePortals(s.portal);
+    portals(s.portal);
+  }
   if (!s.vortex) return;
   if (s.resting) wakePile();
   const elapsed = hole.duration - s.vortex;

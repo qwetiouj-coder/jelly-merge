@@ -267,7 +267,7 @@ function draw(j, k = 1) {
   if (j.gift) return present(j,k);
   if (j.shape === 'cane') return cane(j,k);
   const candy = (j.outfit ? j.outfit === 'candy' : !screen.page && session.candy) &&
-    !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
+    (!j.hard || session.winter) && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
   const cosmic = (j.outfit ? j.outfit === 'cosmic' : !screen.page && session.cosmic) &&
     !j.hard && !j.gray && !j.wild && !j.masked && !j.rain && !j.cursed && !j.ice && !j.gold;
   const planet = cosmic && planetFor(j.v);
@@ -275,7 +275,7 @@ function draw(j, k = 1) {
       j.hub && session.resting && j.sc === 1
         ? (j.displayOutline ??= outline(j, 1, 1.2))
         : outline(j, k, k === 1 ? 1.2 : 0),
-    h = j.poke || j.pull ? deform(j, base) : base,
+    h = !j.hard && (j.poke || j.pull) ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }
       : j.cursed ? { lo: '#d693ff', base: '#9234ed', hi: '#510c9c', tx: '#fff' }
@@ -316,7 +316,7 @@ function draw(j, k = 1) {
   C.clip();
   if (candy) sweet(j.v, left, top, w, b);
   if (planet) planetTexture(j.v, left, top, w, b);
-  if (j.hard) {
+  if (j.hard && !candy) {
     C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
     C.lineWidth = 9 * k;
     C.stroke();

@@ -23,20 +23,7 @@ export function sweet(v, left, top, width, height) {
     g.fillRect(0,0,144,144);
     g.translate(72,72);
     g.fillStyle = colors[i];
-    if (i%3 === 1) {
-      g.rotate(-.56);
-      for (let x=-108;x<108;x+=36) g.fillRect(x,-110,22,220);
-      g.rotate(.56);
-    } else if (i%3 === 2) {
-      g.fillRect(-72,-72,144,144);
-      g.strokeStyle = '#fff2aa';
-      g.lineWidth = 9;
-      for (const r of [33,55]) {
-        g.beginPath();
-        g.arc(0,0,r,0,Math.PI*2);
-        g.stroke();
-      }
-    } else for (let k=0; k<8; k++) {
+    for (let k=0; k<8; k++) {
       g.rotate(Math.PI/4);
       g.beginPath();
       g.moveTo(0,0);
@@ -58,7 +45,7 @@ export function sweet(v, left, top, width, height) {
 
 export function cane(j,k) {
   const r = j.r * j.sc * k;
-  const points = j.skin || (j.hub ? j.parts.map(p=>p.position) : null);
+  const points = j.hard && j.hub ? j.hub.parts.slice(1).map(p=>p.position) : j.skin || (j.hub ? j.parts.map(p=>p.position) : null);
   const pts = points ? points.map(p=>[j.x+(p.x-j.x)*j.sc,j.y+(p.y-j.y)*j.sc]) :
     profile('cane').map(([x,y])=>[j.x+x*r,j.y+y*r]);
   C.save();

@@ -162,6 +162,12 @@ assert.equal(measure(.1),1.35);
 s.mode=1;
 audio.soundScene();
 assert.equal(trim.gain.value,.58);
+for (s.mode=67;s.mode<=72;s.mode++) {
+  audio.soundScene();
+  assert.ok(track.src.endsWith('/assets/music/christmas_relax_loop.mp3'));
+}
+s.mode=1;
+audio.soundScene();
 for (let i=0;i<100;i++) audio.arrivalSound(512);
 assert.equal(active.size,3);
 for (let i=0;i<100;i++) audio.mergeSound(8,4);
