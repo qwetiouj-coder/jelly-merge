@@ -39,6 +39,7 @@ function createBlob(x, y, v, pop, shape = 'circle') {
   if (shape === 'cane' && v !== 2 && v !== 4) shape = 'circle';
   return {
     shape,
+    hard: !!session.winter,
     side: x < 180 ? -1 : 1,
     id: 0,
     v,
@@ -61,13 +62,21 @@ function createBlob(x, y, v, pop, shape = 'circle') {
 function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
   j.id = world === session.engine.world ? ++session.nextId : 1;
   if (j.hard) {
-    const p = Bodies.circle(
+    const cane = j.shape === 'cane';
+    const p = cane ? Body.create({
+      parts: profile('cane').map(([x,y]) => Bodies.circle(j.x+x*j.r,j.y+y*j.r,j.r*.34,
+        {density:.0008})), restitution:.52, friction:.08, frictionAir:AIR_DRAG,
+    }) : Bodies.circle(
       j.x,
       j.y,
       j.r,
       { restitution: 0.52, friction: 0.08, frictionAir: AIR_DRAG, density: 0.0008 },
       40,
     );
+    if (cane) {
+      Body.setPosition(p, {x:j.x,y:j.y});
+      for (const part of p.parts) part.owner = j;
+    }
     p.owner = j;
     j.hub = p;
     j.parts = [p];
@@ -139,7 +148,7 @@ function sync(j) {
     sy += p.position.y;
     vx += p.velocity.x;
     vy += p.velocity.y;
-    tp = Math.min(tp, p.position.y - p.circleRadius);
+    tp = Math.min(tp, p.position.y - (p.circleRadius || j.r));
   }
   j.x = sx / n;
   j.y = sy / n;

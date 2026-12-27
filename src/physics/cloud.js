@@ -42,12 +42,11 @@ export function cloudContact(pair) {
     }
   }
   const small = a.v < b.v ? a : b, big = small === a ? b : a;
-  if (small.v > 4) return;
-  if (s.mode === Mode.SHY && big.v >= 16 && small.age >= (small.shyUntil || 0)) {
+  if (s.mode === Mode.SHY && small.v <= 4 && big.v >= 16 && small.age >= (small.shyUntil || 0)) {
     small.shyUntil = small.age + 75;
     small.jump = small.x < big.x ? -1 : 1;
   }
-  if (s.mode === Mode.HUNGRY && big.v >= 64 && small.age > 1) {
+  if (s.mode === Mode.HUNGRY && big.v === small.v * 2) {
     // Defer removal until after Matter has processed all contact pairs.
     small.gone = true;
     s.meals.push([big, small]);

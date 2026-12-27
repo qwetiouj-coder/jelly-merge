@@ -47,7 +47,7 @@ export function face(j, x, y, size) {
     (mode === Mode.SHY && v <= 4) || (!j.portraitMode && s.danger && j.top < 240);
   const happy = j.poke || j.emoteUntil > time.now;
   const angry = !happy && (mode === Mode.GRUMPY || v === 256);
-  const hungry = mode === Mode.HUNGRY && v >= 64;
+  const hungry = mode === Mode.HUNGRY && v >= 4;
   const loving = mode === Mode.LOVE || v === 512;
   const wink = !j.portraitMode && blinking(j) || j.vy > 8;
   C.save();

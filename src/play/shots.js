@@ -1,5 +1,5 @@
 import { winterSpawn } from '../physics/winter.js';
-import { relocatePortals, attract } from '../physics/space.js';
+import { attract } from '../physics/space.js';
 import { specialLevel } from '../core/cloud.js';
 import { drawValue } from '../core/balance.js';
 import { dryOut, quakeGravity } from '../physics/hazards.js';
@@ -52,7 +52,6 @@ function syncOnesStage() {
   }
 }
 function spawn() {
-  if (session.portal && session.shots) relocatePortals(session.portal);
   if (session.mode === Mode.ONES) session.nextValue = onesStage().value ?? session.nextValue;
   const level = specialLevel(session.mode);
   session.wind =
@@ -84,7 +83,7 @@ function spawn() {
   if (session.bonus) session.current.x = 105;
   session.current.wild = session.wildNext;
   session.wildNext = session.mode === Mode.RAINBOW && (session.shots === 0 || Math.random() < 0.14);
-  session.current.hard = session.nextHard;
+  session.current.hard = !!session.winter || session.nextHard;
   session.nextHard = session.mode === Mode.DENSE && Math.random() < 0.33;
 
   session.nextValue = nextShotValue();
@@ -97,7 +96,7 @@ function spawn() {
   );
   session.preview.wild = session.wildNext;
   session.preview.masked = session.mode === Mode.MYSTERY;
-  session.preview.hard = session.nextHard;
+  session.preview.hard = !!session.winter || session.nextHard;
   if (session.winter) winterSpawn();
   session.dirty = true;
 }

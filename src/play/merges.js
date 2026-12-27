@@ -60,7 +60,11 @@ function mergeEffects(n, award, precise) {
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
   mergeSound(v, session.combo);
-  rewards.merge(x, y, n.r, v, session.combo, award, precise);
+  const bonus = rewards.merge(x, y, n.r, v, session.combo, award, precise);
+  if (bonus && session.mode === Mode.CHRISTMAS) {
+    const w = session.winter;
+    w.pendingGifts = (w.pendingGifts || 0) + 1;
+  }
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   // Keep the rings and score feedback on every merge. Limit only the
   // decorative spray when several large chains happen at once.
@@ -128,7 +132,7 @@ function doMerges() {
     const vine = a.suspended || b.suspended;
     const n = createBlob(x, y, v, true, randomShape());
     if (session.mode === Mode.DARK) n.lit = Math.random() < 0.35 || !!((a.lit || b.lit) && Math.random() < 0.55);
-    n.hard = session.mode === Mode.DENSE && Math.random() < 0.42;
+    if (session.mode === Mode.DENSE) n.hard = Math.random() < 0.42;
     n.sc = 0.5;
     n.sv = 0;
     addBody(n, vx, vy); // всплеск при слиянии

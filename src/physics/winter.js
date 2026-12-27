@@ -20,7 +20,7 @@ const pick = values => values[Math.floor(Math.random() * values.length)];
 
 export function aimPair(x) {
   const a = s.current, b = s.twin;
-  const span = (a.r + b.r) * .84;
+  const span = a.r + b.r;
   a.x = clamp(x - span / 2, L + a.r + 6, W - L - b.r - span - 6);
   b.x = a.x + span;
   s.winter.center = {x:(a.x+b.x)/2, y:TOP, r:Math.max(a.r,b.r)};
@@ -78,7 +78,7 @@ export function stick(a,b) {
     if (d<best) { best=d; bodyA=x; bodyB=y; }
   }
   const link=Constraint.create({bodyA,bodyB,
-    length:(bodyA.circleRadius+bodyB.circleRadius)*.82, stiffness:.62,damping:.22});
+    length:a.hard && b.hard ? Math.min(Math.sqrt(best),a.r+b.r) : (bodyA.circleRadius+bodyB.circleRadius)*.82, stiffness:.62,damping:.22});
   links.push(link);
   Composite.add(s.engine.world,link);
 }
@@ -87,6 +87,7 @@ export function stick(a,b) {
 // Keep its span as well as the surface contact until either half merges.
 function bindPair(a,b) {
   stick(a,b);
+  if (a.hard && b.hard) return;
   const joint = Constraint.create({bodyA:a.hub,bodyB:b.hub,stiffness:.38,damping:.22});
   s.winter.links.push(joint);
   Composite.add(s.engine.world,joint);
@@ -114,6 +115,16 @@ export function winterTurn(a, b) {
 
 export function winterTick() {
   const w = s.winter;
+  if (w.dropDelay > 0) w.dropDelay--;
+  if (w.pendingGifts && !w.dropDelay) {
+    wakePile();
+    const gift = createBlob(180 + (Math.random()-.5)*iceRadius()*.72, TOP, 8, false, 'square');
+    gift.gift = true;
+    gift.openAt = s.shots + 3;
+    addBody(gift, 0, 3);
+    w.pendingGifts--;
+    w.dropDelay = Math.round(FPS*.25);
+  }
   if (w.gust) {
     if (s.resting) wakePile();
     w.gust--;
@@ -121,7 +132,7 @@ export function winterTick() {
     for (const j of s.items) {
       const dv = sign * clamp((14 - sign*j.vx)*.13,0,1.35);
       for (const p of j.parts) Body.setVelocity(p,{x:p.velocity.x+dv,y:p.velocity.y});
-      Body.setVelocity(j.hub,{x:j.hub.velocity.x+dv,y:j.hub.velocity.y});
+      if (!j.hard) Body.setVelocity(j.hub,{x:j.hub.velocity.x+dv,y:j.hub.velocity.y});
     }
   }
   if (!w.drift || w.snow >= 150) return;
@@ -155,6 +166,28 @@ export function restoreWinter() {
   }
   for (const j of [s.current,s.preview,s.twin,s.previewB,...s.items]) {
     if (j?.shape==='cane' && j.v>4) j.shape='circle';
+  }
+  for (const j of [s.current,s.preview,s.twin,s.previewB]) if (j) j.hard = true;
+  // Old saves contain soft rims. Keep the game objects and their turn data,
+  // replacing only the physics bodies and reattaching sticky pairs.
+  if (s.items.some(j => !j.hard)) {
+    const pairs = w.links.map(l => [l.bodyA.owner,l.bodyB.owner]);
+    const old = s.items;
+    s.items = [];
+    w.links = [];
+    for (const link of [...world.constraints]) {
+      if (link.bodyA?.owner || link.bodyB?.owner) Composite.remove(world,link);
+    }
+    for (const body of [...world.bodies]) if (body.owner) Composite.remove(world,body);
+    for (const j of old) {
+      const id = j.id;
+      Object.assign(j,{hard:true, skin:null, displayOutline:null, anchor:null, cons:[], spokes:[]});
+      addBody(j,j.vx,j.vy);
+      j.id = id;
+    }
+    for (const [a,b] of pairs) stick(a,b);
+    s.resting = false;
+    if (s.current && s.twin) aimPair((s.current.x+s.twin.x)/2);
   }
   if (w.sticky && !w.center) {
     const old = w.links;
