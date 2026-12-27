@@ -1,4 +1,4 @@
-import { options } from '../core/storage.js';
+import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
 import { H, L, W, extra, viewWidth } from '../core/viewport.js';
@@ -13,7 +13,6 @@ const rewards = (() => {
     return img;
   });
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let bursts = [],
     popup = null,
     banner = null;
@@ -145,6 +144,7 @@ const rewards = (() => {
       banner = null;
       return;
     }
+    if (reduced.matches) return;
     const color = colors[rank],
       power = Math.min(1, u * 12) * (1 - u / 1.24) ** 2;
     C.save();
@@ -153,7 +153,7 @@ const rewards = (() => {
     rim.addColorStop(0.56, color + '25');
     rim.addColorStop(1, color);
     C.fillStyle = rim;
-    C.globalAlpha = power * (reduced.matches ? 0.2 : 0.58 + 0.13 * rank);
+    C.globalAlpha = power * (0.58 + 0.13 * rank);
     C.fillRect(-extra, 0, viewWidth, H);
     if (!reduced.matches) {
       // Crossed blue trails, a rising pink fan, then a shower of gold.
@@ -329,7 +329,7 @@ export function drawUltra(u) {
   C.fillStyle = halo;
   C.fillRect(6, 177, 348, 348);
   C.translate(180, 328);
-  const scale = 1 - Math.exp(-12 * age) * Math.cos(20 * age);
+  const scale = reduced.matches ? 1 : 1 - Math.exp(-12 * age) * Math.cos(20 * age);
   C.scale(scale, scale);
   C.textAlign = 'center';
   C.textBaseline = 'middle';
@@ -342,7 +342,7 @@ export function drawUltra(u) {
   }
   const elapsed = u.index ? time.now - u.lastPop : 0;
   const value = u.index ? u.points - u.award + countUp(u.award, elapsed, 0.045) : 0;
-  const pulse = u.index ? Math.exp(-10 * elapsed) : 0;
+  const pulse = u.index && !reduced.matches ? Math.exp(-10 * elapsed) : 0;
   C.font = '700 ' + (44 + pulse * 5) + 'px Oswald,sans-serif';
   C.lineWidth = 7;
   C.strokeStyle = '#461767';
@@ -350,16 +350,17 @@ export function drawUltra(u) {
   C.fillStyle = grad(47, 47, '#fff', '#fff4a8', '#ffb21a');
   C.fillText('+' + value, 0, 70);
   C.restore();
-  if (!u.fast) {
+  if (!u.skip) {
     C.save();
     C.font = '700 13px Oswald,sans-serif';
     C.textAlign = 'center';
     C.fillStyle = '#fff';
     C.shadowColor = '#20164b';
     C.shadowBlur = 5;
-    C.fillText('Коснись, чтобы ускорить', 180, 453);
+    C.fillText(u.fast ? 'Ещё раз — к результатам' : 'Коснись, чтобы ускорить', 180, 453);
     C.restore();
   }
+  if (reduced.matches) return;
   for (const heart of u.hearts) {
     const t = (time.now - heart.start) / 0.72;
     const k = Math.min(1, t * 9) * (1.45 - t * 0.7);

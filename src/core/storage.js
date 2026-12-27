@@ -77,9 +77,22 @@ export const options = {
   candy: settings?.candy === true,
   music: volume(settings?.music), effects: volume(settings?.effects),
   vibration: settings?.vibration !== false,
+  lessEffects: settings?.lessEffects === true,
   quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,
 };
 export const saveOptions = () => saveValue('jelly.options', options);
+
+// One live preference for all canvas renderers. Respect OS accessibility
+// changes even when they happen in the middle of a run.
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+export const reduced = {
+  get matches() { return options.lessEffects || systemMotion.matches; },
+};
+export function syncMotion() {
+  document.documentElement.dataset.motion = reduced.matches ? 'reduced' : 'full';
+}
+syncMotion();
+systemMotion.addEventListener?.('change', syncMotion);
 
 const savedTools = readValue('jtools', null, true);
 // jbest mixed all modes. Leave it intact as an archive instead of guessing its origin.

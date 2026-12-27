@@ -1,3 +1,4 @@
+import { reduced } from '../core/storage.js';
 import { candyEdge, sweet, cane, present } from './winter.js';
 import { planetFor, planetTexture, saturn } from './space.js';
 import { face } from './faces.js';
@@ -147,7 +148,6 @@ function inside(h, x, y) {
   return hit;
 }
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Distort only the visible skin. Cached hulls, contacts and the aim prediction stay intact.
 function poke(j, x, y) {
@@ -425,16 +425,17 @@ function draw(j, k = 1) {
   C.textAlign = 'center';
   C.textBaseline = 'alphabetic';
   const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  if (candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+  if (alive || candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
     C.lineJoin = 'round';
-    C.lineWidth = candy || planet ? 4.5 : 3;
-    C.strokeStyle = candy ? candyEdge(j.v) : cosmic ? '#312063' : P.tx === '#fff' ? '#37105ca6' : '#ffffffaa';
+    C.lineWidth = candy || cosmic || alive ? 4.5 : 3;
+    C.strokeStyle = candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
+      P.tx === '#fff' || P.tx === '#fffef1' ? '#37105c' : '#ffffffcc';
     C.strokeText(str, 0, offset);
   } else {
     C.fillStyle = '#ffffff68';
     C.fillText(str, 0, offset + 2);
   }
-  C.fillStyle = candy || cosmic ? '#fff' : P.tx;
+  C.fillStyle = candy || cosmic || alive ? '#fff' : P.tx;
   C.fillText(str, 0, offset);
   C.restore();
 }

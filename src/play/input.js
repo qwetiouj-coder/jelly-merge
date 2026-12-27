@@ -87,7 +87,8 @@ function bindInput() {
   cv.onpointerdown = (e) => {
     if (session.finishing && !session.paused && !session.dead && !screen.page &&
         e.button === 0 && e.isPrimary !== false) {
-      session.ultra.fast = true;
+      if (session.ultra.fast) session.ultra.skip = true;
+      else session.ultra.fast = true;
       return;
     }
     if (

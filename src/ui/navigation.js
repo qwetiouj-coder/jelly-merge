@@ -11,7 +11,7 @@ import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, drawSkin, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { FPS, forestTheme, input, screen, session } from '../core/state.js';
-import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
+import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools, reduced } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { releaseWorld, reset } from '../play/session.js';
@@ -43,6 +43,15 @@ function criteria(n) {
 function mark(node, n) {
   const count = stars(n);
   node.dataset.earned = String(count);
+  const area = locationFor(n);
+  const next = area ? area.first + player[area.progress] :
+    n < jungleFirst ? player.completed + 1 : jungleFirst + player.jungleCompleted;
+  // Keep the next step visible even when selecting a replay or a test level.
+  if (!node.disabled && !count && n === next) {
+    node.setAttribute('aria-current', 'step');
+    return ', следующий непройденный уровень';
+  }
+  node.removeAttribute('aria-current');
   return count ? ', звёзд ' + count + ' из 3' : '';
 }
 function chooseSky(n) {
@@ -166,7 +175,6 @@ $('over').addEventListener('click', e => {
 }, true);
 
 let pendingUnlock = 0;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function revealLevel(upper, sky) {
   if (!pendingUnlock || (pendingUnlock >= jungleFirst) !== upper || (pendingUnlock >= cloudFirst) !== sky) return;
   if (sky && locationFor(pendingUnlock) !== region) return;
@@ -323,6 +331,7 @@ function show(end) {
   $('unlocked').hidden = true;
   $('unlocked').classList.remove('skinReward');
   $('prize').textContent = '';
+  $('prize').removeAttribute('aria-label');
   $('advance').hidden = true;
   $('over').dataset.state = end ? (session.won ? 'win' : 'loss') : 'pause';
   cancel();
@@ -342,6 +351,7 @@ function show(end) {
   exit.textContent = !end && !session.finishing ? 'Сохранить и выйти' : end && session.blitz ? 'К режимам' : end && session.mode ? 'К уровням' : 'В меню';
   main.inert = true;
   $('over').style.display = 'flex';
+  $('over').querySelector('section').scrollTop = 0;
   $('resume').style.display = end ? 'none' : 'grid';
   $('rb').classList.toggle('primary', end && !session.won);
   $(end ? 'rb' : 'resume').focus({ preventScroll: true });
@@ -371,6 +381,7 @@ function finish(result) {
   recordAttempt(session, result);
   show(true);
   if (!session.won) return;
+  if (session.ultra.gifts) $('prize').setAttribute('aria-label', 'Награда за уровень');
   for (const {icon, name} of tools) {
     const amount = session.ultra.gifts?.[icon];
     if (!amount) continue;
@@ -395,11 +406,14 @@ function finish(result) {
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === locationFor(session.mode)?.last || session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';
-  const gift = session.ultra.firstWin && tools.find(t => t.level === session.mode);
+  // A new booster becomes usable on entering its level. Announce it on
+  // the preceding win instead of hiding the next level behind a late reveal.
+  const gift = session.ultra.next && tools.find(t => t.level === session.ultra.next);
   if (gift) {
     $('unlocked').hidden = true;
     $('giftIcon').src = 'assets/' + gift.icon + '.webp';
     $('giftName').textContent = '«' + gift.name + '»';
+    $('giftLevel').textContent = 'Уровень ' + gift.level;
     $('toolReveal').hidden = false;
   }
   if (session.ultra.cloudUnlocked || session.ultra.spaceUnlocked || session.ultra.skinUnlocked) {
@@ -466,6 +480,7 @@ function setChapter(upper, sky = false) {
       node.disabled = true;
       node.className = '';
       node.dataset.earned = '0';
+      node.removeAttribute('aria-current');
     }
     $('gateBar').value = total;
     $('gateCount').textContent = total + ' / ' + region.gate;
@@ -496,11 +511,11 @@ const lock = $('chapterLock');
 let shake;
 lock.onclick = () => {
   shake?.cancel();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const subtle = reduced.matches;
   shake = lock.animate(
-    reduced ? [{ opacity: 0.65 }, { opacity: 1 }] :
+    subtle ? [{ opacity: 0.65 }, { opacity: 1 }] :
       [0, -9, 8, -6, 4, -2, 0].map((deg) => ({ transform: 'rotate(' + deg + 'deg)' })),
-    { duration: reduced ? 140 : 360, easing: 'ease-out' },
+    { duration: subtle ? 140 : 360, easing: 'ease-out' },
   );
 };
 $('chapterUp').onclick = () => setChapter(true);

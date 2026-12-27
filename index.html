@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=balance118" />
+    <link rel="stylesheet" href="src/game.css?v=experience119" />
   </head>
   <body>
     <main>
@@ -118,8 +118,8 @@
           <div id="runStats"></div>
           <div id="resultRules" hidden></div>
           <div id="unlocked" hidden></div>
-          <div id="toolReveal" hidden><div class="sun"><img id="giftIcon" alt=""></div>Вам доступен бустер <strong id="giftName"></strong></div>
-          <div id="prize" style="color: #ffdc81"></div>
+          <div id="toolReveal" hidden><div class="sun"><img id="giftIcon" alt=""></div><span id="giftLevel"></span> · Бустер <strong id="giftName"></strong></div>
+          <div id="prize" role="group"></div>
           <button id="resume" class="primary"><span>Продолжить</span></button><button id="rb"><span>Заново</span></button
           ><button id="advance" class="primary"><span>Дальше</span></button><button id="mainMenu"><span>В меню</span></button>
         </section>
@@ -143,6 +143,7 @@
           <label for="effects">Звуки <output id="effectsValue" for="effects"></output></label>
           <input type="range" min="0" max="100" step="1" id="effects">
           <label>Вибрация <input type="checkbox" id="vibration"></label>
+          <label>Меньше эффектов <input type="checkbox" id="lessEffects"></label>
           <label>Графика <select id="quality">
             <option value="1">Экономная</option><option value="2">Средняя</option><option value="3">Высокая</option>
           </select></label>
@@ -205,21 +206,21 @@
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=balance117",
           "./src/core/attempts.js": "./src/core/attempts.js?v=balance117",
           "./src/physics/winter.js": "./src/physics/winter.js?v=perf116",
-          "./src/render/winter.js": "./src/render/winter.js?v=108round",
+          "./src/render/winter.js": "./src/render/winter.js?v=experience119",
           "./src/physics/space.js": "./src/physics/space.js?v=108round",
           "./src/render/space.js": "./src/render/space.js?v=108round",
           "./src/core/cloud.js": "./src/core/cloud.js?v=balance117",
           "./src/physics/cloud.js": "./src/physics/cloud.js?v=spiral111",
-          "./src/render/faces.js": "./src/render/faces.js?v=108round",
+          "./src/render/faces.js": "./src/render/faces.js?v=experience119",
           "./src/core/balance.js": "./src/core/balance.js?v=balance117",
           "./src/core/stars.js": "./src/core/stars.js?v=balance117",
           "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=balance117",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=balance117",
-          "./src/core/guide.js": "./src/core/guide.js?v=108round",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=experience119",
+          "./src/core/guide.js": "./src/core/guide.js?v=experience119",
           "./src/core/modes.js": "./src/core/modes.js?v=108round",
           "./src/core/rules.js": "./src/core/rules.js?v=classic114",
           "./src/core/state.js": "./src/core/state.js?v=balance117",
-          "./src/core/storage.js": "./src/core/storage.js?v=saves115",
+          "./src/core/storage.js": "./src/core/storage.js?v=experience119",
           "./src/core/viewport.js": "./src/core/viewport.js?v=108round",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=perf116",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=108round",
@@ -230,39 +231,39 @@
           "./src/physics/pile.js": "./src/physics/pile.js?v=perf116",
           "./src/physics/water.js": "./src/physics/water.js?v=108round",
           "./src/physics/world.js": "./src/physics/world.js?v=108round",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=balance117",
-          "./src/play/endless.js": "./src/play/endless.js?v=balance117",
-          "./src/play/input.js": "./src/play/input.js?v=108round",
-          "./src/play/merges.js": "./src/play/merges.js?v=perf116",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=experience119",
+          "./src/play/endless.js": "./src/play/endless.js?v=experience119",
+          "./src/play/input.js": "./src/play/input.js?v=experience119",
+          "./src/play/merges.js": "./src/play/merges.js?v=experience119",
           "./src/play/session.js": "./src/play/session.js?v=balance117",
           "./src/play/shots.js": "./src/play/shots.js?v=perf116",
           "./src/render/art.js": "./src/render/art.js?v=perf116",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=perf116",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=experience119",
           "./src/render/drawing.js": "./src/render/drawing.js?v=108round",
           "./src/render/field.js": "./src/render/field.js?v=110hills",
-          "./src/render/hud.js": "./src/render/hud.js?v=perf116",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=108round",
+          "./src/render/hud.js": "./src/render/hud.js?v=experience119",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=experience119",
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=108round",
           "./src/render/palette.js": "./src/render/palette.js?v=108round",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=108round",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=108round",
-          "./src/render/scene.js": "./src/render/scene.js?v=perf116",
-          "./src/ui/home.js": "./src/ui/home.js?v=perf116",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=experience119",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=experience119",
+          "./src/render/scene.js": "./src/render/scene.js?v=experience119",
+          "./src/ui/home.js": "./src/ui/home.js?v=experience119",
           "./src/physics/finale.js": "./src/physics/finale.js?v=108round",
           "./src/render/finale.js": "./src/render/finale.js?v=108round",
           "./src/physics/hazards.js": "./src/physics/hazards.js?v=108round",
-          "./src/render/hazards.js": "./src/render/hazards.js?v=108round",
+          "./src/render/hazards.js": "./src/render/hazards.js?v=experience119",
           "./src/physics/wild.js": "./src/physics/wild.js?v=108round",
           "./src/render/wild.js": "./src/render/wild.js?v=108round",
-          "./src/sound/music.js": "./src/sound/music.js?v=108round",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=108round",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=balance117"
+          "./src/sound/music.js": "./src/sound/music.js?v=experience119",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=experience119",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=experience119"
         }
       }
     </script>
     <link rel="modulepreload" href="src/play/session.js?v=balance117" />
-    <link rel="modulepreload" href="src/render/scene.js?v=perf116" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=balance117" />
+    <link rel="modulepreload" href="src/render/scene.js?v=experience119" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=experience119" />
     <script type="module" src="src/game.js?v=perf116"></script>
   </body>
 </html>

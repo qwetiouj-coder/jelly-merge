@@ -3,10 +3,9 @@ import { cv, pos } from '../core/viewport.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw, poke } from '../render/blobs.js';
 import { C, dot, star } from '../render/drawing.js';
-import { selectedSkin } from '../core/storage.js';
+import { selectedSkin, reduced } from '../core/storage.js';
 import { pal } from '../render/palette.js';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const toys = [
   [121, 285, 2, 1.44],
   [238, 282, 4, 1.23],
@@ -26,7 +25,7 @@ function drawHome() {
   const now = performance.now();
   for (const j of toys) {
     j.outfit = selectedSkin();
-    j.y = j.baseY + 5 * Math.sin(time.now * 2 + j.x);
+    j.y = j.baseY + (reduced.matches ? 0 : 5 * Math.sin(time.now * 2 + j.x));
     if (j.pop) {
       const age = (now - j.pop.start) / 1000;
       if (age < 5) {

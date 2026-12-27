@@ -104,6 +104,21 @@ export function advanceUltra() {
     u.start = time.now;
     if (!u.queue.length) return session.won ? 'win' : 'loss';
   }
+  // The second tap settles the unplayed tail in a single score write.
+  // Collector flights have already landed before advanceUltra is called.
+  if (u.skip) {
+    let extra = 0;
+    while (u.index < u.queue.length) {
+      const j = u.queue[u.index++];
+      if (!j.rain) extra += j.v;
+      removeBlob(j);
+    }
+    u.points += extra;
+    addScore(extra);
+    pruneRemoved();
+    checkVictory();
+    return session.won ? 'win' : 'loss';
+  }
   u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
   u.wait -= u.fast ? 5 : 1;
   if (u.wait > 0) return;

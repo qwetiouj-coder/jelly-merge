@@ -1,3 +1,4 @@
+import { reduced } from '../core/storage.js';
 import { Mode } from '../core/modes.js';
 import { FPS, session as s, clamp } from '../core/state.js';
 import { FLOOR, L, W } from '../core/viewport.js';
@@ -6,7 +7,6 @@ import { C, dot, grad, star } from './drawing.js';
 import { draw } from './blobs.js';
 import { leaf, stem } from './obstacles.js';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function hazardHint(w) {
   const left = period => Math.ceil((period - (w.tick || 0) % period) / FPS);

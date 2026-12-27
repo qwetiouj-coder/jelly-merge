@@ -6,7 +6,7 @@ import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
 import { cloudFirst, kingdom, galaxy, winter } from '../core/cloud.js';
-import { availableStars, candyUnlocked, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
+import { syncMotion, availableStars, candyUnlocked, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint, pendingCheckpoint } from '../play/checkpoint.js';
 
@@ -161,6 +161,12 @@ export function bindMenu(play, resume, openLocation) {
     options.vibration = $('vibration').checked;
     saveOptions();
     if (options.vibration) globalThis.navigator?.vibrate?.(18);
+  };
+  $('lessEffects').checked = options.lessEffects;
+  $('lessEffects').onchange = () => {
+    options.lessEffects = $('lessEffects').checked;
+    syncMotion();
+    saveOptions();
   };
   $('quality').value = options.quality;
   setQuality(options.quality);

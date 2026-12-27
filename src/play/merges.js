@@ -4,7 +4,7 @@ import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
 import { session, time } from '../core/state.js';
-import { addScore, options } from '../core/storage.js';
+import { addScore, options, reduced } from '../core/storage.js';
 import { addBody, createBlob, pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
 import { damageStones, hang, rainBlob } from '../physics/obstacles.js';
 import { sticky, thaw } from '../physics/challenges.js';
@@ -48,7 +48,7 @@ function mergeEffects(n, award) {
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   // Keep the rings and score feedback on every merge. Limit only the
   // decorative spray when several large chains happen at once.
-  const budget = options.quality === 1 ? 64 : options.quality === 2 ? 128 : 200;
+  const budget = reduced.matches ? 0 : options.quality === 1 ? 64 : options.quality === 2 ? 128 : 200;
   const count = Math.min(12 + Math.min(session.combo * 3, 12), budget - session.effects.length);
   for (let k = 0; k < count; k++) {
     const an = Math.random() * 6.28,
