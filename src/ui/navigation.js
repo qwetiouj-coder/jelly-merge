@@ -1,3 +1,4 @@
+import { prepareArt } from '../render/art.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
 import { withContext } from '../render/drawing.js';
@@ -11,7 +12,7 @@ import { forestTheme, input, screen, session } from '../core/state.js';
 import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
-import { reset } from '../play/session.js';
+import { releaseWorld, reset } from '../play/session.js';
 import { releaseHome } from './home.js';
 
 function unlocked(n) {
@@ -206,7 +207,7 @@ function page(name, fromHome = false, requested = null) {
   $('pause').hidden = !!name;
   $('mu').hidden = name === 'home';
   $('skins').hidden = name !== 'home';
-  if (name) { boardWidth(); soundScene(); }
+  if (name) { releaseWorld(); boardWidth(); soundScene(); }
   if (name === 'home') updateHome();
   if (name === 'map') {
     choose(Math.min(player.completed + 1, places.length));
@@ -424,6 +425,8 @@ for (const point of places) route.lineTo(...point);
 route.stroke();
 function setChapter(upper, sky = false) {
   upper ||= sky;
+  prepareArt(sky ? (region === winter ? 'winter' : region === galaxy ? 'galaxy' : 'palace')
+    : upper ? 'rainforest' : 'reef');
   main.classList.toggle('skyMap', sky);
   main.classList.toggle('winterMap', sky && region === winter);
   main.classList.toggle('spaceMap', sky && region === galaxy);

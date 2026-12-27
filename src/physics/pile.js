@@ -20,10 +20,12 @@ function settle() {
   let active = false;
   for (const j of session.items) {
     if (!j.anchor) j.anchor = [j.x, j.y];
-    const d = Math.hypot(j.x - j.anchor[0], j.y - j.anchor[1]);
+    const dx = j.x - j.anchor[0], dy = j.y - j.anchor[1];
     // Sleeping during the split cooldown can suppress the next contact forever.
-    if ((j.splitFrom && j.age <= SPLIT_DELAY) || j.age < 24 || d > 1.5 || Math.hypot(j.vx, j.vy) > 1.15)
+    if ((j.splitFrom && j.age <= SPLIT_DELAY) || j.age < 24 || dx*dx + dy*dy > 2.25 || j.vx*j.vx + j.vy*j.vy > 1.15**2) {
       active = true;
+      break;
+    }
   }
   if (active) {
     wakePile();
@@ -46,16 +48,19 @@ function settle() {
 // A merge or split can create a small body entirely inside a larger one.
 // Move the whole particle mesh together, preserving its velocity and shape.
 function releaseTrapped() {
-  let largest = 0;
+  let largest = 0, smallest = Infinity;
   for (const j of session.items) {
     sync(j);
     largest = Math.max(largest, j.r);
+    smallest = Math.min(smallest, j.r);
   }
   // No possible containment if all radii are similar.
-  if (!session.items.some((j) => j.r < largest * 0.82)) return;
+  if (smallest >= largest * .82) return;
+  const containers = session.items.length >= 16 ? session.items.filter(j => smallest < j.r * .82) : session.items;
+  let walls;
   for (const small of session.items) {
     if (small.ice || small.gold || small.suspended || small.stuck || small.r >= largest * 0.82) continue;
-    for (const big of session.items) {
+    for (const big of containers) {
       if (small.r >= big.r * 0.82 || (session.mode === Mode.DIVIDER && small.side !== big.side))
         continue;
       const dx = small.x - big.x,
@@ -74,14 +79,19 @@ function releaseTrapped() {
         if (x < edge || x > W - edge || y < 75 + r || y > ground(x) - r) continue;
         if (session.mode === Mode.DIVIDER && (x - 180) * small.side < 5 + r) continue;
         let cost = i * 0.2;
-        for (const other of session.items)
-          if (other !== big && other !== small)
-            cost += Math.max(0, other.r + r - Math.hypot(x - other.x, y - other.y));
-        for (const wall of session.engine.world.bodies)
-          if (wall.isStatic && !wall.owner) {
-            const { min, max } = wall.bounds;
-            if (x + r > min.x && x - r < max.x && y + r > min.y && y - r < max.y) cost += 100;
-          }
+        if (cost >= best) break;
+        for (const other of session.items) {
+          if (other === big || other === small) continue;
+          const range = other.r + r, dx = x - other.x, dy = y - other.y;
+          if (dx*dx + dy*dy < range*range) cost += range - Math.hypot(dx, dy);
+          if (cost >= best) break;
+        }
+        if (cost >= best) continue;
+        walls ??= session.engine.world.bodies.filter(p => p.isStatic && !p.owner);
+        for (const wall of walls) {
+          const { min, max } = wall.bounds;
+          if (x + r > min.x && x - r < max.x && y + r > min.y && y - r < max.y) cost += 100;
+        }
         if (cost < best) {
           best = cost;
           dest = { x, y };
@@ -111,9 +121,10 @@ function softenPile() {
     const strain = clamp(squeeze / (j.r * j.spokes.length), 0, 0.1);
     const target = Math.min(0.32, strain * 3.2);
     j.pressure += (target - j.pressure) * 0.12;
+    const resistance = 1 + 12 * j.pressure + j.compliance;
     for (const c of j.cons) {
       c.length = c.rest * (1 + j.pressure * (c.bodyB === j.hub ? 1 : 0.48));
-      c.stiffness = c.base / (1 + 12 * j.pressure + j.compliance);
+      c.stiffness = c.base / resistance;
     }
   }
 }

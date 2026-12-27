@@ -5,6 +5,9 @@ import { Bodies, Body, Composite, Constraint } from './matter.js';
 export const AIR_DRAG = 0.009;
 
 // Normalized centers of the soft perimeter particles, in winding order.
+const rings = new Map();
+// Only new small circles on crowded boards use a lighter rim. Never
+// remesh a live body or a saved one. Free flight uses this same profile.
 function profile(shape, v) {
   if (shape === 'cane') return [
     [-.56,-.1],[-.52,-.41],[-.3,-.64],[.02,-.7],[.32,-.57],[.45,-.29],
@@ -25,8 +28,12 @@ function profile(shape, v) {
       return [0, 1 / 3, 2 / 3].map((f) => [x + (u - x) * f, y + (w - y) * f]);
     });
   }
-  return ring(clamp(Math.round(7 + Math.log2(v)), 3, 14), 0.55);
+  const count = rimCount(v);
+  const n = session.items.length >= 18 && v <= 32 ? Math.max(6, count - 2) : count;
+  if (!rings.has(n)) rings.set(n, ring(n, .55));
+  return rings.get(n);
 }
+const rimCount = v => clamp(Math.round(7 + Math.log2(v)), 3, 14);
 const bead = (shape) => shape === 'cane' ? .34 : (shape === 'circle' ? 0.42 : shape === 'star' ? 0.245 : 0.29);
 function createBlob(x, y, v, pop, shape = 'circle') {
   if (shape === 'cane' && v !== 2 && v !== 4) shape = 'circle';
@@ -79,7 +86,8 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
     friction: 0.025,
     frictionStatic: 0.02,
     frictionAir: AIR_DRAG,
-    density: 0.0006,
+    // Keep total rim mass independent of the number of particles.
+    density: j.shape === 'circle' ? .0006 * (rimCount(j.v) / k) : .0006,
     slop: 0.5,
   };
   for (const [u, v] of offsets) {

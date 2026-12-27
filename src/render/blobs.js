@@ -19,8 +19,9 @@ function smoothSkin(j) {
       q = j.skin[i],
       u = p.x - q.x,
       v = p.y - q.y,
-      d = Math.hypot(u, v);
-    if (d < 0.32 && moving < 0.65) continue;
+      distance2 = u * u + v * v;
+    if (distance2 < 0.32 ** 2 && moving < 0.65) continue;
+    const d = Math.sqrt(distance2);
     const gain = clamp(0.14 + Math.max(0, d - 1.6) * 0.17 + Math.max(0, moving - 0.7) * 0.22, 0.14, 1);
     j.skinSettled = false;
     j.displayOutline = null;
@@ -115,12 +116,15 @@ function outline(j, k = 1, pad = 1.5) {
       h.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]);
     }
   }
-  return h.map(([x, y]) => {
-    const dx = (x - cx) * j.sc,
-      dy = (y - cy) * j.sc,
-      m = Math.hypot(dx, dy) || 1;
-    return [cx + dx + (dx / m) * pad, cy + dy + (dy / m) * pad];
-  });
+  // All branches above own their hull. Expand it in place instead of
+  // allocating a second array and a new pair for every vertex every frame.
+  for (const point of h) {
+    const dx = (point[0] - cx) * j.sc, dy = (point[1] - cy) * j.sc;
+    const m = Math.sqrt(dx * dx + dy * dy) || 1;
+    point[0] = cx + dx + (dx / m) * pad;
+    point[1] = cy + dy + (dy / m) * pad;
+  }
+  return h;
 }
 // сглаживание: quadraticCurveTo через середины рёбер оболочки
 function path(h) {

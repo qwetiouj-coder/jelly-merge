@@ -160,6 +160,7 @@ function* forecast(pj, batch) {
   const start = session.elapsed;
   const startTick = session.engine.wild?.tick || 0;
   let stop = false;
+  let deadline = performance.now() + 2;
   Events.on(sim, 'collisionStart', (e) => {
     for (const p of e.pairs) if (p.bodyA.iceWall || p.bodyB.iceWall || p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
@@ -183,7 +184,13 @@ function* forecast(pj, batch) {
         }
       }
     }
-    if (!stop && (i + 1) % batch === 0 && i + 1 < limit) yield points;
+    // A gear or a long rebound can cost many times more than a free throw.
+    // Yield even on a periodic refresh, without shortening the prediction.
+    if (!stop && batch !== Infinity && i + 1 < limit &&
+        ((i + 1) % batch === 0 || (i % 8 === 7 && performance.now() >= deadline))) {
+      yield points;
+      deadline = performance.now() + 2;
+    }
   }
   Events.off(sim);
   Engine.clear(sim);
@@ -194,12 +201,14 @@ function predict(pj) {
   return forecast(pj, Infinity).next().value;
 }
 
+let refreshing = false;
 function updateGuide() {
   if (session.finishing || session.magnet || session.sweep || !session.current || input.tool >= 0) return;
-  if (session.dirty || session.motionDirty) {
+  if (session.dirty || (session.motionDirty && !session.forecast && !session.twinForecast)) {
     // Let gestures supersede long rebounds immediately. Periodic refreshes
     // of moving obstacles update the whole line at once to avoid flicker.
-    const batch = session.dirty ? 96 : Infinity;
+    refreshing = !session.dirty;
+    const batch = session.twin ? 32 : 64;
     const center = session.winter?.center;
     session.forecast = forecast(center ? {...session.current,x:center.x,shape:'circle'} : session.current, batch);
     session.twinForecast = session.twin && !session.winter?.sticky ? forecast(session.twin, batch) : null;
@@ -207,12 +216,12 @@ function updateGuide() {
   }
   if (session.forecast) {
     const { value, done } = session.forecast.next();
-    session.guide = value;
+    if (!refreshing || done) session.guide = value;
     if (done) session.forecast = null;
   }
   if (session.twinForecast) {
     const { value, done } = session.twinForecast.next();
-    session.secondGuide = value;
+    if (!refreshing || done) session.secondGuide = value;
     if (done) session.twinForecast = null;
   }
 }

@@ -32,7 +32,7 @@ Object.defineProperty(globalThis,'localStorage',{value:{
 }});
 const cp = await import('../src/play/checkpoint.js');
 const {session:s, screen, time} = await import('../src/core/state.js');
-const {reset,tick} = await import('../src/play/session.js');
+const {releaseWorld,reset,tick} = await import('../src/play/session.js');
 const {launch} = await import('../src/play/shots.js');
 const {winterTurn} = await import('../src/physics/winter.js');
 const storage = await import('../src/core/storage.js');
@@ -73,6 +73,8 @@ for(let mode=0;mode<=lastLevel;mode++){
   assert.equal(runs.size,1);
   for(let i=0;i<6;i++) tick();
   cp.saveCheckpoint();
+  releaseWorld();
+  assert.equal(s.engine,null);
   assert.equal(runs.size,2,'pause '+mode);
   await load();
   assert.ok(cp.restoreCheckpoint(),'second restore '+mode);
@@ -135,4 +137,23 @@ assert.equal(release.player.completed,4);
 assert.ok(!release.cleared(5));
 assert.equal(values.get('jelly.campaign.v1.backup'),'4');
 assert.equal(values.get('jelly.preview.wins'),'[1]');
+const {createBlob,addBody}=await import('../src/physics/blobs.js');
+const {updateGuide}=await import('../src/play/shots.js');
+for(const mode of [0,7,51,66,70]){
+  start(mode);
+  for(let i=0;i<30;i++){
+    const j=createBlob(40+40*(i%8),545-40*Math.floor(i/8),2,false);
+    j.gray=true;
+    addBody(j);
+  }
+  if(mode===66) s.vortex=120;
+  for(let i=0;i<3;i++){ tick(); updateGuide(); }
+  const expected=state();
+  cp.saveCheckpoint();
+  releaseWorld();
+  assert.ok(cp.restoreCheckpoint());
+  assert.deepEqual(state(),expected);
+  tick();
+}
+console.log('Dense saves after returning to menu passed');
 console.log('Rotation, recovery, failed transaction, end and progress checks passed');

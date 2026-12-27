@@ -26,6 +26,21 @@ import { rewards } from '../render/rewards.js';
 import { winterTick, stick } from '../physics/winter.js';
 import { impactSound } from '../sound/effects.js';
 
+// Pause already owns a separate snapshot. Detach the live world when
+// leaving the game so its collision tables and forecast can be collected.
+// Don't clear the body arrays: old browsers may still share them with a save.
+export function releaseWorld() {
+  if (!session.engine) return;
+  Events.off(session.engine);
+  Engine.clear(session.engine);
+  session.engine = session.forecast = session.twinForecast = null;
+  session.items = [];
+  session.merges = [];
+  session.meals = [];
+  session.sweep = session.ultra = session.magnet = session.bubble = session.winter = null;
+  session.current = session.twin = session.preview = session.previewB = null;
+}
+
 function reset(blitz = false) {
   cancel();
   if (session.engine) {
@@ -96,7 +111,7 @@ function stepPhysics() {
     if (session.mode >= Mode.SLEEPY && session.mode <= Mode.HUNGRY) cloudForces();
     for (const j of session.items) applyForces(j);
     stepWorld(session.engine, session.elapsed - (SUBSTEPS - 1 - s) / (FPS * SUBSTEPS));
-    bounce();
+    if (session.mode === Mode.TRAMPOLINE || session.engine.wild?.tip) bounce();
     if (session.mode === Mode.STICKY) glue();
     if (session.mode === Mode.DIVIDER) session.items.forEach(keepSide);
     doMerges();

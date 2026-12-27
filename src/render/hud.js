@@ -301,27 +301,31 @@ function hitsPile(x, y, radius) {
   return false;
 }
 function trajectory(pj, guide) {
-  let last = pj,
-    dist = 0,
-    end = last;
+  // Most guide samples are well above the highest occupied point.
+  let ceiling = Infinity;
+  for (const j of session.items) ceiling = Math.min(ceiling, j.y - j.r);
+  const firstPossibleHit = ceiling - pj.r;
+  let lastX = pj.x, lastY = pj.y, dist = 0, visible = false;
   for (const [x, y] of guide) {
-    if (hitsPile(x, y, pj.r)) break;
-    const step = Math.hypot(x - last.x, y - last.y);
+    if (y >= firstPossibleHit && hitsPile(x, y, pj.r)) break;
+    const step = Math.hypot(x - lastX, y - lastY);
     if (dist + step >= 13) {
       const k = (13 - dist) / step;
       dot(
-        last.x + (x - last.x) * k,
-        last.y + (y - last.y) * k,
+        lastX + (x - lastX) * k,
+        lastY + (y - lastY) * k,
         input.aim ? 2.45 : 1.9,
         input.aim ? '#ffffffea' : '#e2ffff8c',
       );
       dist -= 13;
     }
     dist += step;
-    last = end = { x, y };
+    lastX = x;
+    lastY = y;
+    visible = true;
   }
-  if (end !== pj) {
-    dot(end.x, end.y, 6, '#ffffff30');
+  if (visible) {
+    dot(lastX, lastY, 6, '#ffffff30');
     C.strokeStyle = '#ffffffaa';
     C.lineWidth = 1.5;
     C.stroke();

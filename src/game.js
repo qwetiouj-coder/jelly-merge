@@ -5,24 +5,39 @@ import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
 import { render, scenery } from './render/scene.js';
 import { finish, openStartPage } from './ui/navigation.js';
-import { bindHome } from './ui/home.js';
+import { bindHome, homeInteracting } from './ui/home.js';
 
 import { bindSparkles } from './render/sparkles.js';
 import { bindSound } from './sound/effects.js';
 
 const stepMs = 1000 / FPS;
+let lastMenu = null, menuFrame = 0;
 let prev = 0,
   acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  if (document.hidden) {
+    prev = now;
+    acc = 0;
+    lastMenu = null;
+    return;
+  }
   acc += Math.min(66, now - prev);
   prev = now;
   if (screen.page) {
     time.now += acc / 1000;
     acc = 0;
-    scenery();
+    // Slow ambient motion doesn't need a full redraw at 90/120 Hz.
+    // Keep gestures responsive and always paint on a scene change.
+    const interval = homeInteracting() ? stepMs : 2 * stepMs;
+    if (lastMenu !== screen.page || now - menuFrame >= interval - 0.6) {
+      lastMenu = screen.page;
+      menuFrame = now;
+      scenery();
+    }
     return;
   }
+  lastMenu = null;
   if (session.dead || session.paused) {
     acc = 0;
     return;
