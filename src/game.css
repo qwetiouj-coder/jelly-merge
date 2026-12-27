@@ -42,9 +42,9 @@ button>span{pointer-events:none;white-space:nowrap}
 #choices{position:absolute;top:48.5%;width:100%}
 #menu .pill,section button{position:relative;width:72%;height:15cqw;margin:0 auto 5cqw;font-size:5.2cqw;font-weight:1000}
 
-#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
+#map h3{margin:22% 0 1.5%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
 #map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
-.nodes button{position:absolute;width:15%;translate:-50% -50%;aspect-ratio:1;font-size:5cqw}
+.nodes button{position:absolute;width:15cqw;height:15cqw;translate:-50% -50%;grid-template:100% / 100%;font-size:5cqw}
 .nodes button:disabled{background:linear-gradient(#335e94,#203f77);color:#aac9eb;border-color:#94dffc50;font-size:4cqw;box-shadow:0 .7cqw #162e63}
 .nodes button.sel{background:#ffcf61;color:#743647;box-shadow:0 1cqw #d57340,0 0 0 1cqw #fff}
 .nodes button.done:not(.sel){background:#66ead8;color:#135177}
@@ -276,13 +276,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #nodes button[data-tool=knife]{--pin:#62e8ff;--base:#0784ff;--rim:#1542b1}
 #nodes button[data-tool=hammer]{--pin:#ff8c76;--base:#f72239;--rim:#a50e33}
 #nodes button[data-tool=magnet]{--pin:#c1fc49;--base:#27ce22;--rim:#138529}
-#nodes button[data-tool]{
+#nodes button[data-tool]{isolation:isolate;background:none}
+#nodes button[data-tool]::before{
+  content:"";position:absolute;inset:5% 7% 4%;z-index:-1;
   background:radial-gradient(ellipse at 29% 14%,#fffd 0 3%,transparent 5%),
     linear-gradient(var(--pin),var(--base) 85%);
   box-shadow:inset 0 .45cqw .15cqw #fff9,inset 0 -.8cqw var(--rim),0 .25cqw .2cqw #0d155e;
   border:.38cqw solid var(--rim);border-radius:50%
 }
-#nodes button[data-tool].sel{outline:.55cqw solid white;outline-offset:.15cqw}
+#nodes button[data-tool].sel::before{outline:.55cqw solid white;outline-offset:.15cqw}
 #nodes button[data-tool]:disabled{opacity:.83;filter:saturate(.76)}
 
 /* The title is part of the panel, without a separate button face. */
@@ -363,7 +365,7 @@ body:has(main.cloudGame),body:has(main.skyMap){background:radial-gradient(ellips
 #map #sky h3{font-size:7.1cqw;margin-top:24cqw}
 #map #sky p{font-weight:700;color:white}
 #skyTrail{position:absolute;inset:0;width:100%;height:100%}
-#skyNodes button{width:22%;font-size:8cqw;filter:drop-shadow(0 .7cqw .6cqw #5c277388)}
+#skyNodes button{width:22cqw;height:22cqw;font-size:8cqw;filter:drop-shadow(0 .7cqw .6cqw #5c277388)}
 #skyNodes button.sel{filter:drop-shadow(0 0 .85cqw white) drop-shadow(0 1cqw 1cqw #a45086)}
 #skyNodes button:disabled:after{display:block}
 #skyNodes button:before{
