@@ -7,7 +7,11 @@ import { $ } from '../core/viewport.js';
 let ctx, master, effects, blobFilter, rubber;
 let nextHit = 0, nextMerge = 0, nextBell = 0, nextTap = 0;
 const voices = new Set();
-const limits = { contact: 2, pop: 3, throw: 2, combo: 5, accent: 11, bell: 1, tap: 1 };
+// Includes queued notes. Keep reward cues and the last bonus audible even
+// if impact and merge samples from the same physics tick are still playing.
+const maxVoices = 12;
+const priority = { contact: 0, pop: 1, throw: 2, combo: 2, accent: 3, bell: 4, tap: 4 };
+const limits = { contact: 2, pop: 2, throw: 2, combo: 3, accent: 11, bell: 1, tap: 1 };
 const trims = { contact: .24, pop: .31, throw: .29, combo: .70, accent: .82, bell: 1, tap: .86 };
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
@@ -239,7 +243,7 @@ function clearVoices(group) {
 export function silenceGame() {
   release();
   for (const voice of voices) if (voice.group !== 'tap') fade(voice, ctx.currentTime);
-  nextHit = nextMerge = nextBounce = nextBell = 0;
+  nextHit = nextMerge = nextBounce = nextBell = nextArrival = 0;
   lastAccent = lastRank = -1;
   duckMusic(0);
 }
@@ -256,13 +260,24 @@ function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo') {
     }
   }
   if (count >= limits[group]) fade(oldest, t);
+  if (voices.size >= maxVoices) {
+    let victim;
+    for (const v of voices) {
+      if (!victim || priority[v.group] < priority[victim.group]) victim = v;
+    }
+    if (priority[victim.group] > priority[group]) return;
+    fade(victim, t);
+  }
   if (!bank.has(name)) bank.set(name, makeSample(name));
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = bank.get(name);
   const original = blobSounds.has(name);
   source.playbackRate.value = original ? rate * slimePitch : rate;
   const blob = original || extraSlime.includes(name);
-  gain.gain.value = volume * trims[group];
+  // Reduce the tail of dense collisions without reducing the reward bus.
+  const dense = group === 'pop' || group === 'combo' || group === 'contact';
+  const scale = dense ? 1 / Math.sqrt(1 + .24 * Math.max(0, voices.size - 2)) : 1;
+  gain.gain.value = volume * trims[group] * scale;
   source.connect(gain).connect(blob ? blobFilter : effects);
   const start = t + delay;
   const end = start + source.buffer.duration / source.playbackRate.value;
@@ -333,14 +348,16 @@ const degree = i => scale[i % 5] + 12 * Math.floor(i / 5);
 export function bonusSound(index, interval = 0.8, finale = false) {
   if (!audible()) return;
   const t = ctx.currentTime;
-  if (!finale && t < nextBell) return;
+  if (!finale && t < nextBell && index !== 1) return;
   nextBell = t + .075;
   // Start the full cue once, with the first pop. It has its own tail.
   const ultra = session.finishing;
-  if (ultra && index === 1 && bank.has(endGame)) {
+  if (ultra && index === 1) {
     clearVoices('accent');
     clearVoices('combo');
-    accent(endGame, .85);
+    clearVoices('contact');
+    clearVoices('pop');
+    if (bank.has(endGame)) accent(endGame, .78);
   }
   const step = Math.min(bells.length - 1, Math.max(0, index - 1));
   const name = finale && !ultra ? inGame : bells[step];
@@ -349,7 +366,7 @@ export function bonusSound(index, interval = 0.8, finale = false) {
   const note = bank.has(name)
     ? sound(name, volume, 1, 0, 'bell')
     : sound('gem', volume * 3, pitch(degree(step)), 0, 'bell');
-  if (quick) {
+  if (quick && note) {
     // Shorten the tail when the next pop is close.
     const duration = Math.max(.07, Math.min(.145, interval));
     note.end = note.start + duration;
@@ -376,8 +393,10 @@ export function prizeSound() {
 }
 
 // The launcher and pre-filled levels use a shorter arrival cue.
+let nextArrival = 0;
 export function arrivalSound(value) {
-  if (value < 256 || !audible() || ctx.currentTime - lastAccent < .42) return;
+  if (value < 256 || !audible() || ctx.currentTime < nextArrival || ctx.currentTime - lastAccent < .42) return;
+  nextArrival = ctx.currentTime + .24;
   const rank = Math.min(5, Math.log2(value) - 8);
   accent('lift', 0.64, 1 + 0.075 * rank);
   accent('gem', 0.68, pitch(degree(rank)), 0.064);
@@ -422,7 +441,7 @@ export function mergeSound(value, combo) {
     milestone(value);
     return;
   }
-  if (nextMerge > t + .085) return;
+  if (nextMerge > t + .06 || t - lastAccent < .1) return;
   const delay = Math.max(0, nextMerge - t);
   nextMerge = t + delay + .075;
   if (session.mode >= Mode.SLEEPY && combo > 1) cloudSound();
@@ -451,7 +470,7 @@ export function mergeSound(value, combo) {
 // A soft body produces many particle contacts. Pick the strongest new hit.
 // Merges have already been marked by touch() and get their own splash.
 export function impactSound(pairs) {
-  if (!audible() || ctx.currentTime < nextHit) return;
+  if (!audible() || ctx.currentTime < nextHit || ctx.currentTime - lastAccent < .12) return;
   let speed = 1.25, radius = 0, type;
   for (const { bodyA: a, bodyB: b, collision } of pairs) {
     const first = a.owner, second = b.owner;
@@ -494,7 +513,7 @@ export function applyVolume() {
   syncAmbience();
 }
 export function soundScene() {
-  if (screen.page || session.paused || !enabled()) silenceGame();
+  if (screen.page || session.paused || session.dead || !enabled()) silenceGame();
   if (!enabled()) clearVoices('tap');
   musicScene();
   prepareSweep();

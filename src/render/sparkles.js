@@ -1,3 +1,4 @@
+import { reduced } from '../core/storage.js';
 import { flake } from './winter.js';
 import { Mode } from '../core/modes.js';
 import { galaxy, kingdom, locationFor } from '../core/cloud.js';
@@ -7,7 +8,6 @@ import { C, dot, grad, label, star, withContext } from './drawing.js';
 import { outline, path } from './blobs.js';
 import { pal } from './palette.js';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hues = ['#67fff6', '#ffd753', '#ff73c0', '#a8ff63', '#b592ff', '#67bcff'];
 let ghosts = [], heart, nextHeart, lastScore, scoreFrom, scoreTime, tint;
 let seed = 173;

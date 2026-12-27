@@ -461,3 +461,45 @@ body:has(main.winterGame),body:has(main.winterMap){background:linear-gradient(#2
 #statsPane,#statsPane *{touch-action:pan-y}
 #statsPane{max-height:69dvh;overflow-y:auto;padding:0 1cqw 2cqw}
 #preferences #openStats{font-size:4cqw}
+
+/* Current campaign step remains distinct from the orange selection. */
+.nodes button[aria-current="step"]{
+  outline:.62cqw solid #fff9b2;outline-offset:.25cqw;
+  box-shadow:0 0 0 1.05cqw #ffb31e,0 0 2.6cqw .65cqw #ffd841a8;
+}
+.nodes button[aria-current="step"]::after{
+  content:"";position:absolute;top:-1.38cqw;left:calc(50% - 1.7cqw);
+  width:3.4cqw;height:2.45cqw;clip-path:polygon(0 0,100% 0,50% 100%);
+  background:#fff5a4;pointer-events:none
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nodes button[aria-current="step"]::after{animation:nextStep 1.8s ease-in-out infinite}
+  #prize:not(:empty) span{animation:medal .32s .15s backwards}
+}
+@keyframes nextStep{50%{translate:0 .45cqw}}
+#over section,#preferences section,#replaceRun section{
+  padding:4.2cqw 5cqw 5cqw;border-radius:6cqw;
+  max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#preferences section :is(h2,p,button,button span),#replaceRun section *{touch-action:pan-y}
+section button{min-height:12.5cqw;height:auto;line-height:1.13}
+section button>span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+section h2{text-wrap:balance}
+#over section:has(#toolReveal:not([hidden])) button{height:auto;min-height:12.5cqw;margin-top:3.65cqw}
+#over #prize:not(:empty){
+  margin:2.5cqw auto 0;padding:1.3cqw 3cqw;gap:3cqw;
+  color:#fff5a8;background:linear-gradient(110deg,#37135c,#59207c);
+  border:.38cqw solid #fbd07a;border-radius:3.6cqw
+}
+#prize:not(:empty)::before{content:"Награда";font-size:4cqw}
+#prize span{font-size:4.6cqw}
+#prize img{width:8cqw;height:8cqw}
+#giftLevel{color:#fff}
+#settingsPane label{gap:2cqw}
+#settingsPane input[type=checkbox]{flex-shrink:0}
+#preferences #learnAgain{margin-top:3.65cqw}
+#preferences .modeCard small,#preferences .skinCard small{text-wrap:balance}
+html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{
+  animation:none!important;transition:none!important
+}

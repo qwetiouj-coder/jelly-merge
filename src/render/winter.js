@@ -82,7 +82,7 @@ export function cane(j,k) {
   C.stroke();
   const [x,y] = pts[6];
   dot(x,y,r*.463,candyEdge(j.v));
-  dot(x,y,r*.413,flavor(j.v));
+  dot(x,y,r*.413,'#59153d');
   label(String(j.v),x,y,r*.65,'white','center',700,r*.71);
   C.restore();
 }

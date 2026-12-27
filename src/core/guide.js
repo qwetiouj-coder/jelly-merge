@@ -1,7 +1,7 @@
 import { specialLevel } from './cloud.js';
 import { Mode } from './modes.js';
 import { FPS, LOSS_TICKS, STEP, session } from './state.js';
-import { ONES_BONUS } from './balance.js';
+import { COMBO_WINDOW, ONES_BONUS } from './balance.js';
 import { formatPoints } from './rules.js';
 import { readValue, saveValue, tools } from './storage.js';
 
@@ -67,8 +67,12 @@ export function ruleFor(mode) {
   const level = specialLevel(mode);
   return level ? [level.hint, level.detail] : rules[mode];
 }
+export const comboRule = [
+  'Быстрые слияния дают комбо',
+  'Следующее за ' + String(COMBO_WINDOW).replace('.', ',') + ' с — очки ×2, затем ×3',
+];
 export const dangerRule = ['Не переполняй банку',
-  'Блоб за линией ' + String(LOSS_TICKS / FPS).replace('.', ',') + ' с — конец игры'];
+  'Блоб замер над линией на ' + String(LOSS_TICKS / FPS).replace('.', ',') + ' с — проигрыш'];
 export const toolRules = [
   ['Нож делит блобы пополам', 'Проведи лезвием через блоб'],
   ['Молот разбивает блобы рядом', 'Коснись места удара'],
@@ -85,6 +89,7 @@ export function replayGuide() {
 export function startGuide() {
   session.learning = !seen.has(session.mode);
   session.triedDrag = false;
+  session.toolHintUntil = 0;
 }
 export function guideThrow(power) {
   if (!session.learning) return;

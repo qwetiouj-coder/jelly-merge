@@ -1,6 +1,6 @@
 import { Mode } from '../core/modes.js';
 import { ground, inJungle, insetAt, radiusFor, randomShape } from '../core/rules.js';
-import { clamp, input, session } from '../core/state.js';
+import { clamp, input, session, time } from '../core/state.js';
 import { player, saveStock, toolCount } from '../core/storage.js';
 import { FLOOR, L, TOP, W, cv, pos, toolCenter } from '../core/viewport.js';
 import { addBody, createBlob, pruneRemoved, removeBlob } from '../physics/blobs.js';
@@ -12,6 +12,11 @@ import { move } from '../physics/wild.js';
 import { Body, Composite } from '../physics/matter.js';
 import { doMerges } from './merges.js';
 import { tap } from '../sound/effects.js';
+
+function toolHint(text) {
+  session.toolHint = text;
+  session.toolHintUntil = time.now + 2;
+}
 
 function beginTool(e, x, y) {
   for (let i = 0, count = toolCount(); i < count; i++)
@@ -39,6 +44,8 @@ export function selectTool(e) {
   const [x, y] = pos(e);
   if (moved || Math.hypot(x - toolCenter(i), y - 108) >= 24) return;
   tap();
+  session.toolHintUntil = 0;
+  if (!player.stock[i]) toolHint('Бустеры закончились. Пройди новый уровень');
   input.tool = input.tool === i || !player.stock[i] ? -1 : i;
 }
 function finishTool(e) {
@@ -56,6 +63,7 @@ function finishTool(e) {
   if (input.tool === 2) {
     const focus = session.items.findLast(j => Math.hypot(u - j.x, v - j.y) < j.r * 0.55 || inside(outline(j), u, v));
     if (focus && startMagnet(focus)) consumeTool();
+    else toolHint('Выбери блоб, у которого есть пара');
     return;
   }
   const hits = session.items.filter((j) => {
@@ -76,7 +84,8 @@ function finishTool(e) {
       return f >= 0 && f <= 1 && g >= 0 && g <= 1;
     });
   });
-  if (!hits.length) return;
+  if (!hits.length) return toolHint(input.tool === 0 ?
+    'Проведи через блоб с числом от 2' : 'Коснись блоба, который хочешь разбить');
   const focus = hits[Math.floor(hits.length / 2)];
   rewards.celebrate(
     input.tool ? u : focus.x,
@@ -113,6 +122,7 @@ function finishTool(e) {
   consumeTool();
 }
 function consumeTool() {
+  session.toolHintUntil = 0;
   if (session.boostersUsed !== null) session.boostersUsed++;
   player.stock[input.tool]--;
   saveStock();

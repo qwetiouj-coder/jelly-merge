@@ -1,9 +1,9 @@
+import { reduced as calm } from '../core/storage.js';
 import { session, time } from '../core/state.js';
 import { FLOOR, L, W } from '../core/viewport.js';
 import { WATER_Y } from '../physics/water.js';
 import { C, dot, grad } from './drawing.js';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const surface = (x, t) => WATER_Y + 2.6 * Math.sin(x * 0.045 + t * 1.8)
   + 1.4 * Math.sin(x * 0.092 - t * 2.3);
 

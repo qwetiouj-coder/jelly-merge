@@ -1,8 +1,8 @@
+import { reduced } from '../core/storage.js';
 import { Mode } from '../core/modes.js';
 import { input, session as s, time } from '../core/state.js';
 import { C, dot } from './drawing.js';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const ink = '#3e214b';
 const now = () => Math.floor(time.now * 6);
 // The resting-pile texture only needs rebuilding during a blink or reaction.

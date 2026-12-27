@@ -7,7 +7,7 @@ import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
 import { goal, places, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
-import { bestFor, toolCount } from '../core/storage.js';
+import { bestFor, toolCount, reduced } from '../core/storage.js';
 import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar, jellyImage } from './art.js';
@@ -177,7 +177,7 @@ function render() {
   buttons();
   if (!session.finishing) lossClock();
   // Particles and expanding rings
-  for (const p of session.effects) {
+  if (!reduced.matches) for (const p of session.effects) {
     ctx.globalAlpha = Math.max(0, p.l);
     if (p.k === 2) {
       ctx.strokeStyle = p.c;
