@@ -1,5 +1,6 @@
-import { taskBoard, claimTask, calendar } from '../core/tasks.js';
-import { tools, player } from '../core/storage.js';
+import { weeklyPreview, diamondIcon, refreshBalance } from './shop.js';
+import { taskBoard, claimTask } from '../core/tasks.js';
+import { tools, player, diamonds } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 import { prizeSound } from '../sound/effects.js';
 
@@ -38,18 +39,41 @@ function claim(board, task) {
   button.setAttribute('aria-label', 'Забрать · ' + task.title);
   button.onclick = () => {
     const ok = claimTask(board.day, task.permanent, task.bit);
-    if (ok) prizeSound();
-    paint(ok ? 'Получено · ' + task.title : 'Проверь дату и доступ к хранилищу');
+    if (ok) {
+      refreshBalance();
+      prizeSound();
+    }
+    const reward = task === board.gift && board.week[board.index];
+    const message = reward?.crystals ? 'Самоцветы и Сияние добавлены в «Мои»' :
+      reward ? '+' + reward.gems + ' алмазов' + (reward.amounts.some(Boolean) ? ' и три бустера' : '') :
+      'Получено · ' + task.title;
+    paint(ok ? message : 'Проверь дату и доступ к хранилищу');
   };
   return button;
 }
 function week(board, list) {
   const grid = node('div', '', 'week');
-  calendar.forEach((items, i) => {
+  board.week.forEach((reward, i) => {
     const taken = i < board.index || (i === board.index && board.gift.claimed);
     const cell = node('div', '', taken ? 'taken' : i === board.index ? 'current' : '');
     if (i === board.index) cell.setAttribute('aria-current', 'date');
-    cell.append(node('b', 'День ' + (i + 1)), icons(items));
+    cell.append(node('b', 'День ' + (i + 1)));
+    if (reward.crystals) cell.append(weeklyPreview());
+    else {
+      const amount = node('span', '', 'gemGift');
+      amount.append(diamondIcon(), '+' + reward.gems);
+      cell.append(amount);
+      if (reward.amounts.some(Boolean)) {
+        const boosters = node('span', '', 'giftTools');
+        for (const tool of tools) {
+          const image = node('img');
+          image.src = 'assets/' + tool.icon + '.webp';
+          image.alt = '+1 ' + tool.name;
+          boosters.append(image);
+        }
+        cell.append(boosters);
+      }
+    }
     if (taken) cell.append(node('strong', '✓'));
     grid.append(cell);
   });
@@ -90,7 +114,9 @@ function paint(message = '') {
   $('questTab').setAttribute('aria-pressed', String(!rewards));
   $('taskClock').hidden = medals;
   if (!medals) tickClock();
-  $('wallet').replaceChildren('В запасе', icons(player.stock, true));
+  const gems = node('span', '', 'gemStock');
+  gems.append(diamondIcon(), diamonds().toLocaleString('ru-RU'));
+  $('wallet').replaceChildren(gems, icons(player.stock, true));
   const list = $('taskList'), scroll = list.scrollTop;
   list.replaceChildren();
   if (rewards) week(board, list);

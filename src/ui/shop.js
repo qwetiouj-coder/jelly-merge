@@ -1,0 +1,208 @@
+import { skins, effects, jewels, glitter, isEffect } from '../core/catalog.js';
+import { diamonds, purchase, owns, equip, selectedSkin, selectedEffect, skinUnlocked,
+  cosmicUnlocked, candyUnlocked, reduced } from '../core/storage.js';
+import { $ } from '../core/viewport.js';
+import { cloudFirst } from '../core/cloud.js';
+import { createBlob } from '../physics/blobs.js';
+import { draw } from '../render/blobs.js';
+import { withContext } from '../render/drawing.js';
+import { motif } from '../render/cosmetics.js';
+import { prizeSound } from '../sound/effects.js';
+
+const classic = {id:'classic', name:'Классика'};
+const standard = {id:'standard', name:'Обычные'};
+const bonusSkins = [
+  ['live','Живые блобы',skinUnlocked,'Облачное королевство'],
+  ['cosmic','Космос',cosmicUnlocked,'Звёздный архипелаг'],
+  ['candy','Сладости',candyUnlocked,'Сладкая зима'],
+];
+let wardrobe = false, offer = null, frame;
+function node(tag, name = '', text = '') {
+  const el = document.createElement(tag);
+  el.className = name;
+  el.textContent = text;
+  return el;
+}
+export function diamondIcon() {
+  const img = node('img','diamond');
+  img.src = 'assets/diamond.webp';
+  img.alt = 'Алмазы';
+  return img;
+}
+export function refreshBalance() {
+  const value = diamonds().toLocaleString('ru-RU');
+  $('balanceValue').textContent = $('shopBalance').textContent = value;
+}
+function blob(id, x, y, radius, value) {
+  const j = createBlob(x,y,value);
+  j.outfit = id;
+  j.r = radius;
+  j.hard = false;
+  if (id === 'live') j.portraitMode = cloudFirst;
+  draw(j);
+}
+export function drawSkin(canvas, id) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,144,144);
+  withContext(ctx, () => blob(id,72,72,65,id === 'live' ? 2 : id === 'cosmic' ? 32 : 4));
+}
+function thumbnail(id) {
+  const canvas = node('canvas');
+  canvas.width = 224;
+  canvas.height = 180;
+  canvas.setAttribute('aria-hidden','true');
+  withContext(canvas.getContext('2d'), () => {
+    if (isEffect(id) || id === 'standard') {
+      const positions = [[51,52,29,-.45],[167,38,25,.26],[176,122,32,.46],[54,144,22,-.27],[102,88,54,.05]];
+      positions.forEach(([x,y,r,a],i) => motif(id,x,y,r,[3,2,1,4,0][i],a));
+    } else {
+      blob(id,53,117,43,4);
+      blob(id,168,122,45,8);
+      blob(id,111,85,65,id === 'jewels' ? 16 : 2);
+    }
+  });
+  return canvas;
+}
+export function weeklyPreview() {
+  const preview = node('span','crystalSet');
+  preview.append(thumbnail(jewels.id), node('span','','Самоцветы + Сияние'), thumbnail(glitter.id));
+  return preview;
+}
+function selected(id) {
+  return (isEffect(id) || id === 'standard' ? selectedEffect() : selectedSkin()) === id;
+}
+function pick(item) {
+  if (!equip(item.id)) return;
+  showShelves('Выбрано · ' + item.name);
+}
+function shelf(title, items) {
+  const row = node('div','products');
+  for (const item of items) {
+    const {id, name, price} = item;
+    const button = node('button','pack');
+    button.dataset.pack = id;
+    const tag = node('small');
+    if (!price || owns(id)) {
+      button.setAttribute('aria-pressed',String(selected(id)));
+      tag.textContent = selected(id) ? 'Выбрано' : 'Выбрать';
+    } else {
+      tag.className = 'price';
+      tag.append(diamondIcon(), String(price));
+    }
+    button.append(thumbnail(id), node('b','',name), tag);
+    button.onclick = () => wardrobe || owns(id) ? pick(item) : showOffer(item);
+    row.append(button);
+  }
+  $('shelves').append(node('h3','',title),row);
+}
+function showShelves(note = '') {
+  offer = null;
+  if (frame) cancelAnimationFrame(frame);
+  frame = undefined;
+  refreshBalance();
+  $('tryOn').hidden = true;
+  $('stockroom').hidden = $('shopNote').hidden = $('shopTabs').hidden = false;
+  $('shopTab').setAttribute('aria-pressed', String(!wardrobe));
+  $('ownedTab').setAttribute('aria-pressed', String(wardrobe));
+  $('shelves').replaceChildren();
+  $('chapterShelf').hidden = !wardrobe;
+  if (wardrobe) {
+    const unlocked = items => items.filter(item => owns(item.id));
+    shelf('Скины', [classic, ...unlocked([...skins, jewels])]);
+    shelf('Эффекты', [standard, ...unlocked([...effects, glitter])]);
+    for (const [id, name, available, area] of bonusSkins) {
+      const button = $(id+'Skin');
+      button.disabled = !available();
+      button.setAttribute('aria-pressed', String(selected(id)));
+      button.setAttribute('aria-label', name + (available() ? '' : ' · Пройди «' + area + '»'));
+      $(id+'State').textContent = !available() ? 'Закрыто' : selected(id) ? 'Выбрано' : 'Выбрать';
+      drawSkin($(id+'Preview'),id);
+    }
+  } else {
+    shelf('Скины',skins);
+    shelf('Эффекты',effects);
+  }
+  $('shopNote').textContent = note || (wardrobe ? 'Скин и эффект можно сочетать' : 'Нажми на набор для просмотра');
+}
+function demo(item) {
+  const canvas = $('packDemo'), ctx = canvas.getContext('2d');
+  const start = performance.now();
+  let last = -Infinity;
+  function paint(now) {
+    if (!offer || !$('preferences').open) return;
+    if (!reduced.matches) frame = requestAnimationFrame(paint);
+    if (now - last < 33) return;
+    last = now;
+    const t = reduced.matches ? .92 : (now-start)/1000;
+    ctx.clearRect(0,0,640,400);
+    withContext(ctx, () => {
+      if (!isEffect(item.id)) {
+        for(let i=0;i<6;i++) {
+          const y = 104 + 186 * Math.floor(i/3) + Math.sin(t*3+i)*6;
+          blob(item.id, 121+199*(i%3),y,79,2**(i+1));
+        }
+      } else {
+        const phase = t%1.6;
+        if (phase < .36) {
+          const d = 146-81*phase/.36;
+          for (const side of [-1,1]) blob(selectedSkin(),320+side*d,200,64,4);
+        } else {
+          const age = (phase-.36)/1.24;
+          blob(selectedSkin(),320,200,85+15*Math.exp(-age*8)*Math.sin(age*20),8);
+          for (let n=0;n<16;n++) {
+            const a=n*Math.PI/8, r=(1-Math.exp(-age*6))*(.84+.16*(n%2));
+            const x=320+Math.cos(a)*r*270, y=200+Math.sin(a)*r*178;
+            motif(item.id,x,y,(n%2?25:32)*Math.min(1,(1-age)*3),n,Math.sin(n+age*4)*.7);
+          }
+        }
+      }
+    });
+  }
+  paint(start);
+}
+function showOffer(item) {
+  offer = item;
+  $('stockroom').hidden = $('shopNote').hidden = $('shopTabs').hidden = true;
+  $('tryOn').hidden = false;
+  $('packName').textContent = item.name;
+  $('packInfo').textContent = item.description;
+  const missing = item.price - diamonds();
+  const count = Math.abs(missing).toLocaleString('ru-RU');
+  $('offerHint').replaceChildren(
+    (missing > 0 ? 'Не хватает ' : 'После покупки останется ') + count, diamondIcon()
+  );
+  if (missing > 0) $('offerHint').append(node('div','','За уровень дают 10–20 алмазов. Ещё есть в календаре!'));
+  $('order').replaceChildren('Купить за ', diamondIcon(), String(item.price));
+  $('order').disabled = missing>0;
+  demo(item);
+  $('shopBack').focus({preventScroll:true});
+}
+export function openShop(owned) {
+  wardrobe = owned;
+  showShelves();
+  $('stockroom').scrollTop = 0;
+}
+export function refreshShop() {
+  refreshBalance();
+  if ($('preferences').open && !$('skinsPane').hidden) showShelves();
+}
+export function bindShop() {
+  $('shopTab').onclick = () => openShop(false);
+  $('ownedTab').onclick = () => openShop(true);
+  $('shopClose').onclick = () => $('preferences').close();
+  $('shopBack').onclick = () => showShelves();
+  $('order').onclick = () => {
+    const item = offer;
+    if (!item || !purchase(item.id)) {
+      $('offerHint').textContent = 'Покупка не выполнена. Проверь баланс и сохранение.';
+      return;
+    }
+    equip(item.id);
+    prizeSound();
+    showShelves('Куплено и выбрано · ' + item.name);
+  };
+  for (const [id,name] of bonusSkins) $(id+'Skin').onclick = () => pick({id,name});
+  $('preferences').addEventListener('cancel',e => {
+    if (!$('skinsPane').hidden && offer) { e.preventDefault(); showShelves(); }
+  });
+}

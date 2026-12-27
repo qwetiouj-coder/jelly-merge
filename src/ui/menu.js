@@ -1,13 +1,11 @@
+import { bindShop, openShop, refreshShop } from './shop.js';
 import { flagTasks, openTasks, refreshTasks } from './tasks.js';
 import { bindStatistics } from './statistics.js';
 import { recordAttempt } from '../core/attempts.js';
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
-import { createBlob } from '../physics/blobs.js';
-import { draw } from '../render/blobs.js';
-import { withContext } from '../render/drawing.js';
 import { cloudFirst, kingdom, galaxy, winter } from '../core/cloud.js';
-import { syncMotion, availableStars, candyUnlocked, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
+import { syncMotion, availableStars, candyUnlocked, regionOpen, chapterCount, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint, pendingCheckpoint } from '../play/checkpoint.js';
 
@@ -82,32 +80,6 @@ export function startNew(action) {
   $('replaceNo').onclick = () => panel.close();
   panel.showModal();
 }
-const skins = ['classic', 'live', 'cosmic', 'candy'];
-function paintSkins() {
-  const hints = {
-    classic: '',
-    candy: candyUnlocked() ? '' : 'Пройди все 6 уровней «Сладкой зимы»',
-    live: skinUnlocked() ? '' : 'Пройди все 6 уровней королевства',
-    cosmic: cosmicUnlocked() ? '' : 'Пройди все 6 уровней архипелага',
-  };
-  for (const id of skins) {
-    const button = $(id + 'Skin');
-    const chosen = selectedSkin() === id;
-    button.disabled = !!hints[id];
-    button.setAttribute('aria-pressed', String(chosen));
-    $(id + 'State').textContent = hints[id] || (chosen ? 'Выбран' : 'Выбрать');
-    drawSkin($(id + 'Preview'), id);
-  }
-}
-export function drawSkin(canvas, id) {
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 144, 144);
-  const j = createBlob(72, 72, id === 'live' ? 2 : id === 'cosmic' ? 32 : 4);
-  j.r = 65;
-  j.outfit = id;
-  if (id === 'live') j.portraitMode = cloudFirst;
-  withContext(ctx, () => draw(j));
-}
 function modes() {
   for (const area of regions) {
     const open = regionOpen(area);
@@ -131,33 +103,29 @@ export function bindMenu(play, resume, openLocation) {
   }
   midnight();
   globalThis.addEventListener('storage',event=>{
+    if (event.key?.endsWith('jelly.shop.v1') || event.key?.endsWith('jtools')) refreshShop();
     if (event.key?.endsWith('jtools') || event.key?.endsWith('jelly.tasks.v1')) refreshTasks();
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshTasks()});
-  const titles = {tasks:'Награды',settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
-  function open(id, medals = false) {
+  const titles = {tasks:'Награды',settings:'Настройки', ranking:'Таблица лидеров', skins:'Магазин', special:'Особые режимы'};
+  function open(id, alternate = false) {
     panel.classList.toggle('daily', id === 'tasks');
-    $('closePanel').hidden = id === 'tasks';
+    panel.classList.toggle('boutique', id === 'skins');
+    $('closePanel').hidden = id === 'tasks' || id === 'skins';
     $('statsPane').hidden = true;
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
-    $('closePanel').textContent = id === 'skins' ? 'Сохранить' : id === 'special' ? 'Назад' : 'Готово';
-    if (id === 'tasks') openTasks(medals);
+    $('closePanel').textContent = id === 'special' ? 'Назад' : 'Готово';
+    if (id === 'tasks') openTasks(alternate);
     if (id === 'ranking') ranking();
     if (id === 'settings') muted();
-    if (id === 'skins') paintSkins();
+    if (id === 'skins') openShop(!alternate);
     if (id === 'special') { modes(); updateModes(true); }
     panel.showModal();
   }
   for (const id of Object.keys(titles)) $(id).onclick = () => open(id);
-  for (const id of skins) $(id + 'Skin').onclick = () => {
-    if ($(id + 'Skin').disabled) return;
-    options.faces = id === 'live';
-    options.cosmic = id === 'cosmic';
-    options.candy = id === 'candy';
-    saveOptions();
-    paintSkins();
-  };
+  bindShop();
+  $('shop').onclick = () => open('skins', true);
   for (const area of regions) $(area.id + 'Mode').onclick = () => {
     panel.close();
     openLocation(area);

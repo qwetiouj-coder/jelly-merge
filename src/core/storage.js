@@ -1,3 +1,4 @@
+import { products, isExtraSkin, isEffect, jewels, glitter } from './catalog.js';
 import { saveNotice, saveWarning } from './save-status.js';
 import { clouds, cloudFirst, lastLevel, kingdom, galaxy, winter, locationFor } from './cloud.js';
 import { rating } from './stars.js';
@@ -20,10 +21,14 @@ function validValue(key, value) {
   if (limits.has(key)) return validCount(value) && value <= limits.get(key);
   if (key.startsWith('jelly.best.')) return validCount(value);
   switch (key) {
+    case 'jelly.shop.v1':
+      return validCount(value?.spent) && Array.isArray(value.owned) && value.owned.every(id => typeof id === 'string');
     case 'jtools':
       if (Array.isArray(value)) return [2,3].includes(value.length) && value.every(validCount);
       return Array.isArray(value?.stock) && value.stock.length === 3 && value.stock.every(validCount) &&
-        validCount(value.day) && validCount(value.claims) && validCount(value.gifts) && validCount(value.medals);
+        validCount(value.day) && validCount(value.claims) && validCount(value.gifts) && validCount(value.medals) &&
+        (value.dailyGems === undefined || validCount(value.dailyGems)) &&
+        (value.crystalDay === undefined || validCount(value.crystalDay));
     case 'jelly.tasks.v1':
       return value && ['day','merges','blob','combo','today'].every(k => validCount(value[k])) &&
         Array.isArray(value.wins) && value.wins.every(n => validCount(n) && n > 0 && n <= lastLevel);
@@ -79,6 +84,8 @@ function saveValue(key, value) {
 const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
 export const options = {
+  ...(isExtraSkin(settings.skin) && {skin: settings.skin}),
+  ...(isEffect(settings.effect) && {effect: settings.effect}),
   faces: settings?.faces === true,
   cosmic: settings?.cosmic === true,
   candy: settings?.candy === true,
@@ -107,7 +114,7 @@ const savedTools = inventory?.stock ?? inventory;
 const receipts = inventory?.stock ? inventory : { day:0, claims:0, gifts:0, medals:0 };
 export function rewardHistory() {
   const {day,claims,gifts,medals} = receipts;
-  return {day,claims,gifts,medals};
+  return {day, claims, gifts, medals, dailyGems: receipts.dailyGems ?? 0, crystalDay: receipts.crystalDay ?? 0};
 }
 // jbest mixed all modes. Leave it intact as an archive instead of guessing its origin.
 const scores = new Map();
@@ -123,7 +130,52 @@ export const recordKey = () => session.blitz ? 'blitz' : session.mode;
 let cosmicEarned = readValue('jelly.skin.cosmic', false) === true;
 export const cosmicUnlocked = () => cosmicEarned;
 export const candyUnlocked = () => player.winterCompleted === winter.levels.length;
+// A purchase is a single write. Reconstruct the campaign portion from the
+// existing best results, so an upgrade credits old levels without a migration.
+const shopKey = 'jelly.shop.v1';
+let orders = readValue(shopKey, {owned: [], spent: 0});
+const levelGems = count => count > 0 ? 10 + (count - 1) * 5 : 0;
+export function diamonds() {
+  let earned = receipts.dailyGems ?? 0;
+  for (let mode = 1; mode <= lastLevel; mode++) earned += levelGems(stars(mode));
+  return Math.max(0, earned - orders.spent);
+}
+export function owns(id) {
+  if (id === jewels.id || id === glitter.id) return !!receipts.crystalDay;
+  return orders.owned.includes(id);
+}
+export function purchase(id) {
+  const product = products.find(item => item.id === id);
+  orders = readValue(shopKey, orders);
+  if (!product || owns(id) || diamonds() < product.price) return false;
+  const next = {spent: orders.spent + product.price, owned: [...orders.owned, id]};
+  if (!saveValue(shopKey, next)) return false;
+  orders = next;
+  return true;
+}
+export function selectedEffect() {
+  return owns(options.effect) ? options.effect : 'standard';
+}
+export function equip(id) {
+  if (isEffect(id) || id === 'standard') {
+    if (id !== 'standard' && !owns(id)) return false;
+    if (id === 'standard') delete options.effect;
+    else options.effect = id;
+  } else {
+    if (!(id === 'classic' || (id === 'candy' && candyUnlocked()) ||
+        (id === 'live' && skinUnlocked()) || (id === 'cosmic' && cosmicUnlocked()) ||
+        (isExtraSkin(id) && owns(id)))) return false;
+    options.faces = id === 'live';
+    options.cosmic = id === 'cosmic';
+    options.candy = id === 'candy';
+    if (isExtraSkin(id)) options.skin = id;
+    else delete options.skin;
+  }
+  saveOptions();
+  return true;
+}
 export function selectedSkin() {
+  if (owns(options.skin)) return options.skin;
   if (options.candy && candyUnlocked()) return 'candy';
   if (options.faces && skinUnlocked()) return 'live';
   return options.cosmic && cosmicUnlocked() ? 'cosmic' : 'classic';
@@ -294,6 +346,7 @@ export function saveVictory() {
   const gated = !regionOpen(kingdom), galaxyLocked = !regionOpen(galaxy);
   const first = region?.first ?? (mode < jungleFirst ? 1 : jungleFirst);
   const before = chapterStars(first);
+  const oldStars = stars(mode);
   const firstWin = !cleared(mode);
   if (firstWin) {
     ultra.firstWin = true;
@@ -305,10 +358,7 @@ export function saveVictory() {
   if (firstWin && region && player[region.progress] === region.levels.length &&
       (region !== galaxy || unlockCosmic())) {
     ultra.skinUnlocked = region.skin;
-    options.candy = region === winter;
-    options.faces = region === kingdom;
-    options.cosmic = region === galaxy;
-    saveOptions();
+    if (!options.skin) equip(region === winter ? 'candy' : region === kingdom ? 'live' : 'cosmic');
   }
   if (!cleared(mode)) return;
   if (shots && (!bestThrows(mode) || bestThrows(mode) > shots)) {
@@ -316,6 +366,7 @@ export function saveVictory() {
     saveValue('jelly.throws.v1', throws);
   }
   session.rating = shots ? rating(mode, shots) : 1;
+  ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);
   if (gated && regionOpen(kingdom)) ultra.cloudUnlocked = true;
   if (galaxyLocked && regionOpen(galaxy)) ultra.spaceUnlocked = true;
   const max = region ? region.levels.length * 3 : 81;
@@ -335,6 +386,7 @@ export function leaderboardEntry() {
 
 // A second open tab can collect a gift while this one is in the game.
 globalThis.addEventListener?.('storage', event=>{
+  if (event.key === storageKey(shopKey)) orders = readValue(shopKey, orders);
   if (event.key!==storageKey('jtools')) return;
   const updated=readValue('jtools',null);
   if (!updated?.stock) return;

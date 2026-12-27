@@ -1,3 +1,4 @@
+import { diamondIcon, drawSkin, refreshBalance } from './shop.js';
 import { showCriteria, duration } from './statistics.js';
 import { recordAttempt, levelName } from '../core/attempts.js';
 import { prepareArt } from '../render/art.js';
@@ -8,7 +9,7 @@ import { clouds, cloudFirst, lastLevel, kingdom, galaxy, winter, locationFor } f
 import { prizeSound, silenceGame, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
-import { bindMenu, syncQuickSettings, drawSkin, recordRun, updateHome, startNew } from './menu.js';
+import { bindMenu, syncQuickSettings, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { FPS, forestTheme, input, screen, session } from '../core/state.js';
 import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools, reduced } from '../core/storage.js';
@@ -218,6 +219,8 @@ function page(name, fromHome = false, requested = null) {
   $('pause').hidden = !!name;
   $('mu').hidden = name === 'home';
   $('skins').hidden = name !== 'home';
+  $('balance').hidden = !name;
+  if (name) refreshBalance();
   if (name) { releaseWorld(); boardWidth(); soundScene(); }
   if (name === 'home') updateHome();
   if (name === 'map') {
@@ -401,7 +404,12 @@ function finish(result) {
   recordAttempt(session, result);
   show(true);
   if (!session.won) return;
-  if (session.ultra.gifts) $('prize').setAttribute('aria-label', 'Награда за уровень');
+  if (session.ultra.diamonds) {
+    const badge = document.createElement('span');
+    badge.append(diamondIcon(), '+' + session.ultra.diamonds);
+    $('prize').append(badge);
+  }
+  if (session.ultra.gifts || session.ultra.diamonds) $('prize').setAttribute('aria-label', 'Награда за уровень');
   for (const {icon, name} of tools) {
     const amount = session.ultra.gifts?.[icon];
     if (!amount) continue;
@@ -453,7 +461,7 @@ function finish(result) {
     }
   }
   const c = campaignStats();
-  $('dialog-title').textContent = c.levels === lastLevel ?
+  $('dialog-title').textContent = session.ultra.firstWin && c.levels === lastLevel ?
     (c.next ? 'Игра пройдена!' : 'Все ' + c.total + ' звёзд!') :
     session.mode === winter.last ? 'Сладкая зима пройдена!' :
     session.mode === galaxy.last ? 'Архипелаг пройден!' :

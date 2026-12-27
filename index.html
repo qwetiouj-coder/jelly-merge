@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=jelly132" />
+    <link rel="stylesheet" href="src/game.css?v=gems133" />
   </head>
   <body>
     <main>
@@ -24,6 +24,13 @@
           </svg>
             </button>
             <button id="ranking" aria-label="Таблица лидеров"><img src="assets/cup.webp" alt=""></button>
+            <button id="shop" aria-label="Магазин скинов и эффектов" title="Магазин">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M10 10Q11 7 15 7H49Q53 7 54 10L62 26Q62 34 54 34Q47 34 47 26Q47 34 39 34Q32 34 32 26Q32 34 24 34Q17 34 17 26Q17 34 10 34Q2 34 2 26Z"/>
+                <path fill-rule="evenodd" d="M8 38Q15 39 17 35Q24 42 32 35Q40 42 47 35Q50 39 56 38V54Q56 58 52 58H12Q8 58 8 54ZM15 42H29V51H15ZM37 42H49V58H37Z"/>
+                <path stroke="#f02e77" stroke-linecap="round" stroke-width="4" d="M20 12 17 24M32 12V24M44 12 47 24"/>
+              </svg>
+            </button>
           </div>
           <h1><img src="assets/jelly-merge.webp?v=104" width="960" height="451" fetchpriority="high" alt="Jelly Merge"></h1>
           <div id="choices">
@@ -115,7 +122,8 @@
         </div>
       </div>
       <nav>
-        <button id="skins" aria-label="Скины блобов" hidden>
+        <div id="balance" class="gemMeter" hidden><img src="assets/diamond.webp" alt="Алмазы"><b id="balanceValue">0</b></div>
+        <button id="skins" aria-label="Мои скины и эффекты" hidden>
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M21 5 Q32 20 43 5 L50 8 62 20 Q64 23 61 26 L54 33 49 30 V53 Q49 58 44 58 H20 Q15 58 15 53 V30 L10 33 3 26 Q0 23 2 20 L14 8Z"/>
           <path fill="#ba38df" d="M32 22 36 30 45 31 38 38 40 47 32 42 24 47 26 38 19 31 28 30Z"/></svg>
         </button>
@@ -235,10 +243,42 @@
           <button id="backToRanking">К рекордам</button>
         </div>
         <div id="skinsPane" hidden>
-          <button id="classicSkin" class="skinCard"><canvas id="classicPreview" width="144" height="144" aria-hidden="true"></canvas><span>Классика<small id="classicState"></small></span></button>
-          <button id="liveSkin" class="skinCard"><canvas id="livePreview" width="144" height="144" aria-hidden="true"></canvas><span>Живые блобы<small id="liveState"></small></span></button>
-          <button id="cosmicSkin" class="skinCard"><canvas id="cosmicPreview" width="144" height="144" aria-hidden="true"></canvas><span>Космос<small id="cosmicState"></small></span></button>
-          <button id="candySkin" class="skinCard"><canvas id="candyPreview" width="144" height="144" aria-hidden="true"></canvas><span>Сладости<small id="candyState"></small></span></button>
+          <div class="awning" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <button id="shopClose" class="dismiss" aria-label="Закрыть"></button>
+          <div class="gemMeter"><img src="assets/diamond.webp" alt="Алмазы"><b id="shopBalance"></b></div>
+          <div id="shopTabs">
+            <button id="shopTab">Магазин</button>
+            <button id="ownedTab">Мои</button>
+          </div>
+          <div id="stockroom">
+            <div id="shelves"></div>
+            <div id="chapterShelf">
+              <h3>Особые режимы</h3>
+              <div class="products">
+                <button id="liveSkin" class="pack">
+                  <canvas id="livePreview" width="144" height="144" aria-hidden="true"></canvas>
+                  <b>Живые</b><small id="liveState"></small>
+                </button>
+                <button id="cosmicSkin" class="pack">
+                  <canvas id="cosmicPreview" width="144" height="144" aria-hidden="true"></canvas>
+                  <b>Космос</b><small id="cosmicState"></small>
+                </button>
+                <button id="candySkin" class="pack">
+                  <canvas id="candyPreview" width="144" height="144" aria-hidden="true"></canvas>
+                  <b>Сладости</b><small id="candyState"></small>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="shopNote" role="status"></div>
+          <div id="tryOn" hidden>
+            <h3 id="packName"></h3>
+            <canvas id="packDemo" width="640" height="400" aria-hidden="true"></canvas>
+            <p id="packInfo"></p>
+            <div id="offerHint" role="status"></div>
+            <button id="order" class="primary"></button>
+            <button id="shopBack">Назад</button>
+          </div>
         </div>
         <div id="specialPane" hidden>
           <button id="winterMode" class="modeCard">
@@ -277,8 +317,11 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=jelly132",
-          "./src/core/tasks.js": "./src/core/tasks.js?v=jelly132",
+          "./src/ui/shop.js": "./src/ui/shop.js?v=gems133",
+          "./src/core/catalog.js": "./src/core/catalog.js?v=gems133",
+          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=gems133",
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=gems133",
+          "./src/core/tasks.js": "./src/core/tasks.js?v=gems133",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=balance117",
           "./src/core/attempts.js": "./src/core/attempts.js?v=balance117",
           "./src/physics/winter.js": "./src/physics/winter.js?v=winter126",
@@ -287,16 +330,16 @@
           "./src/render/space.js": "./src/render/space.js?v=108round",
           "./src/core/cloud.js": "./src/core/cloud.js?v=winter126",
           "./src/physics/cloud.js": "./src/physics/cloud.js?v=winter126",
-          "./src/render/faces.js": "./src/render/faces.js?v=winter126",
+          "./src/render/faces.js": "./src/render/faces.js?v=gems133",
           "./src/core/balance.js": "./src/core/balance.js?v=aim125",
           "./src/core/stars.js": "./src/core/stars.js?v=sample121",
-          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=balance117",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=jelly132",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=gems133",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=gems133",
           "./src/core/guide.js": "./src/core/guide.js?v=experience119",
           "./src/core/modes.js": "./src/core/modes.js?v=108round",
           "./src/core/rules.js": "./src/core/rules.js?v=aim125",
           "./src/core/state.js": "./src/core/state.js?v=aim125",
-          "./src/core/storage.js": "./src/core/storage.js?v=jelly132",
+          "./src/core/storage.js": "./src/core/storage.js?v=gems133",
           "./src/core/viewport.js": "./src/core/viewport.js?v=108round",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=winter126",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=108round",
@@ -310,11 +353,11 @@
           "./src/play/boosters.js": "./src/play/boosters.js?v=experience119",
           "./src/play/endless.js": "./src/play/endless.js?v=daily123",
           "./src/play/input.js": "./src/play/input.js?v=winter126",
-          "./src/play/merges.js": "./src/play/merges.js?v=exclusive130",
-          "./src/play/session.js": "./src/play/session.js?v=wide122",
+          "./src/play/merges.js": "./src/play/merges.js?v=gems133",
+          "./src/play/session.js": "./src/play/session.js?v=gems133",
           "./src/play/shots.js": "./src/play/shots.js?v=winter126",
           "./src/render/art.js": "./src/render/art.js?v=perf116",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=winter126",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=gems133",
           "./src/render/drawing.js": "./src/render/drawing.js?v=108round",
           "./src/render/field.js": "./src/render/field.js?v=110hills",
           "./src/render/hud.js": "./src/render/hud.js?v=aim125",
@@ -322,8 +365,8 @@
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=108round",
           "./src/render/palette.js": "./src/render/palette.js?v=108round",
           "./src/render/rewards.js": "./src/render/rewards.js?v=exclusive130",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=experience119",
-          "./src/render/scene.js": "./src/render/scene.js?v=experience119",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=gems133",
+          "./src/render/scene.js": "./src/render/scene.js?v=gems133",
           "./src/ui/home.js": "./src/ui/home.js?v=experience119",
           "./src/physics/finale.js": "./src/physics/finale.js?v=108round",
           "./src/render/finale.js": "./src/render/finale.js?v=108round",
@@ -333,13 +376,13 @@
           "./src/render/wild.js": "./src/render/wild.js?v=108round",
           "./src/sound/music.js": "./src/sound/music.js?v=winter126",
           "./src/sound/effects.js": "./src/sound/effects.js?v=pair131",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=jelly132"
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=gems133"
         }
       }
     </script>
-    <link rel="modulepreload" href="src/play/session.js?v=wide122" />
-    <link rel="modulepreload" href="src/render/scene.js?v=experience119" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=jelly132" />
+    <link rel="modulepreload" href="src/play/session.js?v=gems133" />
+    <link rel="modulepreload" href="src/render/scene.js?v=gems133" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=gems133" />
     <script type="module" src="src/game.js?v=perf116"></script>
   </body>
 </html>
