@@ -1,5 +1,5 @@
 import { cheer, speaking } from '../sound/effects.js';
-import { drawWow } from './wow.js?v=voices127';
+import { drawWow } from './wow.js?v=jelly129';
 import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
@@ -14,6 +14,8 @@ const rewards = (() => {
     img.src = 'assets/rewards/' + name + '.webp';
     return img;
   });
+  const precisionArt = new Image();
+  precisionArt.src = 'assets/rewards/precision.webp';
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
   let bursts = [],
     precision = null,
@@ -60,15 +62,16 @@ const rewards = (() => {
     if (!waiting.length || time.now < freeAt || speaking()) return;
     const event = waiting.shift();
     const { x, y, r, rank } = event;
+    const baseY = y < 325 ? 424 : 269;
     cheer(rank);
     if (rank === 4) {
-      wow = { start: time.now, x: clamp(x, L+95, W-L-95), y: clamp(y-r-72, 179, 565) };
+      wow = { start: time.now, baseY };
       freeAt = time.now + 1.04;
       return;
     }
     burst(x, y, r, colors[rank], rank);
     banner = {
-      ...event, start: time.now, baseY: y < 325 ? 424 : 269,
+      ...event, start: time.now, baseY,
       growth: 1 + .035 * Math.min(shown++, 5),
     };
     freeAt = time.now + 1.24;
@@ -78,7 +81,7 @@ const rewards = (() => {
       } catch {}
   }
   function merge(x, y, r, v, chain, award = v * chain, precise = false) {
-    if (precise) precision = {x, y:y-r-48, start:time.now};
+    if (precise) precision = {x, y:y-r-60, start:time.now};
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     const mini = chain === 3 && ++triples % 2 === 0;
     if (mini) enqueue({ x, y, r, rank: 4 });
@@ -112,11 +115,14 @@ const rewards = (() => {
   function floatingPoints() {
     const age = time.now - popup.start;
     const rise = reduced.matches ? 0 : 39 * age;
+    let y = Math.max(153, popup.y - 12 - rise);
+    if (wow && popup.y > wow.baseY - 44) y = Math.max(y, wow.baseY + 56);
     C.save();
-    C.translate(clamp(popup.x, L + 48, W - L - 48), Math.max(153, popup.y - 12 - rise));
+    C.translate(clamp(popup.x, L + 48, W - L - 48), y);
     C.globalAlpha = clamp((0.88 - age) / 0.23, 0, 1);
     points(popup.value, age, 0, 24);
     C.restore();
+    return y;
   }
   function star(x, y, r, color) {
     C.save();
@@ -127,11 +133,12 @@ const rewards = (() => {
     ]) {
       C.fillStyle = fill;
       C.beginPath();
+      const k = size * .14;
       C.moveTo(0, -size);
-      for (let i = 0; i < 4; i++) {
-        C.quadraticCurveTo(size * 0.1, -size * 0.1, size, 0);
-        C.rotate(Math.PI / 2);
-      }
+      C.quadraticCurveTo(k, -k, size, 0);
+      C.quadraticCurveTo(k, k, 0, size);
+      C.quadraticCurveTo(-k, k, -size, 0);
+      C.quadraticCurveTo(-k, -k, 0, -size);
       C.fill();
     }
     C.restore();
@@ -285,14 +292,10 @@ const rewards = (() => {
       waiting.length = 0;
       wow = null;
     } else playNext();
-    if (wow) {
-      const age = time.now - wow.start;
-      if (age >= .72) wow = null;
-      else drawWow(wow.x, wow.y, age, reduced.matches);
-    }
+    if (wow && time.now - wow.start >= .72) wow = null;
     if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
     if (precision && (hideBanner || time.now - precision.start >= .75)) precision = null;
-    if (!banner && !bursts.length && !popup && !precision) return;
+    if (!wow && !banner && !bursts.length && !popup && !precision) return;
     C.save();
     C.beginPath();
     C.roundRect(L - 1, 82, W - 2 * L + 2, 582, 26);
@@ -316,22 +319,39 @@ const rewards = (() => {
     }
     bursts.length = count;
     C.restore();
-    if (popup && !popup.banner) floatingPoints();
+    const pointsY = popup && !popup.banner ? floatingPoints() : null;
+    if (wow) drawWow(W / 2, wow.baseY, time.now - wow.start, reduced.matches, star);
     if (precision) {
       const t = time.now - precision.start;
-      const x = clamp(precision.x, L+61, W-L-61);
-      let y = Math.max(150, precision.y - (reduced.matches ? 0 : t*26));
-      if (banner && y > banner.baseY-65 && y < banner.baseY+160) y = banner.baseY-80;
+      const x = clamp(precision.x, L + 87, W - L - 87);
+      const scale = reduced.matches ? 1 : 1 - .65 * Math.exp(-14*t) * Math.cos(24*t);
+      const width = 142 * scale;
+      let y = Math.max(156, precision.y - (reduced.matches ? 0 : t * 36));
+      const title = wow || banner;
+      if (title && y > title.baseY - 85 && y < title.baseY + (wow ? 65 : 165))
+        y = title.baseY - 85;
+      if (pointsY !== null && Math.abs(pointsY - y) < 42) {
+        y = pointsY < 197 ? pointsY + 43 : pointsY - 43;
+        if (title && y > title.baseY - 80 && y < title.baseY + (wow ? 65 : 165))
+          y = title.baseY - 85;
+      }
       C.save();
-      C.globalAlpha = Math.min(1,(.75-t)/.22);
-      C.textAlign = 'center';
-      C.font = '700 17px Oswald,system-ui';
-      C.strokeStyle = '#24205d';
-      C.lineWidth = 5;
-      C.lineJoin = 'round';
-      C.strokeText('ТОЧНО! +50%', x, y);
-      C.fillStyle = '#a0ffdd';
-      C.fillText('ТОЧНО! +50%', x, y);
+      C.translate(x, y);
+      C.globalAlpha = clamp((.75 - t) / .19, 0, 1);
+      if (precisionArt.naturalWidth) {
+        const height = width * precisionArt.naturalHeight / precisionArt.naturalWidth;
+        C.drawImage(precisionArt, -width / 2, -height / 2, width, height);
+      } else {
+        C.textAlign = 'center';
+        C.textBaseline = 'middle';
+        C.font = '900 18px Nunito, sans-serif';
+        C.strokeStyle = '#411069';
+        C.lineWidth = 5;
+        C.lineJoin = 'round';
+        C.strokeText('ТОЧНО! +50%', 0, 0);
+        C.fillStyle = '#abffea';
+        C.fillText('ТОЧНО! +50%', 0, 0);
+      }
       C.restore();
     }
     if (!banner || hideBanner) return;
