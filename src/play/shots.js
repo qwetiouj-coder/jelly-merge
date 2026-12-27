@@ -28,17 +28,11 @@ function nextShotValue() {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
   }
-  if (session.mode === Mode.COLLECTOR || session.mode === Mode.CURSE)
-    return [16, 32, 32, 64, 64, 128][Math.floor(Math.random() * 6)];
-  if (session.mode === Mode.MONKEY) return [16, 16, 32, 32, 64, 128][Math.floor(Math.random() * 6)];
+  if (session.mode === Mode.CURSE) return [16, 32, 32, 64, 64, 128][Math.floor(Math.random() * 6)];
   if (session.blitz || session.mode === Mode.TARGET) return session.deck[session.shots + 1] ?? 16;
-  if (session.mode === Mode.BRIDGE && session.engine.bridge)
-    return [4, 8, 8, 16, 16, 32][Math.floor(Math.random() * 6)];
   if (session.mode === Mode.ONES) return onesStage().value ?? (Math.random() < 0.9 ? 1 : 2);
-  if (session.mode !== Mode.TUTORIAL) return drawValue(session);
-  if (!session.shots) return 4;
-  const values = [4, 8, 16, 32, 32, 64];
-  return values[Math.floor(Math.random() * values.length)];
+  if (session.mode === Mode.TUTORIAL && !session.shots) return 4;
+  return drawValue(session);
 }
 // A chain can change the stage while aiming or waiting for the next shot.
 // Only unlaunched blobs change. Keep the gesture and clamp the larger radius.

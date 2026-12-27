@@ -93,3 +93,21 @@ assert.equal(s.playTicks,1);
 recordAttempt(s,'win');
 assert.equal(summary(1).wins,4);
 console.error('Balance, thresholds, playthrough coverage, retries, ultra, timing and local CSV passed');
+
+// Validate complete draws, including the first refill after a checkpoint.
+const {drawValue}=await import('../src/core/balance.js');
+for (const [m,expected] of [
+  [1,[4,8,16,32,32,64]], [35,[4,8,8,16,16,32]],
+  [52,[16,32,32,64,64,128]],
+  [50,[16,16,32,32,64,128]],
+  ...[22,41,42,44,51,60].map(m=>[m,[2,2,4,4,8,8,8,16,16,16,32,32]])
+]) {
+  const state={mode:m,score:0,bag:[],engine:{bridge:true}};
+  for(let i=0;i<20;i++) {
+    const draws=expected.map(()=>drawValue(state));
+    assert.deepEqual(draws.sort((a,b)=>a-b),expected);
+    assert.equal(state.bag.length,0);
+  }
+  state.bag=[8];
+  assert.equal(drawValue(state),8);
+}
