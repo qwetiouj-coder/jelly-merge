@@ -6,7 +6,7 @@ import { withContext } from '../render/drawing.js';
 import { cloudFirst, kingdom, galaxy, winter } from '../core/cloud.js';
 import { availableStars, candyUnlocked, regionOpen, chapterCount, selectedSkin, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
-import { checkpoint, loadCheckpoint } from '../play/checkpoint.js';
+import { checkpoint, loadCheckpoint, pendingCheckpoint } from '../play/checkpoint.js';
 
 const key = 'jelly.runs.top5';
 const scores = () => {
@@ -41,7 +41,17 @@ export function updateHome() {
   }
 }
 // Only deliberate starts from the menu may replace an unfinished run.
+let waitingForSave = false;
 export function startNew(action) {
+  const pending = pendingCheckpoint();
+  if (pending) {
+    if (waitingForSave) return;
+    waitingForSave = true;
+    return pending.then(() => {
+      waitingForSave = false;
+      startNew(action);
+    });
+  }
   const run = checkpoint();
   if (!run || (!run.shots && !run.score)) return action();
   const panel = $('replaceRun');

@@ -226,9 +226,9 @@ function setGameTheme() {
 }
 function restart(blitz = session.blitz) {
   silenceGame();
-  discardCheckpoint();
   boardWidth();
   reset(blitz);
+  discardCheckpoint();
   main.classList.toggle('forestGame', forestTheme());
   setGameTheme();
   soundScene();
@@ -348,7 +348,7 @@ addEventListener('pagehide', () => {
   if (!screen.page && !session.paused && !session.dead) show(false);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !session.dead && !screen.page) show(false);
+  if (document.hidden && !session.paused && !session.dead && !screen.page) show(false);
 });
 
 function finish(result) {

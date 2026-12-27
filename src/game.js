@@ -1,3 +1,4 @@
+import { autoSave } from './play/checkpoint.js';
 import { FPS, input, screen, session, time } from './core/state.js';
 import { bindInput } from './play/input.js';
 import { tick } from './play/session.js';
@@ -43,6 +44,7 @@ function loop(now) {
       break;
     }
   }
+  autoSave(now);
   updateGuide();
   render();
 }
