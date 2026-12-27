@@ -1,3 +1,4 @@
+import { trackMerge } from '../core/tasks.js';
 import { eatMeals, scatter } from '../physics/cloud.js';
 import { COMBO_WINDOW, ONES_BONUS, maxCombo } from '../core/balance.js';
 import { sendPoints } from '../physics/finale.js';
@@ -124,6 +125,7 @@ function doMerges() {
       ? Math.min(maxCombo(session.mode), session.combo + 1) : 1;
     session.lastMerge = time.now;
     session.mergesMade++;
+    trackMerge(v, session.combo);
     session.peakCombo = Math.max(session.peakCombo, session.combo);
     const award = v * session.combo + (session.mode === Mode.ONES ? ONES_BONUS : 0);
     addScore(award);

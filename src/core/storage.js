@@ -20,7 +20,13 @@ function validValue(key, value) {
   if (limits.has(key)) return validCount(value) && value <= limits.get(key);
   if (key.startsWith('jelly.best.')) return validCount(value);
   switch (key) {
-    case 'jtools': return Array.isArray(value) && [2,3].includes(value.length) && value.every(validCount);
+    case 'jtools':
+      if (Array.isArray(value)) return [2,3].includes(value.length) && value.every(validCount);
+      return Array.isArray(value?.stock) && value.stock.length === 3 && value.stock.every(validCount) &&
+        validCount(value.day) && validCount(value.claims) && validCount(value.gifts) && validCount(value.medals);
+    case 'jelly.tasks.v1':
+      return value && ['day','merges','blob','combo','today'].every(k => validCount(value[k])) &&
+        Array.isArray(value.wins) && value.wins.every(n => validCount(n) && n > 0 && n <= lastLevel);
     case 'jelly.throws.v1': return Array.isArray(value) && value.every(n => n === null || (validCount(n) && n > 0));
     case 'wins': return Array.isArray(value) && value.every(n => validCount(n) && n > 0 && n <= lastLevel);
     case 'jelly.runs.top5': return Array.isArray(value) && value.every(validCount);
@@ -66,8 +72,9 @@ function saveValue(key, value) {
   try {
     const raw = JSON.stringify(value);
     localStorage.setItem(name, raw);
-    localStorage.setItem(name + '.backup', raw);
-  } catch { saveWarning(); }
+    try { localStorage.setItem(name + '.backup', raw); } catch { saveWarning(); }
+    return true;
+  } catch { saveWarning(); return false; }
 }
 const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
@@ -94,7 +101,13 @@ export function syncMotion() {
 syncMotion();
 systemMotion.addEventListener?.('change', syncMotion);
 
-const savedTools = readValue('jtools', null, true);
+const inventory = readValue('jtools', null, true);
+const savedTools = inventory?.stock ?? inventory;
+const receipts = inventory?.stock ? inventory : { day:0, claims:0, gifts:0, medals:0 };
+export function rewardHistory() {
+  const {day,claims,gifts,medals} = receipts;
+  return {day,claims,gifts,medals};
+}
 // jbest mixed all modes. Leave it intact as an archive instead of guessing its origin.
 const scores = new Map();
 const scoreKey = mode => 'jelly.best.' + mode;
@@ -156,7 +169,17 @@ let inventoryRevision = 0;
 export const stockChanges = () => inventoryRevision;
 function saveStock() {
   inventoryRevision++;
-  saveValue('jtools', player.stock);
+  saveValue('jtools', receipts.stock ? {...rewardHistory(),stock:player.stock} : player.stock);
+}
+
+// The receipt and the awarded tools must land in the same localStorage write.
+export function collectReward(history, amounts) {
+  const stock = player.stock.map((n,i)=>n+amounts[i]);
+  if (!saveValue('jtools', {...history,stock})) return false;
+  Object.assign(receipts,history,{stock});
+  player.stock=stock;
+  inventoryRevision++;
+  return true;
 }
 export const tools = [
   { level: 5, name: 'нож', icon: 'knife' },
@@ -308,3 +331,13 @@ export function leaderboardEntry() {
   const score = bestFor(0);
   return testMap || !score ? null : { board: 'endless', score };
 }
+
+// A second open tab can collect a gift while this one is in the game.
+globalThis.addEventListener?.('storage', event=>{
+  if (event.key!==storageKey('jtools')) return;
+  const updated=readValue('jtools',null);
+  if (!updated?.stock) return;
+  Object.assign(receipts,updated);
+  player.stock=updated.stock;
+  inventoryRevision++;
+});

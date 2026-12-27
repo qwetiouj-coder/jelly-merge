@@ -503,3 +503,30 @@ section h2{text-wrap:balance}
 html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{
   animation:none!important;transition:none!important
 }
+
+#shortcuts #tasks{--light:#ff9bd1;--face:#ff498a;--foot:#e9105c;--edge:#ae0c55;--ink:#821248}
+#tasks.ready:after,.taskTabs button.ready:after{
+  content:"";position:absolute;right:-.9cqw;top:-.9cqw;width:3cqw;height:3cqw;
+  border:.45cqw solid white;border-radius:50%;background:#ff344d;box-shadow:0 .4cqw .6cqw #5d1555
+}
+.taskTabs{display:flex;gap:2cqw}
+#tasksPane button{font-size:3.55cqw;min-height:10cqw;margin:0;position:relative;padding:0 1cqw}
+#tasksPane button[aria-pressed=false]{background:#551579;box-shadow:inset 0 .6cqw #35134c;border-color:#bb75db;--ink:#44115d}
+#wallet,.loot{display:flex;align-items:center;justify-content:center;gap:1cqw}
+#wallet{margin:3.5cqw 0 1.5cqw;font-size:4cqw;gap:2cqw}
+.loot{color:#fff3a4;font-size:3.8cqw;justify-content:flex-start}
+.loot img{width:5.7cqw;height:5.7cqw;object-fit:contain}
+.loot img+img{margin-left:1cqw}
+#taskList{max-height:min(105cqw,54dvh);overflow-y:auto;scrollbar-width:thin}
+#taskList,#taskList *{touch-action:pan-y}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:1cqw;padding:1cqw}
+.week div{background:#511979;border-radius:2.5cqw;font-size:3.6cqw;padding:.5cqw}
+.week img{display:block;width:7cqw;height:7cqw;object-fit:contain;margin:auto}
+.week .current{outline:.55cqw solid #fff08c;background:#c65925}
+.quest{display:flex;align-items:center;justify-content:space-between;margin:1.35cqw 0;
+  background:#391055a6;border-radius:3cqw;padding:1.7cqw 2.5cqw;text-align:left;gap:1cqw;line-height:1.16;font-size:4.15cqw}
+.quest small{display:block;font-size:3.55cqw;color:#eacfff;margin:.65cqw 0}
+#taskList button{width:23cqw;flex-shrink:0;margin-bottom:1cqw}
+.quest strong{font-size:3.4cqw;color:#ebc8ff;white-space:nowrap}
+.quest.taken strong{color:#8fffc6}
+#taskNote{font-size:3.6cqw;line-height:1.25;color:#ffe9ac;margin:1cqw 0}
