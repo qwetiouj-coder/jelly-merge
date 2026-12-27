@@ -11,7 +11,7 @@ const voices = new Set();
 // if impact and merge samples from the same physics tick are still playing.
 const maxVoices = 12;
 const priority = { speech: 5, contact: 0, pop: 1, throw: 2, combo: 2, accent: 3, bell: 4, tap: 4 };
-const limits = { speech: 1, contact: 2, pop: 2, throw: 2, combo: 3, accent: 11, bell: 1, tap: 1 };
+const limits = { speech: 2, contact: 2, pop: 2, throw: 2, combo: 3, accent: 11, bell: 1, tap: 1 };
 const trims = { speech: 1, contact: .24, pop: .31, throw: .29, combo: .70, accent: .82, bell: 1, tap: .86 };
 const bank = new Map();
 const blobSounds = new Set(['wall', 'slap', 'jelly', 'launch']);
@@ -254,7 +254,7 @@ export function silenceGame(keepSpeech = false) {
   duckMusic(0);
 }
 
-function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo') {
+function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo', startAt = null) {
   if (!audible()) return;
   const t = ctx.currentTime;
   let oldest, count = 0;
@@ -285,7 +285,7 @@ function sound(name, volume = 1, rate = 1, delay = 0, group = 'combo') {
   const scale = dense ? 1 / Math.sqrt(1 + .24 * Math.max(0, voices.size - 2)) : 1;
   gain.gain.value = volume * trims[group] * scale;
   source.connect(gain).connect(blob ? blobFilter : effects);
-  const start = t + delay;
+  const start = startAt ?? (t + delay);
   const end = start + source.buffer.duration / source.playbackRate.value;
   const voice = { source, gain, start, end, group };
   voices.add(voice);
@@ -423,11 +423,16 @@ export function cheer(rank) {
   if (!audible() || !bank.has(name)) return;
   clearVoices('combo');
   lastAccent = ctx.currentTime;
-  const line = sound(name, [1.12, .91, 1.04, 1.1, 1.4][rank], 1, 0, 'speech');
-  if (line) {
-    speechUntil = line.end + .06;
-    duckMusic(line.end - ctx.currentTime);
-  }
+  // One protected pair on the same audio clock. Combo and sweep cleanup
+  // must never stop either layer, including the longer chime tail.
+  const start = ctx.currentTime + .012;
+  const bell = bells[rank === 4 ? 0 : rank + 1];
+  const line = sound(name, [1.12, .91, 1.04, 1.1, 1.4][rank], 1, 0, 'speech', start);
+  const ring = sound(bank.has(bell) ? bell : 'glass', rank === 4 ? .35 : .43,
+    1, 0, 'speech', start);
+  const end = Math.max(line?.end ?? start, ring?.end ?? start);
+  speechUntil = end + .06;
+  duckMusic(end - ctx.currentTime);
 }
 
 const notes = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -443,7 +448,7 @@ export function mergeSound(value, combo) {
   sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');
   // The scoring merge runs before clearSmall reserves the sweep.
   if (session.mode === Mode.ENDLESS && (session.sweep || session.score >= session.nextClear)) return;
-  if (value > 1 && t - lastAccent > .4) {
+  if (value > 1 && !speaking() && t - lastAccent > .4) {
     const step = bells[Math.min(combo - 1, bells.length - 1)];
     if (bank.has(step)) {
       clearVoices('combo');
