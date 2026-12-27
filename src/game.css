@@ -42,9 +42,9 @@ button>span{pointer-events:none;white-space:nowrap}
 #choices{position:absolute;top:48.5%;width:100%}
 #menu .pill,section button{position:relative;width:72%;height:15cqw;margin:0 auto 5cqw;font-size:5.2cqw;font-weight:1000}
 
-#map h3{margin:22% 0 1.5%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
+#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
 #map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
-.nodes button{position:absolute;width:15cqw;height:15cqw;translate:-50% -50%;grid-template:100% / 100%;font-size:5cqw}
+.nodes button{position:absolute;width:12cqw;height:12cqw;translate:-50% -50%;grid-template:100% / 100%;font-size:5cqw}
 .nodes button:disabled{background:linear-gradient(#335e94,#203f77);color:#aac9eb;border-color:#94dffc50;font-size:4cqw;box-shadow:0 .7cqw #162e63}
 .nodes button.sel{background:#ffcf61;color:#743647;box-shadow:0 1cqw #d57340,0 0 0 1cqw #fff}
 .nodes button.done:not(.sel){background:#66ead8;color:#135177}
@@ -58,7 +58,7 @@ body{font-weight:400}
 
 #map h3,h2{font-weight:700;line-height:1.13}
 #map p{font-weight:400}
-.nodes button{font:700 5.85cqw Oswald,sans-serif}
+.nodes button{font:700 5cqw Oswald,sans-serif}
 .nodes button.sel{font-weight:700}
 .nodes button:last-child img{width:77%;filter:drop-shadow(0 .45cqw #4b2b3780)}
 .nodes button:last-child:disabled:after{display:none}

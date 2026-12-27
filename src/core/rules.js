@@ -8,21 +8,35 @@ const ledges = [
   [L, 345, 76, 23],
   [W - L - 76, 464, 76, 23],
 ];
-// Both chapter maps use the same centers for the controls and their trails.
-const spiral = [
-  [ 0, 13, 14, 15,  0],
-  [27, 12,  3,  4, 16],
-  [26, 11,  2,  5, 17],
-  [25, 10,  1,  6, 18],
-  [24,  9,  8,  7, 19],
-  [ 0, 23, 22, 21, 20],
-];
-const places = [];
-const spacing = 60;
-spiral.forEach((row, y) => row.forEach((level, x) => {
-  if (level) places[level - 1] = [W / 2 + (x - 2) * spacing, 174 + y * spacing];
-}));
-
+const places = [
+  [152, 265],
+  [206, 265],
+  [206, 317],
+  [206, 369],
+  [152, 369],
+  [98, 369],
+  [44, 369],
+  [44, 317],
+  [44, 265],
+  [44, 213],
+  [44, 161],
+  [98, 161],
+  [152, 161],
+  [206, 161],
+  [260, 161],
+  [314, 161],
+  [314, 213],
+  [314, 265],
+  [314, 317],
+  [314, 369],
+  [314, 421],
+  [314, 473],
+  [260, 473],
+  [206, 473],
+  [152, 473],
+  [98, 473],
+  [44, 473],
+].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
 function progressValue() {
   const { mode, bestBlob, score } = session;
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
