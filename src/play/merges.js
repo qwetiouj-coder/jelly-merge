@@ -55,16 +55,18 @@ function touch(p) {
     session.merges.push([a, b, direct(a,b) || direct(b,a)]);
   }
 }
+function awardGift() {
+  const w = session.winter;
+  w.pendingGifts = (w.pendingGifts || 0) + 1;
+}
+
 function mergeEffects(n, award, precise) {
   const { x, y, v } = n;
   const P = pal(session.mode === Mode.RED ? 'red' : v);
 
   mergeSound(v, session.combo);
-  const bonuses = rewards.merge(x, y, n.r, v, session.combo, award, precise);
-  if (bonuses && session.mode === Mode.CHRISTMAS) {
-    const w = session.winter;
-    w.pendingGifts = (w.pendingGifts || 0) + bonuses;
-  }
+  rewards.merge(x, y, n.r, v, session.combo, award, precise,
+    session.mode === Mode.CHRISTMAS ? awardGift : null);
   session.effects.push({ k: 2, x, y, l: 1, r: n.r, c: P.base });
   // Keep the rings and score feedback on every merge. Limit only the
   // decorative spray when several large chains happen at once.
