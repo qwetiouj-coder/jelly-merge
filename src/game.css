@@ -19,7 +19,17 @@ h2{margin:0 0 3cqw;font-size:7cqw}
 @font-face{font-family:Nunito;src:url(../assets/Nunito-Black.woff) format("woff");font-weight:1000;font-display:swap}
 body{font-family:Oswald,sans-serif}
 button{font-family:Nunito,sans-serif;text-transform:uppercase}
-body.home{background:linear-gradient(#338bc1,#245ca4 33%,#243c87 67%,#191f62)}
+body.home{
+  background:#6748d6 url(../assets/jelly-hills.webp) center/100% 100% no-repeat
+}
+@media(min-aspect-ratio:1/1){
+  body.home{background:linear-gradient(#4966ef,#9862f7 50%,#fa9be1 77%,#421595 85%,#240968)}
+  body.home::before{
+    content:"";position:fixed;inset:0;margin:auto;width:100dvh;pointer-events:none;
+    background:url(../assets/jelly-hills.webp) center/100% 100% no-repeat;
+    mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)
+  }
+}
 .nodes button .unlockTool{width:72%;height:72%;object-fit:contain;pointer-events:none}
 button>span{pointer-events:none;white-space:nowrap}
 
@@ -139,10 +149,18 @@ body:has(main.forestGame){background:radial-gradient(ellipse at 50% 12%,#206955,
 .goal:before{background:url(../assets/ui/score-blob.svg) center/contain no-repeat;clip-path:none}
 section{
   position:relative;margin:auto;width:88%;padding:12px 18px;
-  background:linear-gradient(112deg,#ff7bc0,#d92672);
-  border:3px solid #6b0c38;border-radius:23px;
-  box-shadow:0 4px 0 rgb(64 14 60 / 95%),inset 0 -3px 0 2px rgb(255 255 255 / 25%);
-  text-align:center;font-size:4.5cqw;font-weight:700;text-shadow:0 .35cqw .45cqw #6b0c38
+  border:3px solid transparent;border-radius:23px;
+  background:
+    radial-gradient(ellipse at 50% 87%,#ffffff18,transparent 65%) padding-box,
+    linear-gradient(#953bcc,#7521a0 33% 67%,#511578) padding-box,
+    linear-gradient(#d776fd,#953bcc 33%,#7521a0 67%,#511578) border-box;
+  box-shadow:0 0 0 2px #380f59,0 6px 0 #380f59,0 9px 0 #290e40,
+    inset 0 4px 0 2px #380f59,inset 0 0 0 3px #531678;
+  text-align:center;font-size:4.5cqw;font-weight:700;text-shadow:0 .35cqw .45cqw #481451
+}
+section::before{
+  content:"";position:absolute;pointer-events:none;left:2px;top:0;width:16px;height:6px;
+  border-radius:50%;background:#ffffffda;transform:rotate(-33deg);box-shadow:-11px 2px 0 -1px #ffffffbb
 }
 #prize:not(:empty){margin-top:3cqw}
 section button{width:100%;font-size:4.7cqw}
@@ -273,10 +291,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 section h2{
   display:flex;align-items:center;justify-content:center;gap:2.5cqw;
   margin:0 0 2.8cqw;font-size:6.7cqw;line-height:1.16;
-  text-shadow:0 .55cqw #6b0c38;color:#fff4ff
+  text-shadow:0 .55cqw #481663;color:#fff4ff
 }
 section h2::before,section h2::after{
-  content:"";height:.62cqw;flex:1;background:linear-gradient(90deg,transparent,#ffdaed);border-radius:1cqw
+  content:"";height:.62cqw;flex:1;background:linear-gradient(90deg,transparent,#edb1ff);border-radius:1cqw
 }
 section h2::after{transform:rotate(180deg)}
 #over[data-state=win] h2{color:#ffeb7b}

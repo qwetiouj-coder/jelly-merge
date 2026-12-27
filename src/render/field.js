@@ -9,17 +9,19 @@ import { lagoon } from './jungle.js';
 import { facet, goldStar, jellyImage, metal, trampoline } from './art.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
-const bubbles = Array.from({ length: 28 }, (_, i) => [
+const bubbles = Array.from({ length: 17 }, (_, i) => [
   22 + ((i * 137) % 314),
   (i * 193) % 590,
   1 + (i % 6),
   4 + (i % 9),
 ]);
 function sea() {
-  const home = screen.page === 'home', top = home ? 0 : screen.page ? 65 : 81,
-    depth = home ? 710 : screen.page === 'map' ? 632 : 666 - top,
+  // The home illustration fills the viewport behind the interactive canvas.
+  if (screen.page === 'home') return;
+  const top = screen.page ? 65 : 81,
+    depth = screen.page === 'map' ? 632 : 666 - top,
     cloud = !screen.page && session.mode >= Mode.SLEEPY, forest = forestTheme();
-  if (!home) box(
+  box(
     L - 1.25,
     top,
     W - 2 * L + 2.5,
@@ -31,7 +33,7 @@ function sea() {
     cloud ? '#fff4ff' : forest ? '#a8e4a0' : '#a3efffbb',
   );
   C.save();
-  if (!home) C.clip();
+  C.clip();
   if (cloud) {
     const width = W - 2 * L + 2.5;
     if (session.winter) {
@@ -61,15 +63,13 @@ function sea() {
     C.restore();
     return;
   }
-  C.fillStyle = grad(65, 410, '#b3ffff21', '#b3ffff00');
-  for (let i = 0; i < 5; i++) {
-    let x = i * 93;
-    C.beginPath();
-    C.moveTo(x, home ? 0 : 65);
-    C.lineTo(x + 20 + i * 9, home ? 0 : 65);
-    C.lineTo(x - 72, 490);
-    C.lineTo(x - 158, 490);
-    C.fill();
+  const width = W - 2 * L + 2.5;
+  if (jellyImage('reef', L - 1.25, top, width, depth)) {
+    // Keep the map caption and aiming guide legible against the surface light.
+    C.fillStyle = screen.page
+      ? grad(top, depth, '#11296191', '#16267230', '#17286a21', '#19145338')
+      : grad(top, depth, '#10337177', '#10296755', '#131d6544', '#17155470');
+    C.fillRect(L - 1.25, top, width, depth);
   }
   for (const [x, y, r, s] of bubbles) {
     let a = x + Math.sin(time.now * 0.6 + y) * 6,
@@ -79,32 +79,6 @@ function sea() {
     C.lineWidth = 0.9;
     C.stroke();
     dot(a - r * 0.3, b - r * 0.5, r * 0.2, '#eeffff4d');
-  }
-  for (let i = 0; i < 12; i++)
-    star(32 + ((i * 97) % 295), 213 + ((i * 107) % 337), 2.7 + Math.sin(time.now * 2 + i), '#b2f6ff77');
-  for (let side = 0; side < 2; side++) {
-    C.save();
-    if (side) {
-      C.translate(W, 0);
-      C.scale(-1, 1);
-    }
-    for (let i = 0; i < 13; i++) {
-      let x = L + 5 + i * 14,
-        b = top - 2 + depth,
-        h = (1 - i / 15) * (86 + 53 * Math.sin(i * 8 + side)),
-        u = 17 * Math.cos(i) + Math.sin(time.now + i) * 4;
-      C.fillStyle = i % 2 ? '#4374be44' : '#439ecd33';
-      C.beginPath();
-      C.moveTo(x - 11, b);
-      C.bezierCurveTo(x - 24, b - h * 0.7, x + u + 18, b - h * 0.6, x + u, b - h);
-      C.bezierCurveTo(x + u + 35, b - h * 0.64, x - 1, b - h * 0.6, x + 10, b);
-      C.fill();
-    }
-    C.restore();
-  }
-  if (home) {
-    C.restore();
-    return;
   }
   C.strokeStyle = '#ffffff25';
   C.lineWidth = 3;
