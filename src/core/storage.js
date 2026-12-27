@@ -233,7 +233,7 @@ if (testMap) syncPreviewProgress();
 function completeLevel(n) {
   if (!Number.isInteger(n) || n < 1 || n > lastLevel || cleared(n)) return;
   const region = locationFor(n);
-  if (region && (!regionOpen(region) || n !== region.first + player[region.progress])) return;
+  if (!testMap && region && (!regionOpen(region) || n !== region.first + player[region.progress])) return;
   if (testMap) {
     extraWins.add(n);
     saveValue('wins', [...extraWins]);
@@ -273,7 +273,7 @@ export function chapterStars(first) {
 }
 export const gateStars = () => chapterStars(1) + chapterStars(jungleFirst);
 export const availableStars = region => gateStars() + (region === galaxy ? chapterStars(cloudFirst) : 0);
-export const regionOpen = region => availableStars(region) >= region.gate;
+export const regionOpen = region => testMap || availableStars(region) >= region.gate;
 export const skinUnlocked = () => player.cloudCompleted === clouds.length;
 export function campaignStats() {
   let levels = 0, perfect = 0, score = 0, next = 0;
@@ -289,7 +289,7 @@ export function campaignStats() {
 export function saveVictory() {
   const { mode, shots, ultra } = session;
   const region = locationFor(mode);
-  if (region && (!regionOpen(region) || mode > region.first + player[region.progress])) return;
+  if (!testMap && region && (!regionOpen(region) || mode > region.first + player[region.progress])) return;
   const gated = !regionOpen(kingdom), galaxyLocked = !regionOpen(galaxy);
   const first = region?.first ?? (mode < jungleFirst ? 1 : jungleFirst);
   const before = chapterStars(first);
