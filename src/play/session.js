@@ -128,6 +128,7 @@ function tick() {
     }
     return advanceUltra();
   }
+  if (session.mode) session.playTicks++;
   if (session.magnet) return advanceMagnet();
   if (session.sweep?.queue) {
     advanceSweep();

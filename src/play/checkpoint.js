@@ -1,6 +1,6 @@
 import { iceRadius, restoreWinter } from '../physics/winter.js';
 import { Mode } from '../core/modes.js';
-import { STEP, session, time } from '../core/state.js';
+import { FPS, STEP, session, time } from '../core/state.js';
 import { saveNotice, saveWarning } from '../core/save-status.js';
 import { stockChanges, testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
@@ -206,6 +206,9 @@ function rebuild(data) {
     }
   }
   Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic, candy });
+  if (!Number.isSafeInteger(data.state.playTicks))
+    session.playTicks = Math.round((session.elapsed || 0) * FPS);
+  if (!Number.isSafeInteger(data.state.boostersUsed)) session.boostersUsed = null;
   // Older saves reserved flat 10k milestones, including the active sweep.
   // Place the next target above the last paid score, keeping the queue intact.
   if (!session.mode && !data.state.clearStep) {

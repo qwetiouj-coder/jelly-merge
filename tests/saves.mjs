@@ -57,13 +57,14 @@ function shot(){
   s.cooldown=34;
 }
 function state(){
-  return [s.mode,s.score,s.shots,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
+  return [s.mode,s.score,s.shots,s.playTicks,s.boostersUsed,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
     s.engine.world.bodies.length,s.engine.world.constraints.length,time.now];
 }
 for(let mode=0;mode<=lastLevel;mode++){
   start(mode);
   shot();
   for(let i=0;i<36;i++) tick();
+  if (mode === 7) s.boostersUsed = 1;
   const expected=state();
   cp.autoSave(performance.now());
   assert.equal(runs.size,1,'first throw '+mode);
@@ -84,11 +85,15 @@ console.log('Resume passed for endless and',lastLevel,'levels');
 // Legacy single-slot snapshots have no revision.
 const old = [...runs.values()][0];
 delete old.revision;
+delete old.state.playTicks;
+delete old.state.boostersUsed;
 runs.clear();
 runs.set('preview',old);
 await load();
 assert.ok(cp.restoreCheckpoint());
 assert.equal(s.mode,lastLevel);
+assert.equal(s.boostersUsed,null);
+assert.ok(s.playTicks > 0);
 start(1);
 shot();
 for(let i=0;i<37;i++) tick();

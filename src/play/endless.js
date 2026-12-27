@@ -1,3 +1,4 @@
+import { recordAttempt } from '../core/attempts.js';
 import { bonusSound, sweepSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
@@ -79,6 +80,7 @@ function checkVictory() {
   if (!session.won && goalReached()) {
     session.won = true;
     saveVictory();
+    recordAttempt(session, 'win');
   }
 }
 
