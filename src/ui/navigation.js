@@ -1,5 +1,5 @@
 import { showCriteria, duration } from './statistics.js';
-import { recordAttempt } from '../core/attempts.js';
+import { recordAttempt, levelName } from '../core/attempts.js';
 import { prepareArt } from '../render/art.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
@@ -8,7 +8,7 @@ import { clouds, cloudFirst, lastLevel, kingdom, galaxy, winter, locationFor } f
 import { prizeSound, silenceGame, soundScene } from '../sound/effects.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
-import { bindMenu, drawSkin, recordRun, updateHome, startNew } from './menu.js';
+import { bindMenu, syncQuickSettings, drawSkin, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { FPS, forestTheme, input, screen, session } from '../core/state.js';
 import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools, reduced } from '../core/storage.js';
@@ -272,7 +272,17 @@ $('levels').onclick = () => page('map', true);
 $('infinite').onclick = () => startNew(() => play(0));
 $('start').onclick = () => startNew(() => play(screen.selected));
 $('back').onclick = () => onSky() ? returnToModes() : main.classList.contains('upper') ? setChapter(false) : page('home');
-$('mainMenu').onclick = () => session.blitz && session.dead ? returnToModes() : page(session.dead && session.mode ? 'map' : 'home');
+function exitTarget() {
+  if (session.dead && session.blitz) return 'special';
+  if (!session.dead || !session.mode) return 'home';
+  const last = session.mode === locationFor(session.mode)?.last || session.mode === jungleLast;
+  return session.won && last ? 'home' : 'map';
+}
+$('mainMenu').onclick = () => {
+  const target = exitTarget();
+  if (target === 'special') returnToModes();
+  else page(target);
+};
 $('advance').onclick = () => {
   if (session.dead && session.won && session.mode) {
     if (session.mode === locationFor(session.mode)?.last) {
@@ -286,24 +296,27 @@ $('advance').onclick = () => {
 
 function stats(end) {
   const { mode, shots, mergesMade, peakCombo, bestBlob, rating, score, previousBest } = session;
-  const win = end && session.won;
-  $('medals').hidden = !win;
-  $('medals').dataset.count = rating;
-  $('medals').setAttribute('aria-label', 'Звёзд за партию ' + rating + ' из 3');
-  $('newBest').hidden = !end || score <= previousBest;
+  $('runName').textContent = session.blitz ? 'Блиц' : mode ? levelName(mode) : 'Бесконечный режим';
+  $('quickSettings').hidden = end;
+  $('resultBody').hidden = !end;
+  $('details').open = false;
+  $('runStats').hidden = !end;
   $('toolReveal').hidden = true;
+  if (!end) return syncQuickSettings();
+  $('medals').hidden = !mode;
+  const earned = session.won ? rating : 0;
+  $('medals').dataset.count = earned;
+  $('medals').setAttribute('aria-label', 'Звёзд за партию ' + earned + ' из 3');
+  $('newBest').hidden = score <= previousBest;
   const text = $('runStats');
   const rules = $('resultRules');
   rules.hidden = !mode;
   if (mode) {
     showCriteria(rules, mode);
-    text.hidden = false;
     text.textContent = 'Броски ' + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
       (session.boostersUsed === 0 ? '  ·  Без бустеров' : '');
     return;
   }
-  text.hidden = !end;
-  if (text.hidden) return;
   text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
     '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
 }
@@ -313,13 +326,13 @@ function resultScore(end) {
   const id = ++countId;
   const target = session.score;
   const from = target - (session.ultra?.points || 0);
-  $('fs').textContent = target;
+  $('fs').textContent = target.toLocaleString('ru-RU');
   if (!end || reduced.matches || from === target) return;
   const start = performance.now();
   function count(now) {
     if (id !== countId || !session.dead || screen.page) return;
     const t = Math.max(0, Math.min(1, (now - start) / 550));
-    $('fs').textContent = Math.round(target - (target - from) * (1 - t) ** 3);
+    $('fs').textContent = Math.round(target - (target - from) * (1 - t) ** 3).toLocaleString('ru-RU');
     if (t < 1) requestAnimationFrame(count);
   }
   requestAnimationFrame(count);
@@ -344,15 +357,19 @@ function show(end) {
     if (!session.mode && !session.blitz) recordRun(session.score);
   } else saveCheckpoint();
   resultScore(end);
-  $('record').textContent = bestFor(recordKey());
+  $('record').textContent = bestFor(recordKey()).toLocaleString('ru-RU');
   $('dialog-title').textContent = !end ? 'Пауза' : session.blitz ? 'Блиц завершён!' : !session.mode ? 'Игра окончена' :
     session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
-  const exit = $('mainMenu').firstElementChild || $('mainMenu');
-  exit.textContent = !end && !session.finishing ? 'Сохранить и выйти' : end && session.blitz ? 'К режимам' : end && session.mode ? 'К уровням' : 'В меню';
+  const target = exitTarget();
+  const exit = $('mainMenu');
+  const label = { special: 'К режимам', home: 'В меню', map: 'Уровни' }[target];
+  exit.dataset.home = String(target === 'home');
+  exit.setAttribute('aria-label', !end && !session.finishing ? 'Сохранить и выйти в меню' : label);
+  (exit.firstElementChild || exit).textContent = label;
   main.inert = true;
   $('over').style.display = 'flex';
-  $('over').querySelector('section').scrollTop = 0;
-  $('resume').style.display = end ? 'none' : 'grid';
+  $('over').querySelector('.dialog-frame').scrollTop = 0;
+  $('resume').hidden = end;
   $('rb').classList.toggle('primary', end && !session.won);
   $(end ? 'rb' : 'resume').focus({ preventScroll: true });
 }
@@ -364,6 +381,9 @@ $('resume').onclick = () => {
   soundScene();
   closeDialog();
 };
+$('over').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && session.paused && !session.dead) $('resume').onclick();
+});
 $('rb').onclick = () => {
   if (!session.dead && !session.finishing) recordAttempt(session, 'restart');
   restart();
@@ -402,7 +422,6 @@ function finish(result) {
     $('unlocked').hidden = false;
   }
   prizeSound();
-  $('rb').before($('advance'));
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =
     session.mode === locationFor(session.mode)?.last || session.mode === jungleLast ? 'К карте' : session.mode === places.length ? 'Джунгли' : 'Дальше';

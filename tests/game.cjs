@@ -42,6 +42,10 @@ function element() {
       },
     },
     cloneNode: element,
+    add(option) { this.children.push(option); },
+    removeAttribute: noop,
+    querySelector: element,
+    replaceChildren(...nodes) { this.children = nodes; },
     focus: noop,
     showModal() { this.open = true; },
     close() { this.open = false; },
@@ -81,6 +85,9 @@ Object.assign(globalThis, {
   getComputedStyle: () => ({ paddingTop: '0', paddingBottom: '0' }),
   addEventListener(name, fn) { events[name] = fn; },
   requestAnimationFrame: noop,
+  Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
+  // The recurring midnight refresh should not keep the Node process alive.
+  setTimeout: ((timer) => (...args) => timer(...args).unref())(setTimeout),
   matchMedia: () => ({ matches: false }),
   Image: class {
     set src(url) {
@@ -683,8 +690,21 @@ async function run() {
     assert.ok(canvas.width < width);
     get('vibration').checked = false;
     get('vibration').onchange();
+    show(false);
+    assert.equal(get('quickVibration').checked, false);
+    assert.equal(get('resultBody').hidden, true);
+    for (const id of ['quickMusic', 'quickEffects']) {
+      const field = id === 'quickMusic' ? 'music' : 'effects';
+      get(id).checked = false;
+      get(id).onchange();
+      assert.equal(options[field], 0);
+      get(id).checked = true;
+      get(id).onchange();
+      assert.equal(options[field], 35);
+    }
+    get('resume').onclick();
     const reload = await import('../src/core/storage.js?options');
-    assert.deepEqual(reload.options, {faces:false, cosmic:false, candy:false, music:35, effects:35, vibration:false, quality:1});
+    assert.deepEqual(reload.options, {faces:false, cosmic:false, candy:false, music:35, effects:35, musicLast:35, effectsLast:35, vibration:false, lessEffects:false, quality:1});
     const { beginUltra } = await import('../src/play/endless.js');
     let normal;
     for (const fast of [false, true]) {
@@ -866,11 +886,13 @@ async function run() {
         assert.equal(badge.children[0].src, 'assets/knife.webp');
         assert.equal(badge.children[1], '+1');
       }
-      assert.equal(get('toolReveal').hidden, ![5,7,10].includes(mode));
+      assert.equal(get('toolReveal').hidden, ![5,7,10].includes(mode + 1));
     }
     assert.equal(campaignStats().total, 160);
-    assert.ok(get('runStats').hidden);
-    get('mainMenu').onclick();
+    assert.equal(get('details').open, false);
+    assert.ok(!get('runStats').hidden);
+    assert.equal(get('mainMenu').dataset.home, 'true');
+    get('advance').onclick();
     assert.equal(screen.page, 'map');
     assert.deepEqual(get('nodes').children.slice(0, 3).map(b => b.dataset.earned), ['3','1','3']);
     const before = total();
@@ -886,6 +908,7 @@ async function run() {
     const reload = await import('../src/core/storage.js?stars');
     assert.equal(reload.campaignStats().total, 162);
     storage.delete('jelly.throws.v1');
+    storage.delete('jelly.throws.v1.backup');
     const legacy = await import('../src/core/storage.js?preStars');
     assert.equal(legacy.campaignStats().total, 54);
     assert.equal(leaderboardEntry(), null);
@@ -1053,17 +1076,21 @@ async function run() {
     return;
   }
   if (process.argv.includes('--preview')) {
+    assert.ok(get('special').classList.ready);
     page('map');
     assert.equal(available(), 27);
     const { openStartPage } = await import('../src/ui/navigation.js');
     location.hash = '#clouds';
     openStartPage();
     assert.ok(canvas.parentElement.classList.skyMap);
-    assert.ok(get('skyNodes').children.every(n => n.disabled));
+    assert.ok(get('skyNodes').children.every(n => !n.disabled));
     play(55);
-    assert.equal(screen.page, 'map');
+    assert.equal(screen.page, '');
+    page('map');
     get('back').onclick();
     assert.ok(!canvas.parentElement.classList.skyMap && screen.page === 'home' && get('preferences').open);
+    assert.equal(get('special').classList.ready, false);
+    assert.ok(get('cloudMode').classList.ready);
     get('closePanel').onclick();
     for (const mode of [27, 38, 27, 2, 1]) {
       play(mode);
@@ -1078,8 +1105,9 @@ async function run() {
     assert.equal(get('nodes').children[26].className, 'done');
     assert.equal(get('nodes').children[26].dataset.earned, '1');
     for (const n of [1, 5, 7, 10, 27]) assert.ok(get('nodes').children[n - 1].innerHTML.includes('<span>' + n + '</span>'));
-    assert.match(get('oceanStars').textContent, /^Рекорд /);
-    assert.doesNotMatch(get('oceanStars').textContent, /≤/);
+    assert.ok(get('oceanStars').children[0].className === 'starRules');
+    get('nodes').children[0].onclick();
+    assert.match(get('oceanStars').children[1], /^Рекорд /);
     assert.equal(get('nodes').children[2].dataset.earned, '0');
     assert.deepEqual([4,6,9].map(i => get('nodes').children[i].dataset.tool), ['knife','hammer','magnet']);
     assert.equal(get('jungleNodes').children[10].className, 'done');
@@ -1230,7 +1258,7 @@ async function run() {
       }
       finishSequence();
       assert.ok(s.won, 'win ' + mode);
-      assert.equal(get('record').textContent, bestFor(mode));
+      assert.equal(get('record').textContent, bestFor(mode).toLocaleString('ru-RU'));
       assert.equal(bestFor(0), 123);
       if (!target) assert.equal(s.score, goal(mode));
       get('advance').onclick();

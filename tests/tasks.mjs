@@ -26,6 +26,7 @@ assert.ok(!claimTask(day,false,16));
 for(let i=0;i<49;i++) trackMerge(4,1);
 trackWin(1);trackWin(1);trackWin(0);trackWin(2);
 assert.deepEqual(taskBoard().daily.map(x=>x.ready),[false,false,false,false]);
+assert.deepEqual(taskBoard().daily.map(x=>[x.value,x.target]), [[49,50],[4,512],[2,3],[0,3]]);
 trackMerge(512,8);trackWin(3);
 for(const row of taskBoard().daily){
   assert.ok(row.ready);
@@ -33,6 +34,7 @@ for(const row of taskBoard().daily){
   assert.ok(!claimTask(day,false,row.bit));
 }
 assert.deepEqual(player.stock,[5,3,2]);
+assert.equal(taskBoard().daily.at(-1).value,3,'Claiming a reward preserves quest progress');
 assert.ok(claimTask(day,true,1));
 assert.ok(taskBoard().medals[1].ready);
 player.stock[0]--;

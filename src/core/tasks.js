@@ -38,13 +38,16 @@ export function taskBoard() {
     const claimed=!!((permanent?history.medals:history.claims)&bit);
     return {title,detail,amounts,bit,permanent,claimed,ready:ready&&!claimed};
   }
-  const done=merges>=50 && largest>=512 && wins.length>=3;
+  function quest(title, value, target, amounts, bit) {
+    return {...row(title, value+' / '+target, amounts, value>=target, bit), value, target};
+  }
   const daily=[
-    row('50 слияний',merges+' / 50',knife,merges>=50,2),
-    row('Собери 512','Лучшее слияние · '+largest,hammer,largest>=512,4),
-    row('Пройди 3 разных уровня',wins.length+' / 3',magnet,wins.length>=3,8),
-    row('Все задания дня','Дополнительный набор',set,done,16),
+    quest('Сделай 50 слияний', merges, 50, knife, 2),
+    quest('Собери 512', largest, 512, hammer, 4),
+    quest('Пройди 3 разных уровня', wins.length, 3, magnet, 8),
   ];
+  const completed=daily.filter(task=>task.ready || task.claimed).length;
+  daily.push(quest('Все задания дня', completed, daily.length, set, 16));
   const collected=!!(history.claims&1);
   const index=(history.gifts+7-Number(collected))%7;
   const gift=row('Подарок · день '+(index+1),'',calendar[index],true,1);
