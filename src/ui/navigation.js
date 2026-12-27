@@ -19,9 +19,9 @@ import { releaseHome } from './home.js';
 
 function unlocked(n) {
   if (!Number.isInteger(n) || n < 1 || n > lastLevel) return false;
+  if (testMap) return true;
   const area = locationFor(n);
   if (area) return regionOpen(area) && n <= area.first + player[area.progress];
-  if (testMap) return true;
   if (n < jungleFirst) return n <= player.completed + 1;
   return player.completed === places.length && n <= jungleFirst + player.jungleCompleted;
 }
