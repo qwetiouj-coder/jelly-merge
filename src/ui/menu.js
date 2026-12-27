@@ -33,7 +33,22 @@ function ranking() {
     'Сыграй в бесконечном режиме, чтобы попасть в пятёрку';
 }
 
+const regions = [kingdom, galaxy, winter];
+const seenKey = 'jelly.seenModes';
+function updateModes(viewed = false) {
+  const saved = readValue(seenKey, []);
+  const seen = new Set(Array.isArray(saved) ? saved : []);
+  const fresh = regions.filter(area => regionOpen(area) && !seen.has(area.id));
+  const notify = !viewed && fresh.length > 0;
+  $('special').classList.toggle('ready', notify);
+  $('special').setAttribute('aria-label', notify ? 'Особые режимы, доступна новая локация' : 'Особые режимы');
+  if (viewed) {
+    for (const area of regions) $(area.id + 'Mode').classList.toggle('ready', fresh.includes(area));
+    if (fresh.length) saveValue(seenKey, [...seen, ...fresh.map(area => area.id)]);
+  }
+}
 export function updateHome() {
+  updateModes();
   flagTasks();
   const run = checkpoint();
   $('continueRun').hidden = !run;
@@ -94,7 +109,7 @@ export function drawSkin(canvas, id) {
   withContext(ctx, () => draw(j));
 }
 function modes() {
-  for (const area of [kingdom, galaxy, winter]) {
+  for (const area of regions) {
     const open = regionOpen(area);
     const count = chapterCount(area.first);
     const earned = area === winter ? candyUnlocked() : area === galaxy ? cosmicUnlocked() : skinUnlocked();
@@ -120,16 +135,18 @@ export function bindMenu(play, resume, openLocation) {
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshTasks()});
   const titles = {tasks:'Награды',settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
-  function open(id) {
+  function open(id, medals = false) {
+    panel.classList.toggle('daily', id === 'tasks');
+    $('closePanel').hidden = id === 'tasks';
     $('statsPane').hidden = true;
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
     $('closePanel').textContent = id === 'skins' ? 'Сохранить' : id === 'special' ? 'Назад' : 'Готово';
-    if (id === 'tasks') openTasks();
+    if (id === 'tasks') openTasks(medals);
     if (id === 'ranking') ranking();
     if (id === 'settings') muted();
     if (id === 'skins') paintSkins();
-    if (id === 'special') modes();
+    if (id === 'special') { modes(); updateModes(true); }
     panel.showModal();
   }
   for (const id of Object.keys(titles)) $(id).onclick = () => open(id);
@@ -141,10 +158,12 @@ export function bindMenu(play, resume, openLocation) {
     saveOptions();
     paintSkins();
   };
-  for (const area of [kingdom, galaxy, winter]) $(area.id + 'Mode').onclick = () => {
+  for (const area of regions) $(area.id + 'Mode').onclick = () => {
     panel.close();
     openLocation(area);
   };
+  $('achievements').onclick = () => open('tasks', true);
+  $('closeTasks').onclick = () => panel.close();
   $('closePanel').onclick = () => panel.close();
   $('enableSound').onclick = () => {
     if (player.muted) $('mu').onclick();
@@ -157,24 +176,7 @@ export function bindMenu(play, resume, openLocation) {
       play(1);
     });
   };
-  for (const id of ['music','effects']) {
-    const slider = $(id);
-    slider.value = options[id];
-    $(id + 'Value').textContent = options[id] + '%';
-    slider.oninput = () => {
-      options[id] = Number(slider.value);
-      $(id + 'Value').textContent = slider.value + '%';
-      saveOptions();
-      applyVolume();
-    };
-  }
-  $('effects').onchange = () => tap();
-  $('vibration').checked = options.vibration;
-  $('vibration').onchange = () => {
-    options.vibration = $('vibration').checked;
-    saveOptions();
-    if (options.vibration) globalThis.navigator?.vibrate?.(18);
-  };
+  bindQuickSettings();
   $('lessEffects').checked = options.lessEffects;
   $('lessEffects').onchange = () => {
     options.lessEffects = $('lessEffects').checked;
@@ -190,4 +192,51 @@ export function bindMenu(play, resume, openLocation) {
   };
   $('continueRun').onclick = resume;
   loadCheckpoint(updateHome);
+}
+
+// Both settings views use the same saved channel levels. Enabling only one
+// channel while master mute is active must leave the other channel silent.
+const channels = { music: 'quickMusic', effects: 'quickEffects' };
+function setVolume(id, value) {
+  if (options[id]) options[id + 'Last'] = options[id];
+  options[id] = value;
+  $(id).value = value;
+  $(id + 'Value').textContent = value + '%';
+}
+export function syncQuickSettings() {
+  for (const [id, control] of Object.entries(channels))
+    $(control).checked = !player.muted && options[id] > 0;
+  $('quickVibration').checked = $('vibration').checked = options.vibration;
+}
+function bindQuickSettings() {
+  for (const [id, control] of Object.entries(channels)) {
+    const slider = $(id);
+    setVolume(id, options[id]);
+    slider.oninput = () => {
+      setVolume(id, Number(slider.value));
+      saveOptions();
+      applyVolume();
+    };
+    $(control).onchange = () => {
+      if (player.muted) {
+        setVolume(id === 'music' ? 'effects' : 'music', 0);
+        $('mu').onclick();
+      }
+      setVolume(id, $(control).checked ? options[id] || options[id + 'Last'] : 0);
+      saveOptions();
+      applyVolume();
+      syncQuickSettings();
+      if (id === 'effects' && options.effects) tap();
+    };
+  }
+  $('effects').onchange = () => tap();
+  for (const id of ['quickVibration', 'vibration']) {
+    $(id).onchange = () => {
+      options.vibration = $(id).checked;
+      saveOptions();
+      syncQuickSettings();
+      if (options.vibration) globalThis.navigator?.vibrate?.(18);
+    };
+  }
+  syncQuickSettings();
 }

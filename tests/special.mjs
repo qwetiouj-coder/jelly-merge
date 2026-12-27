@@ -52,7 +52,9 @@ addBody(old);
 restoreWinter();
 assert.ok(old.hard && old.parts.length===1);
 time.now+=5;
-for(const v of [2,4,8]){
+// The first merge starts the chain. The next 3 and then 4 qualifying
+// merges trigger two regular bonuses, each of which should drop one gift.
+for(const v of [2,4,8,16,32,64,128,256]){
   const a=blob(v,180,300), b=blob(v,180,310);
   touch({bodyA:a.hub,bodyB:b.hub});
   doMerges();

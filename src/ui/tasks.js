@@ -3,84 +3,122 @@ import { tools, player } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 import { prizeSound } from '../sound/effects.js';
 
-let medals=false;
-function node(tag,text='') {
-  const el=document.createElement(tag);
-  el.textContent=text;
+let view = 'week', clock;
+function node(tag, text = '', name = '') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (name) el.className = name;
   return el;
 }
-function icons(amounts,stock=false) {
-  const line=node('span');
-  line.className='loot';
-  amounts.forEach((amount,i)=>{
-    if (!amount&&!stock) return;
-    const icon=node('img');
-    icon.src='assets/'+tools[i].icon+'.webp';
-    icon.alt=tools[i].name;
-    line.append(icon,(stock?'':'×')+amount);
+function icons(amounts, stock = false) {
+  const line = node('span', '', 'loot');
+  amounts.forEach((amount, i) => {
+    if (!amount && !stock) return;
+    const icon = node('img');
+    icon.src = 'assets/' + tools[i].icon + '.webp';
+    icon.alt = tools[i].name;
+    line.append(icon, (stock ? '' : '×') + amount);
   });
   return line;
 }
-export function flagTasks(board=taskBoard()) {
-  $('tasks').classList.toggle('ready',board.available);
-  $('tasks').setAttribute('aria-label',board.available?'Награды, можно забрать':'Награды');
+function flag(id, title, ready) {
+  $(id).classList.toggle('ready', ready);
+  $(id).setAttribute('aria-label', title + (ready ? ', есть награда' : ''));
 }
-function paint(message='') {
-  const board=taskBoard();
-  flagTasks(board);
-  $('dailyTab').setAttribute('aria-pressed',String(!medals));
-  $('medalTab').setAttribute('aria-pressed',String(medals));
-  $('medalTab').classList.toggle('ready',board.medals.some(r=>r.ready));
-  $('dailyTab').classList.toggle('ready',board.gift.ready||board.daily.some(r=>r.ready));
-  $('wallet').replaceChildren('В запасе',icons(player.stock,true));
-  const list=$('taskList'),scroll=list.scrollTop;
-  list.replaceChildren();
-  function card(task) {
-    const row=node('div');
-    row.className='quest'+(task.claimed?' taken':'');
-    const info=node('div');
-    info.append(node('b',task.title),node('small',task.detail),icons(task.amounts));
-    row.append(info);
-    if(task.ready) {
-      const button=node('button','Забрать');
-      button.className='primary';
-      button.setAttribute('aria-label','Забрать · '+task.title);
-      button.onclick=()=>{
-        const ok=claimTask(board.day,task.permanent,task.bit);
-        if(ok) prizeSound();
-        paint(ok?'Получено · '+task.title:'Проверь дату и доступ к хранилищу');
-      };
-      row.append(button);
-    } else row.append(node('strong',task.claimed?'✓ Взято':'В процессе'));
-    list.append(row);
+export function flagTasks(board = taskBoard()) {
+  const quests = board.daily.some(r => r.ready);
+  flag('tasks', 'Ежедневные награды и квесты', board.gift.ready || quests);
+  flag('achievements', 'Достижения', board.medals.some(r => r.ready));
+  flag('dailyTab', 'Награды', board.gift.ready);
+  flag('questTab', 'Квесты', quests);
+}
+
+function claim(board, task) {
+  const button = node('button', 'Забрать', 'primary');
+  button.setAttribute('aria-label', 'Забрать · ' + task.title);
+  button.onclick = () => {
+    const ok = claimTask(board.day, task.permanent, task.bit);
+    if (ok) prizeSound();
+    paint(ok ? 'Получено · ' + task.title : 'Проверь дату и доступ к хранилищу');
+  };
+  return button;
+}
+function week(board, list) {
+  const grid = node('div', '', 'week');
+  calendar.forEach((items, i) => {
+    const taken = i < board.index || (i === board.index && board.gift.claimed);
+    const cell = node('div', '', taken ? 'taken' : i === board.index ? 'current' : '');
+    if (i === board.index) cell.setAttribute('aria-current', 'date');
+    cell.append(node('b', 'День ' + (i + 1)), icons(items));
+    if (taken) cell.append(node('strong', '✓'));
+    grid.append(cell);
+  });
+  list.append(grid, board.gift.ready ? claim(board, board.gift) : node('strong', 'Сегодняшний подарок получен', 'received'));
+}
+function card(board, task, list, bonus = false) {
+  const row = node('div', '', 'quest' + (bonus ? ' bonus' : '') + (task.claimed ? ' taken' : ''));
+  const info = node('div');
+  info.append(node('b', task.title));
+  if (task.permanent) info.append(node('small', task.detail));
+  else {
+    const meter = node('progress');
+    meter.max = task.target;
+    meter.value = Math.min(task.value, task.target);
+    meter.setAttribute('aria-label', task.title);
+    const line = node('div', '', 'meter');
+    line.append(meter, node('span', meter.value + ' / ' + task.target));
+    info.append(line);
   }
-  if(!medals) {
-    const strip=node('div');
-    strip.className='week';
-    calendar.forEach((items,i)=>{
-      const cell=node('div');
-      cell.className=i===board.index?'current':'';
-      const taken=i<board.index||(i===board.index&&board.gift.claimed);
-      const img=node('img');
-      img.src='assets/'+(i===6?'star':tools[items.findIndex(Boolean)].icon)+'.webp';
-      img.alt=i===6?'Два набора':tools[items.findIndex(Boolean)].name;
-      cell.append(taken?'✓':String(i+1),img);
-      strip.append(cell);
-    });
-    list.append(strip);
-    board.gift.detail=board.gift.claimed?'Следующий подарок завтра':'На 7-й день — два набора';
-    card(board.gift);
-    board.daily.forEach(card);
-  } else board.medals.forEach(card);
-  list.scrollTop=scroll;
-  $('taskNote').textContent=message||(medals?'За каждое достижение награда выдаётся один раз':'Задания меняются в полночь. Пропуски не сбрасывают подарки.');
+  row.append(info);
+  (bonus ? info : row).append(icons(task.amounts));
+  if (task.ready) row.append(claim(board, task));
+  else if (task.claimed) row.append(node('strong', '✓ Взято'));
+  list.append(row);
 }
-export function openTasks() {
-  medals=false;
-  $('dailyTab').onclick=()=>{medals=false;paint();$('taskList').scrollTop=0};
-  $('medalTab').onclick=()=>{medals=true;paint();$('taskList').scrollTop=0};
-  paint();
-  $('taskList').scrollTop=0;
+function tickClock() {
+  const now = new Date(), next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  const minutes = Math.ceil((next - now) / 60000);
+  $('taskClock').textContent = 'До обновления  ' + Math.floor(minutes / 60) + ' ч ' + (minutes % 60) + ' мин';
+}
+function paint(message = '') {
+  const board = taskBoard(), medals = view === 'medals', rewards = view === 'week';
+  flagTasks(board);
+  $('preferences').dataset.view = view;
+  $('panelTitle').textContent = medals ? 'Достижения' : rewards ? 'Награды дня' : 'Квесты дня';
+  $('dailyTab').setAttribute('aria-pressed', String(rewards));
+  $('questTab').setAttribute('aria-pressed', String(!rewards));
+  $('taskClock').hidden = medals;
+  if (!medals) tickClock();
+  $('wallet').replaceChildren('В запасе', icons(player.stock, true));
+  const list = $('taskList'), scroll = list.scrollTop;
+  list.replaceChildren();
+  if (rewards) week(board, list);
+  else if (medals) board.medals.forEach(task => card(board, task, list));
+  else {
+    card(board, board.daily.at(-1), list, true);
+    for (const task of board.daily.slice(0, -1)) card(board, task, list);
+  }
+  list.scrollTop = scroll;
+  $('taskNote').textContent = message || (medals ? 'Каждую награду можно забрать один раз' :
+    rewards ? 'Пропуск дня не сбрасывает прогресс' :
+    board.daily.at(-1).claimed ? 'Набор получен. Новые квесты в полночь' :
+    board.daily.at(-1).ready ? 'Все квесты выполнены! Забери набор' : 'Выполни три квеста и забери набор бустеров');
+}
+export function openTasks(medals = false) {
+  function select(name) {
+    view = name;
+    paint();
+    $('taskList').scrollTop = 0;
+  }
+  $('dailyTab').onclick = () => select('week');
+  $('questTab').onclick = () => select('quests');
+  select(medals ? 'medals' : 'week');
+  clearInterval(clock);
+  if (!medals) {
+    clock = setInterval(tickClock, 10000);
+    $('preferences').addEventListener('close', () => clearInterval(clock), { once: true });
+  }
 }
 export function refreshTasks() {
   if ($('preferences').open && !$('tasksPane').hidden) paint();

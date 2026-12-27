@@ -83,6 +83,7 @@ export const options = {
   cosmic: settings?.cosmic === true,
   candy: settings?.candy === true,
   music: volume(settings?.music), effects: volume(settings?.effects),
+  musicLast: volume(settings?.musicLast) || 100, effectsLast: volume(settings?.effectsLast) || 100,
   vibration: settings?.vibration !== false,
   lessEffects: settings?.lessEffects === true,
   quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,

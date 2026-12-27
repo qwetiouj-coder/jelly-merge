@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=daily123" />
+    <link rel="stylesheet" href="src/game.css?v=jelly132" />
   </head>
   <body>
     <main>
@@ -24,19 +24,41 @@
           </svg>
             </button>
             <button id="ranking" aria-label="Таблица лидеров"><img src="assets/cup.webp" alt=""></button>
-            <button id="tasks" aria-label="Награды">
-              <svg viewBox="0 0 64 64" aria-hidden="true">
-                <path d="M5 24h23v10H5zm31 0h23v10H36zM9 38h19v20H9zm27 0h19v20H36z"/>
-                <path d="M31 22C-5 24 16-12 31 22ZM33 22C69 24 48-12 33 22Z" style="fill:none;stroke:white;stroke-width:5"/>
-              </svg>
-            </button>
           </div>
           <h1><img src="assets/jelly-merge.webp?v=104" width="960" height="451" fetchpriority="high" alt="Jelly Merge"></h1>
           <div id="choices">
             <button class="pill mint" id="continueRun" hidden><span>Продолжить</span><small id="savedInfo"></small></button>
-            <button class="pill mint" id="levels"><span>По уровням</span></button
-            ><button class="pill" id="infinite"><span>Бесконечный</span></button>
-            <button class="pill" id="special"><span>Особые режимы</span></button>
+            <button class="pill mint" id="levels"><span>По уровням</span></button>
+            <div class="modePair">
+              <button class="pill" id="infinite" aria-label="Бесконечный режим" title="Бесконечный режим">
+                <svg viewBox="0 0 84 54" aria-hidden="true">
+                  <path d="M42 27C32 13 27 9 21 9a16 18 0 0 0 0 36c13 0 27-36 42-36a16 18 0 0 1 0 36c-7 0-13-6-21-18Z" fill="none" stroke="white" stroke-width="9"/>
+                </svg>
+              </button>
+              <button class="pill" id="special" aria-label="Особые режимы" title="Особые режимы">
+                <svg viewBox="0 0 80 64" aria-hidden="true">
+                  <g transform="rotate(-25 40 33)">
+                    <path d="M17 31a23 23 0 0 1 46 0Q41 38 17 31M20 44q20 4 40 0a23 23 0 0 1-40 0"/>
+                    <path d="M16 26C-22 43 102 43 64 26" stroke="white" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+                  </g>
+                  <path d="M13 3Q14 13 24 14Q14 15 13 25Q12 15 2 14Q12 13 13 3M67 36Q68 44 76 45Q68 46 67 54Q66 46 58 45Q66 44 67 36"/>
+                </svg>
+              </button>
+            </div>
+            <div class="dailyPair">
+              <button class="pill" id="tasks" aria-label="Ежедневные награды и квесты" title="Календарь">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <path d="M6 22v-5q0-6 6-6h40q6 0 6 6v5ZM6 26h52v26q0 6-6 6H12q-6 0-6-6Zm26 3-4 8-10 1.5 7 7L23.5 55 32 50l8.5 5-1.5-9.5 7-7L36 37Z" fill-rule="evenodd"/>
+                  <path d="M19 6v10M45 6v10" stroke="white" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button class="pill" id="achievements" aria-label="Достижения" title="Достижения">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M32 3a21 21 0 1 0 0 42 21 21 0 0 0 0-42Zm0 6 4.7 9.5 10.3 1.4-7.5 7.4 1.8 10.3L32 32.7l-9.3 4.9 1.8-10.3-7.5-7.4 10.3-1.4Z"/>
+                  <path d="M13 40Q19 47 30 49L23 63l-6-9-11 2Zm38 0Q45 47 34 49l7 14 6-9 11 2Z"/>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
         <div id="map" hidden>
@@ -116,18 +138,53 @@
     </main>
     <div id="over" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
       <div class="dialog-frame">
-        <section>
+        <section class="jellyPanel">
           <h2 id="dialog-title"></h2>
-          <div id="medals" hidden><i></i><i></i><i></i></div>
-          <div id="newBest" hidden>Новый рекорд!</div>
-          <div id="totals"><div>Счёт<b id="fs"></b></div><div>Рекорд<b id="record"></b></div></div>
-          <div id="runStats"></div>
-          <div id="resultRules" hidden></div>
-          <div id="unlocked" hidden></div>
-          <div id="toolReveal" hidden><div class="sun"><img id="giftIcon" alt=""></div><span id="giftLevel"></span> · Бустер <strong id="giftName"></strong></div>
-          <div id="prize" role="group"></div>
-          <button id="resume" class="primary"><span>Продолжить</span></button><button id="rb"><span>Заново</span></button
-          ><button id="advance" class="primary"><span>Дальше</span></button><button id="mainMenu"><span>В меню</span></button>
+          <button id="resume" class="dismiss" aria-label="Продолжить игру"></button>
+          <div id="runName"></div>
+          <div id="quickSettings">
+            <label>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 10Q15 7 18 7L39 3Q42 3 42 6V31a8 7 0 1 1-6-7V14l-15 3v19a8 7 0 1 1-6-7Z"/></svg>
+              Музыка<input type="checkbox" role="switch" id="quickMusic">
+            </label>
+            <label>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M4 20q0-4 4-4h6L24 7q3-2 3 2v30q0 4-3 2l-10-9H8q-4 0-4-4Z"/>
+                <path d="M33 17q6 7 0 14m6-21q12 14 0 28" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/>
+              </svg>
+              Звуки<input type="checkbox" role="switch" id="quickEffects">
+            </label>
+            <label>
+              <svg viewBox="0 0 48 48" aria-hidden="true" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+                <g transform="rotate(-12 24 24)" fill="none"><rect x="13" y="6" width="22" height="36" rx="4"/><path d="M22 35h4M7 16v16M1 21v6m40-11v16m6-11v6"/></g>
+              </svg>
+              Вибрация<input type="checkbox" role="switch" id="quickVibration">
+            </label>
+          </div>
+          <div id="resultBody">
+            <div id="medals" hidden><i></i><i></i><i></i></div>
+            <div id="newBest" hidden>Новый рекорд!</div>
+            <div id="totals">
+              <div><img src="assets/cup.webp" alt="">Счёт<b id="fs"></b></div>
+              <div><img src="assets/crown.webp" alt="">Рекорд<b id="record"></b></div>
+            </div>
+            <div id="prize" role="group"></div>
+            <div id="unlocked" hidden></div>
+            <div id="toolReveal" hidden>
+              <div class="sun"><img id="giftIcon" alt=""></div>
+              <div><span id="giftLevel"></span><br>Бустер <strong id="giftName"></strong></div>
+            </div>
+            <details id="details">
+              <summary>Статистика</summary>
+              <div id="runStats"></div>
+              <div id="resultRules" hidden></div>
+            </details>
+          </div>
+          <div id="runActions">
+            <button id="advance" class="primary"><span>Дальше</span></button>
+            <button id="mainMenu"><span>В меню</span></button>
+            <button id="rb"><span>Заново</span></button>
+          </div>
         </section>
       </div>
     </div>
@@ -156,7 +213,12 @@
           <button id="learnAgain">Повторить обучение</button>
         </div>
         <div id="tasksPane" hidden>
-          <div class="taskTabs"><button id="dailyTab">Сегодня</button><button id="medalTab">Достижения</button></div>
+          <button id="closeTasks" class="dismiss" aria-label="Закрыть"></button>
+          <div class="taskTabs">
+            <button id="dailyTab">Награды</button>
+            <button id="questTab">Квесты</button>
+          </div>
+          <div id="taskClock"></div>
           <div id="wallet"></div>
           <div id="taskList"></div>
           <div id="taskNote" role="status"></div>
@@ -215,8 +277,8 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=daily123",
-          "./src/core/tasks.js": "./src/core/tasks.js?v=daily123",
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=jelly132",
+          "./src/core/tasks.js": "./src/core/tasks.js?v=jelly132",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=balance117",
           "./src/core/attempts.js": "./src/core/attempts.js?v=balance117",
           "./src/physics/winter.js": "./src/physics/winter.js?v=winter126",
@@ -229,12 +291,12 @@
           "./src/core/balance.js": "./src/core/balance.js?v=aim125",
           "./src/core/stars.js": "./src/core/stars.js?v=sample121",
           "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=balance117",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=daily123",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=jelly132",
           "./src/core/guide.js": "./src/core/guide.js?v=experience119",
           "./src/core/modes.js": "./src/core/modes.js?v=108round",
           "./src/core/rules.js": "./src/core/rules.js?v=aim125",
           "./src/core/state.js": "./src/core/state.js?v=aim125",
-          "./src/core/storage.js": "./src/core/storage.js?v=open124",
+          "./src/core/storage.js": "./src/core/storage.js?v=jelly132",
           "./src/core/viewport.js": "./src/core/viewport.js?v=108round",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=winter126",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=108round",
@@ -271,13 +333,13 @@
           "./src/render/wild.js": "./src/render/wild.js?v=108round",
           "./src/sound/music.js": "./src/sound/music.js?v=winter126",
           "./src/sound/effects.js": "./src/sound/effects.js?v=pair131",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=open124"
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=jelly132"
         }
       }
     </script>
     <link rel="modulepreload" href="src/play/session.js?v=wide122" />
     <link rel="modulepreload" href="src/render/scene.js?v=experience119" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=open124" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=jelly132" />
     <script type="module" src="src/game.js?v=perf116"></script>
   </body>
 </html>
