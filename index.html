@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=classic114" />
+    <link rel="stylesheet" href="src/game.css?v=balance117" />
   </head>
   <body>
     <main>
@@ -116,6 +116,7 @@
           <div id="newBest" hidden>Новый рекорд!</div>
           <div id="totals"><div>Счёт<b id="fs"></b></div><div>Рекорд<b id="record"></b></div></div>
           <div id="runStats"></div>
+          <div id="resultRules" hidden></div>
           <div id="unlocked" hidden></div>
           <div id="toolReveal" hidden><div class="sun"><img id="giftIcon" alt=""></div>Вам доступен бустер <strong id="giftName"></strong></div>
           <div id="prize" style="color: #ffdc81"></div>
@@ -149,6 +150,14 @@
         </div>
         <div id="rankingPane" hidden>
           <p id="boardCaption"></p><ol id="topRuns"></ol>
+          <button id="openStats">Статистика уровней</button>
+        </div>
+        <div id="statsPane" hidden>
+          <select id="statsLevel" aria-label="Выбери уровень"></select>
+          <dl id="levelNumbers" aria-live="polite"></dl>
+          <p>Данные на этом устройстве с момента обновления. Процент побед и средние значения учитывают только завершённые партии.</p>
+          <button id="downloadStats" class="primary">Все уровни · CSV</button>
+          <button id="backToRanking">К рекордам</button>
         </div>
         <div id="skinsPane" hidden>
           <button id="classicSkin" class="skinCard"><canvas id="classicPreview" width="144" height="144" aria-hidden="true"></canvas><span>Классика<small id="classicState"></small></span></button>
@@ -193,21 +202,23 @@
     <script type="importmap">
       {
         "imports": {
+          "./src/ui/statistics.js": "./src/ui/statistics.js?v=balance117",
+          "./src/core/attempts.js": "./src/core/attempts.js?v=balance117",
           "./src/physics/winter.js": "./src/physics/winter.js?v=perf116",
           "./src/render/winter.js": "./src/render/winter.js?v=108round",
           "./src/physics/space.js": "./src/physics/space.js?v=108round",
           "./src/render/space.js": "./src/render/space.js?v=108round",
-          "./src/core/cloud.js": "./src/core/cloud.js?v=trail113",
+          "./src/core/cloud.js": "./src/core/cloud.js?v=balance117",
           "./src/physics/cloud.js": "./src/physics/cloud.js?v=spiral111",
           "./src/render/faces.js": "./src/render/faces.js?v=108round",
-          "./src/core/balance.js": "./src/core/balance.js?v=spiral111",
-          "./src/core/stars.js": "./src/core/stars.js?v=108round",
-          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=saves115",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=saves115",
+          "./src/core/balance.js": "./src/core/balance.js?v=balance117",
+          "./src/core/stars.js": "./src/core/stars.js?v=balance117",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=balance117",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=balance117",
           "./src/core/guide.js": "./src/core/guide.js?v=108round",
           "./src/core/modes.js": "./src/core/modes.js?v=108round",
           "./src/core/rules.js": "./src/core/rules.js?v=classic114",
-          "./src/core/state.js": "./src/core/state.js?v=108round",
+          "./src/core/state.js": "./src/core/state.js?v=balance117",
           "./src/core/storage.js": "./src/core/storage.js?v=saves115",
           "./src/core/viewport.js": "./src/core/viewport.js?v=108round",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=perf116",
@@ -219,11 +230,11 @@
           "./src/physics/pile.js": "./src/physics/pile.js?v=perf116",
           "./src/physics/water.js": "./src/physics/water.js?v=108round",
           "./src/physics/world.js": "./src/physics/world.js?v=108round",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=108round",
-          "./src/play/endless.js": "./src/play/endless.js?v=perf116",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=balance117",
+          "./src/play/endless.js": "./src/play/endless.js?v=balance117",
           "./src/play/input.js": "./src/play/input.js?v=108round",
           "./src/play/merges.js": "./src/play/merges.js?v=perf116",
-          "./src/play/session.js": "./src/play/session.js?v=perf116",
+          "./src/play/session.js": "./src/play/session.js?v=balance117",
           "./src/play/shots.js": "./src/play/shots.js?v=perf116",
           "./src/render/art.js": "./src/render/art.js?v=perf116",
           "./src/render/blobs.js": "./src/render/blobs.js?v=perf116",
@@ -245,13 +256,13 @@
           "./src/render/wild.js": "./src/render/wild.js?v=108round",
           "./src/sound/music.js": "./src/sound/music.js?v=108round",
           "./src/sound/effects.js": "./src/sound/effects.js?v=108round",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=perf116"
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=balance117"
         }
       }
     </script>
-    <link rel="modulepreload" href="src/play/session.js?v=perf116" />
+    <link rel="modulepreload" href="src/play/session.js?v=balance117" />
     <link rel="modulepreload" href="src/render/scene.js?v=perf116" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=perf116" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=balance117" />
     <script type="module" src="src/game.js?v=perf116"></script>
   </body>
 </html>

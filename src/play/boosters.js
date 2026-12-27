@@ -113,6 +113,7 @@ function finishTool(e) {
   consumeTool();
 }
 function consumeTool() {
+  if (session.boostersUsed !== null) session.boostersUsed++;
   player.stock[input.tool]--;
   saveStock();
   input.tool = -1;

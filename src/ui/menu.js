@@ -1,3 +1,5 @@
+import { bindStatistics } from './statistics.js';
+import { recordAttempt } from '../core/attempts.js';
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
 import { createBlob } from '../physics/blobs.js';
@@ -57,6 +59,7 @@ export function startNew(action) {
   const panel = $('replaceRun');
   $('replaceYes').onclick = () => {
     panel.close();
+    recordAttempt(run, 'restart');
     action();
   };
   $('replaceNo').onclick = () => panel.close();
@@ -101,10 +104,12 @@ function modes() {
   }
 }
 export function bindMenu(play, resume, openLocation) {
+  bindStatistics();
   const panel = $('preferences');
   const muted = () => $('enableSound').hidden = !player.muted;
   const titles = {settings:'Настройки', ranking:'Таблица лидеров', skins:'Скины блобов', special:'Особые режимы'};
   function open(id) {
+    $('statsPane').hidden = true;
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
     $('closePanel').textContent = id === 'skins' ? 'Сохранить' : id === 'special' ? 'Назад' : 'Готово';

@@ -1,3 +1,5 @@
+import { showCriteria, duration } from './statistics.js';
+import { recordAttempt } from '../core/attempts.js';
 import { prepareArt } from '../render/art.js';
 import { createBlob } from '../physics/blobs.js';
 import { draw } from '../render/blobs.js';
@@ -8,7 +10,7 @@ import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { jungleFirst, jungleLast, places, targetText } from '../core/rules.js';
 import { bindMenu, drawSkin, recordRun, updateHome, startNew } from './menu.js';
 import { saveCheckpoint, discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
-import { forestTheme, input, screen, session } from '../core/state.js';
+import { FPS, forestTheme, input, screen, session } from '../core/state.js';
 import { recordKey, availableStars, regionOpen, bestThrows, campaignStats, chapterStars, stars, bestFor, chapterCount, cleared, player, testMap, tools } from '../core/storage.js';
 import { $, S, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
@@ -30,7 +32,8 @@ function criteria(n) {
   const upper = n >= jungleFirst, sky = n >= cloudFirst;
   const el = $(sky ? 'skyStars' : upper ? 'jungleStars' : 'oceanStars');
   const best = bestThrows(n);
-  el.textContent = 'Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : '');
+  showCriteria(el, n);
+  if (bestFor(n) || best) el.append('Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : ''));
   const counter = $(sky ? 'skyProgress' : upper ? 'jungleProgress' : 'progress');
   const count = chapterStars(sky ? region.first : upper ? jungleFirst : 1);
   const max = sky ? region.levels.length * 3 : 81;
@@ -282,7 +285,16 @@ function stats(end) {
   $('newBest').hidden = !end || score <= previousBest;
   $('toolReveal').hidden = true;
   const text = $('runStats');
-  text.hidden = !end || !!mode;
+  const rules = $('resultRules');
+  rules.hidden = !mode;
+  if (mode) {
+    showCriteria(rules, mode);
+    text.hidden = false;
+    text.textContent = 'Броски ' + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
+      (session.boostersUsed === 0 ? '  ·  Без бустеров' : '');
+    return;
+  }
+  text.hidden = !end;
   if (text.hidden) return;
   text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
     '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
@@ -343,6 +355,7 @@ $('resume').onclick = () => {
   closeDialog();
 };
 $('rb').onclick = () => {
+  if (!session.dead && !session.finishing) recordAttempt(session, 'restart');
   restart();
 };
 addEventListener('pagehide', () => {
@@ -355,6 +368,7 @@ document.addEventListener('visibilitychange', () => {
 function finish(result) {
   if (session.dead || screen.page) return;
   session.won = result === 'win';
+  recordAttempt(session, result);
   show(true);
   if (!session.won) return;
   for (const {icon, name} of tools) {
