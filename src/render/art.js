@@ -5,6 +5,7 @@ import { C, box, dot, grad, star } from './drawing.js';
 // Vector artwork in logical canvas coordinates.
 const jellyUI = Object.fromEntries(
   Object.entries({
+    crown: 'assets/crown.webp',
     reef: 'assets/pearl-reef.webp',
     iceSprout: 'assets/ice-sprout.webp',
     jungle: 'assets/jungle-objects.webp?v=1',
