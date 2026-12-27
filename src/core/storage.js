@@ -1,3 +1,4 @@
+import { saveNotice, saveWarning } from './save-status.js';
 import { clouds, cloudFirst, lastLevel, kingdom, galaxy, winter, locationFor } from './cloud.js';
 import { rating } from './stars.js';
 import { jungleFirst, jungleLast, places } from './rules.js';
@@ -7,23 +8,67 @@ import { session } from './state.js';
 export const testMap = document.documentElement.dataset.openLevels === 'all';
 const storageKey = key => testMap ? 'jelly.preview.' + key : key;
 
-export function readValue(key, fallback, legacy = false) {
-  try {
-    const raw = localStorage.getItem(storageKey(key));
-    // Carry existing progress forward on Pages, never write back into release saves.
-    return JSON.parse(raw ?? (testMap && legacy ? localStorage.getItem(key) : null)) ?? fallback;
-  } catch {
-    return fallback;
+// Keep the original keys readable by older versions. Mirror each successful
+// write independently, including stock changes, so recovery cannot refund tools.
+const validCount = x => Number.isSafeInteger(x) && x >= 0;
+const limits = new Map([
+  ['jelly.campaign.v1', places.length], ['jelly.jungle.completed', jungleLast - jungleFirst + 1],
+  ['jelly.cloud.completed', clouds.length], ['jelly.space.completed', galaxy.levels.length],
+  ['jelly.winter.completed', winter.levels.length], ['jmute', 1], ['jelly.jungle.1', 1],
+]);
+function validValue(key, value) {
+  if (limits.has(key)) return validCount(value) && value <= limits.get(key);
+  if (key.startsWith('jelly.best.')) return validCount(value);
+  switch (key) {
+    case 'jtools': return Array.isArray(value) && [2,3].includes(value.length) && value.every(validCount);
+    case 'jelly.throws.v1': return Array.isArray(value) && value.every(n => n === null || (validCount(n) && n > 0));
+    case 'wins': return Array.isArray(value) && value.every(n => validCount(n) && n > 0 && n <= lastLevel);
+    case 'jelly.runs.top5': return Array.isArray(value) && value.every(validCount);
+    case 'jelly.guide.v1': return Array.isArray(value);
+    case 'jelly.skin.cosmic': return typeof value === 'boolean';
+    case 'jelly.options': return value && typeof value === 'object' && !Array.isArray(value);
+    default: return value != null;
   }
+}
+function parse(key, raw) {
+  if (raw === null) return;
+  try {
+    const value = JSON.parse(raw);
+    if (validValue(key, value)) return value;
+  } catch { /* Try the mirror. */ }
+}
+export function readValue(key, fallback, legacy = false) {
+  const name = storageKey(key);
+  try {
+    const raw = localStorage.getItem(name);
+    const copy = localStorage.getItem(name + '.backup');
+    const primary = parse(key, raw);
+    if (primary !== undefined) {
+      // Also protect existing installations on the first read after updating.
+      if (copy !== raw) {
+        try { localStorage.setItem(name + '.backup', raw); } catch { saveWarning(); }
+      }
+      return primary;
+    }
+    const recovered = parse(key, copy);
+    if (recovered !== undefined) {
+      saveNotice('Прогресс восстановлен из резервной копии.');
+      try { localStorage.setItem(name, copy); } catch { saveWarning(); }
+      return recovered;
+    }
+    if (raw !== null || copy !== null) saveNotice('Часть сохранённых данных повреждена.');
+    if (testMap && legacy) return parse(key, localStorage.getItem(key)) ?? fallback;
+  } catch { saveWarning(); }
+  return fallback;
 }
 function saveValue(key, value) {
+  const name = storageKey(key);
   try {
-    localStorage.setItem(storageKey(key), JSON.stringify(value));
-  } catch {
-    /* Storage may be disabled. Keep playing in memory. */
-  }
+    const raw = JSON.stringify(value);
+    localStorage.setItem(name, raw);
+    localStorage.setItem(name + '.backup', raw);
+  } catch { saveWarning(); }
 }
-const validCount = (x) => Number.isSafeInteger(x) && x >= 0;
 const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
 export const options = {
@@ -94,7 +139,10 @@ function addScore(points) {
     saveValue(scoreKey(mode), score);
   }
 }
+let inventoryRevision = 0;
+export const stockChanges = () => inventoryRevision;
 function saveStock() {
+  inventoryRevision++;
   saveValue('jtools', player.stock);
 }
 export const tools = [

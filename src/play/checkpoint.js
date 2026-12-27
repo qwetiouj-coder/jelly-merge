@@ -1,7 +1,8 @@
 import { iceRadius, restoreWinter } from '../physics/winter.js';
 import { Mode } from '../core/modes.js';
 import { STEP, session, time } from '../core/state.js';
-import { testMap } from '../core/storage.js';
+import { saveNotice, saveWarning } from '../core/save-status.js';
+import { stockChanges, testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
 import { spaceFirst, lastLevel } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
@@ -12,62 +13,146 @@ import { reset } from './session.js';
 // IndexedDB preserves the shared references between particles, soft links,
 // suspended blobs and level mechanisms. Recreate listeners and caches on load.
 const slot = testMap ? 'preview' : 'release';
-let db, current, generation = 0;
+const backup = slot + '.backup';
 const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
+let db, current, previous, revision = 0, latest = backup;
+let nextSave = 0, finished = false, stockVersion = 0;
+const interval = 12000;
+const count = n => Number.isSafeInteger(n) && n >= 0;
+const point = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
+
 function valid(data) {
   const s = data?.state;
-  return data?.version === 1 && Number.isInteger(s?.mode) && s.mode >= 0 && s.mode <= lastLevel &&
-    Number.isSafeInteger(s.score) && s.score >= 0 && !s.dead && !s.finishing &&
-    data.width >= 0 && data.width <= 60 && Array.isArray(data.bodies) &&
-    Array.isArray(data.constraints) && Array.isArray(s.items) &&
-    s.items.every(j => j.hub?.owner === j && Number.isFinite(j.x + j.y));
+  if (data?.version !== 1 || !count(data.revision ?? 0) || !count(s?.mode) || s.mode > lastLevel ||
+      !count(s.score) || !count(s.shots) || s.dead || s.finishing ||
+      !Number.isFinite(data.width) || data.width < 0 || data.width > 60 ||
+      !Number.isFinite(data.clock) || !Number.isFinite(data.timestamp) || !point(data.gravity) ||
+      !data.geometry || !Array.isArray(data.bodies) || data.bodies.length < 3 ||
+      !Array.isArray(data.constraints) || !Array.isArray(s.items) || !Array.isArray(s.merges)) return false;
+  const bodies = new Set(data.bodies);
+  return data.bodies.every(b => b?.type === 'body' && point(b.position) &&
+      Array.isArray(b.parts) && b.parts[0] === b && b.parts.every(p => point(p?.position))) &&
+    data.constraints.every(c => c?.type === 'constraint') &&
+    s.items.every(j => j && point(j) && bodies.has(j.hub) && j.hub?.owner === j &&
+      Array.isArray(j.parts) && j.parts.every(p => bodies.has(p)));
 }
+
+// Resolve before allowing a menu action to replace a run. IndexedDB may still
+// be loading a large world when the player first taps "new game".
+let loaded;
 export function loadCheckpoint(refresh) {
-  if (!globalThis.indexedDB) return;
-  try {
-    const open = indexedDB.open('jelly.runs', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('runs');
-    open.onsuccess = () => {
-      db = open.result;
-      if (generation) return write();
-      const request = db.transaction('runs').objectStore('runs').get(slot);
-      request.onsuccess = () => {
-        if (generation || !valid(request.result)) return;
-        current = request.result;
-        refresh();
-      };
+  loaded = new Promise(resolve => {
+    let settled = false;
+    const timeout = setTimeout(() => finish(true), 8000);
+    const finish = (error = false) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (error) {
+        db?.close();
+        db = null;
+        saveWarning();
+      }
+      resolve();
+      refresh();
     };
-  } catch { /* Private browsing can restrict storage. */ }
+    try {
+      const open = indexedDB.open('jelly.runs', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('runs');
+      open.onerror = open.onblocked = () => finish(true);
+      open.onsuccess = () => {
+        if (settled) return open.result.close();
+        db = open.result;
+        db.onversionchange = () => { db.close(); db = null; saveWarning(); };
+        try {
+          const tx = db.transaction('runs');
+          const runs = tx.objectStore('runs');
+          const a = runs.get(slot), b = runs.get(backup);
+          // A single unreadable record should not abort its sibling request.
+          const skip = event => { event.preventDefault(); saveWarning(); };
+          a.onerror = b.onerror = skip;
+          tx.onabort = () => finish(true);
+          tx.oncomplete = () => {
+            if (settled) return;
+            const rows = [[slot,a.result],[backup,b.result]].filter(([,data]) => data !== undefined);
+            const good = rows.filter(([,data]) => valid(data))
+              .sort((a,b) => (b[1].revision ?? 0) - (a[1].revision ?? 0));
+            if (good.length) {
+              [latest,current] = good[0];
+              revision = current.revision ?? 0;
+              previous = good[1]?.[1];
+            }
+            if (rows.length > good.length) saveNotice(current
+              ? 'Партия восстановлена из резервной копии.' : 'Сохранённая партия повреждена. Начни новую игру.');
+            finish();
+          };
+        } catch { finish(true); }
+      };
+    } catch { finish(true); }
+  });
+  loaded.then(() => { loaded = null; });
 }
-function write() {
-  if (!db) return;
+export const pendingCheckpoint = () => loaded;
+export const checkpoint = () => current?.state;
+
+// Alternate two independent records. put() snapshots the entire graph
+// synchronously. An aborted transaction leaves the committed record intact.
+function write(data) {
+  if (!db) return saveWarning();
   try {
-    const runs = db.transaction('runs', 'readwrite').objectStore('runs');
-    if (current) runs.put(current, slot);
-    else runs.delete(slot);
-  } catch { /* The in-memory copy remains usable. */ }
+    const tx = db.transaction('runs', 'readwrite');
+    const runs = tx.objectStore('runs');
+    tx.onabort = saveWarning;
+    if (data) {
+      const target = latest === slot ? backup : slot;
+      data.revision = ++revision;
+      runs.put(data, target);
+      latest = target;
+    } else {
+      runs.delete(slot);
+      runs.delete(backup);
+    }
+  } catch { saveWarning(); }
 }
 export function discardCheckpoint() {
-  generation++;
-  current = null;
-  write();
+  current = previous = null;
+  nextSave = 0;
+  stockVersion = stockChanges();
+  finished = session.finishing;
+  write(null);
 }
-export const checkpoint = () => current?.state;
-export function saveCheckpoint() {
+
+export function autoSave(now) {
+  if (session.finishing) {
+    if (!finished) discardCheckpoint();
+    return;
+  }
+  if (session.paused || session.dead || !session.engine || !db) return;
+  const inventoryChanged = stockVersion !== stockChanges();
+  if (!inventoryChanged && (!session.shots || now < nextSave || (!nextSave && session.cooldown > 0))) return;
+  saveCheckpoint(true);
+}
+
+export function saveCheckpoint(automatic = false) {
   const s = session, e = s.engine;
   if (!e || s.dead) return;
   if (s.finishing) return discardCheckpoint();
+  nextSave = s.shots ? performance.now() + interval : 0;
+  stockVersion = stockChanges();
   const state = { ...s, engine: null, forecast: null, twinForecast: null,
     guide: [], secondGuide: [], dirty: true, effects: [], paused: false };
   const geometry = Object.fromEntries(mechanisms.map(k => [k, e[k]]));
   const data = { version: 1, state, geometry, width: extra, clock: time.now,
     gravity: e.gravity, timestamp: e.timing.timestamp,
     bodies: e.world.bodies, constraints: e.world.constraints };
-  generation++;
-  // Paused worlds never advance before resume, so old browsers can keep
-  // a direct reference until the next game starts.
-  try { current = structuredClone(data); } catch { current = data; }
-  write();
+  if (!valid(data)) return saveWarning();
+  // Only paused worlds are exposed by the home screen. Never clone the
+  // physics graph twice during a live frame.
+  if (!automatic) {
+    try { current = structuredClone(data); } catch { current = data; }
+    previous = null;
+  }
+  write(data);
 }
 export function boardWidth(value) {
   if (!useWidth(value)) return;
@@ -76,8 +161,24 @@ export function boardWidth(value) {
   refreshLayout();
 }
 export function restoreCheckpoint() {
-  if (!valid(current)) return false;
-  const data = current;
+  for (const data of [current, previous]) {
+    if (!valid(data)) continue;
+    try {
+      rebuild(data);
+      if (data === previous) saveNotice('Партия восстановлена из резервной копии.');
+      if (data === previous) latest = latest === slot ? backup : slot;
+      // The persisted snapshot stays available until a replacement commits.
+      current = previous = null;
+      finished = false;
+      nextSave = session.shots ? performance.now() + interval : 0;
+      stockVersion = stockChanges();
+      return true;
+    } catch { /* Try the other snapshot if a mechanism cannot be rebuilt. */ }
+  }
+  saveNotice('Не удалось восстановить партию. Начни новую игру.');
+  return false;
+}
+function rebuild(data) {
   boardWidth(data.width);
   session.mode = data.state.mode;
   reset(data.state.blitz);
@@ -132,6 +233,4 @@ export function restoreCheckpoint() {
   Composite.clear(e.world, false, true);
   Composite.add(e.world, [...data.bodies, ...data.constraints]);
   restoreWinter();
-  discardCheckpoint();
-  return true;
 }
