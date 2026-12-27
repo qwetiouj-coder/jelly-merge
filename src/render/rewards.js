@@ -1,4 +1,4 @@
-import { cheer } from '../sound/effects.js';
+import { cheer, speaking } from '../sound/effects.js';
 import { drawWow } from './wow.js?v=voices127';
 import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
@@ -57,7 +57,7 @@ const rewards = (() => {
     playNext();
   }
   function playNext() {
-    if (!waiting.length || time.now < freeAt) return;
+    if (!waiting.length || time.now < freeAt || speaking()) return;
     const event = waiting.shift();
     const { x, y, r, rank } = event;
     cheer(rank);
@@ -374,7 +374,7 @@ const rewards = (() => {
     merge,
     field,
     overlay,
-    active: () => waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
+    active: () => speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
   };
 })();
 
