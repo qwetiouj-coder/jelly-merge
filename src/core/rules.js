@@ -8,17 +8,21 @@ const ledges = [
   [L, 345, 76, 23],
   [W - L - 76, 464, 76, 23],
 ];
-// Clockwise spiral on alternating five- and six-button rows.
-const places = [
-  [180,324], [243,324],
-  [264,396], [208,396], [152,396], [96,396],
-  [117,324],
-  [96,252], [152,252], [208,252], [264,252],
-  [320,252], [306,324], [320,396],
-  [306,468], [243,468], [180,468], [117,468], [54,468],
-  [40,396], [54,324], [40,252],
-  [54,180], [117,180], [180,180], [243,180], [306,180],
+// Both chapter maps use the same centers for the controls and their trails.
+const spiral = [
+  [ 0, 13, 14, 15,  0],
+  [27, 12,  3,  4, 16],
+  [26, 11,  2,  5, 17],
+  [25, 10,  1,  6, 18],
+  [24,  9,  8,  7, 19],
+  [ 0, 23, 22, 21, 20],
 ];
+const places = [];
+const spacing = 60;
+spiral.forEach((row, y) => row.forEach((level, x) => {
+  if (level) places[level - 1] = [W / 2 + (x - 2) * spacing, 174 + y * spacing];
+}));
+
 function progressValue() {
   const { mode, bestBlob, score } = session;
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
