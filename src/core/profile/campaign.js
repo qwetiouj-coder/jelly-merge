@@ -55,6 +55,18 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   const saved = readValue(key, [], true);
   const throws = Array.from({ length: lastLevel }, (_, i) => cleared(i + 1) ? saved[i] ?? null : null);
   const bestThrows = mode => throws[mode - 1];
+  // The wallet and region gates are derived from ratings. Preserve triples
+  // earned before the tighter limits, without changing actual throw records.
+  const legacyKey = 'jelly.triples.202612';
+  let previous = readValue(legacyKey, null);
+  if (previous === null) {
+    const oldLimits = {7: 65, 41: 120, 42: 85, 44: 110, 48: 75, 50: 90, 57: 78};
+    previous = Object.keys(oldLimits).map(Number).filter(mode =>
+      bestThrows(mode) && bestThrows(mode) <= oldLimits[mode]);
+    // Even an empty list marks a new profile, so future scores use new limits.
+    saveValue(legacyKey, previous);
+  }
+  const retained = new Set(previous);
   function recordThrows(mode, count) {
     if (!count || (bestThrows(mode) && count >= bestThrows(mode))) return;
     throws[mode - 1] = count;
@@ -63,6 +75,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
 
   function stars(mode) {
     const count = bestThrows(mode);
+    if (count && retained.has(mode)) return 3;
     return count ? rating(mode, count) : Number(cleared(mode));
   }
   function chapterTotal(first, value) {
