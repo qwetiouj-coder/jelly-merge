@@ -1,3 +1,4 @@
+import { rollEffect } from '../core/catalog.js';
 import { trackMerge } from '../core/tasks.js';
 import { eatMeals, scatter } from '../physics/cloud.js';
 import { COMBO_WINDOW, ONES_BONUS, maxCombo } from '../core/balance.js';
@@ -72,12 +73,13 @@ function mergeEffects(n, award, precise) {
   // decorative spray when several large chains happen at once.
   const budget = reduced.matches ? 0 : options.quality === 1 ? 64 : options.quality === 2 ? 128 : 200;
   const count = Math.min(12 + Math.min(session.combo * 3, 12), budget - session.effects.length);
+  const style = rollEffect(session.effectPool);
   for (let k = 0; k < count; k++) {
     const an = Math.random() * 6.28,
       sp = 1 + Math.random() * 2.6;
     session.effects.push({
       k: 0,
-      variant: k + session.mergesMade,
+      style, variant: k + session.mergesMade,
       x: x + Math.cos(an) * n.r * 0.6,
       y: y + Math.sin(an) * n.r * 0.6,
       vx: Math.cos(an) * sp,

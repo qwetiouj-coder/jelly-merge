@@ -306,7 +306,7 @@ function draw(j, k = 1) {
     return;
   }
   C.save();
-  if (cat && j.shape !== 'star' && j.shape !== 'triangle') ears(x,y,w,b,coat);
+  if (cat) ears(h,x,y,w,b,coat);
   if (planet && j.v === 256) saturn(x, y, w, b, false);
   if (j.rain) C.globalAlpha *= 0.48;
   path(h);

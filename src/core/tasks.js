@@ -40,9 +40,9 @@ export function taskBoard() {
   const stats=campaignStats();
   const {merges,today:largest,wins,blob,combo}=progress;
   // Stable bit positions in each list are part of the save format.
-  function row(title,detail,amounts,ready,bit,permanent=false) {
+  function row(title,detail,amounts,ready,bit,permanent=false,gems=0) {
     const claimed=!!((permanent?history.medals:history.claims)&bit);
-    return {title,detail,amounts,bit,permanent,claimed,ready:ready&&!claimed};
+    return {title,detail,amounts,gems,bit,permanent,claimed,ready:ready&&!claimed};
   }
   function quest(title, value, target, amounts, bit) {
     return {...row(title, value+' / '+target, amounts, value>=target, bit), value, target};
@@ -62,12 +62,12 @@ export function taskBoard() {
     row('Первое желе','Сделай слияние',knife,blob>0,1,true),
     row('Великолепная цепочка','Комбо ×8 · рекорд ×'+combo,hammer,combo>=8,2,true),
     row('Гигант','Собери 2 048',magnet,blob>=2048,4,true),
-    row('Легенда','Собери 8 192',set,blob>=8192,8,true),
-    row('Покоритель океана','Пройди «Океан»',set,chapterCount(1)===27,16,true),
-    row('Повелитель джунглей','Пройди «Джунгли»',set,chapterCount(28)===27,32,true),
-    row('Коллекционер','Открой три скина особых режимов',set,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true),
-    row('Перфекционист','Звёзды · '+stats.total+' / 216',[3,3,3],stats.total>=216,128,true),
-    row('Без границ','100 000 в бесконечном режиме',set,bestFor(0)>=100000,256,true),
+    row('Легенда','Собери 8 192',none,blob>=8192,8,true,50),
+    row('Покоритель океана','Пройди «Океан»',none,chapterCount(1)===27,16,true,60),
+    row('Повелитель джунглей','Пройди «Джунгли»',none,chapterCount(28)===27,32,true,60),
+    row('Коллекционер','Открой три скина особых режимов',none,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true,80),
+    row('Перфекционист','Звёзды · '+stats.total+' / 216',none,stats.total>=216,128,true,150),
+    row('Без границ','100 000 в бесконечном режиме',none,bestFor(0)>=100000,256,true,50),
   ];
   return {day,history,index,gift,week,daily,medals,available:[gift,...daily,...medals].some(r=>r.ready)};
 }
@@ -77,7 +77,10 @@ export function claimTask(day,permanent,bit) {
   const task=(permanent?board.medals:[board.gift,...board.daily]).find(r=>r.bit===bit);
   if (!task?.ready) return false;
   const history=board.history;
-  if (permanent) history.medals|=bit;
+  if (permanent) {
+    history.medals |= bit;
+    history.dailyGems += task.gems;
+  }
   else {
     history.claims|=bit;
     if (bit===1) {

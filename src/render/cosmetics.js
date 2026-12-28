@@ -6,9 +6,9 @@ import { time, input } from '../core/state.js';
 // detailed decorations once per value, then clip to the live jelly hull.
 const tiles = new Map();
 const pink = [
-  ['#fff6fb','#ffb9cf','#e45f94'], ['#fff0fd','#fc8cc3','#d74491'],
-  ['#fff8f8','#ffa69e','#e95278'], ['#fff3ff','#e7a1ec','#b650b7'],
-  ['#ffeff9','#f473a1','#c6326c'], ['#fff8fc','#ffd5ea','#ed7fa9'],
+  ['#fff6fb','#ffd0de','#eb7599'], ['#fff0fd','#f375bb','#bd337c'],
+  ['#fff8f8','#ffa890','#e95278'], ['#fff3ff','#e1a1ec','#9e4eba'],
+  ['#ffeff9','#f45589','#a91952'], ['#fff8fc','#ffd5ea','#ed7fa9'],
   ['#fff1f4','#ff83a0','#d93452'], ['#fff1fd','#ec7acf','#a93690']
 ];
 const fur = [
@@ -54,16 +54,46 @@ function flower(x,y,r,color,n=5) {
   dot(-r*.08,-r*.15,r*.08,'white');
   C.restore();
 }
+// Notched petals, stamens and a soft rim of light around the blossom.
+function sakura(x,y,size,angle,light) {
+  C.save(); C.translate(x,y); C.rotate(angle); C.scale(size/20,size/20);
+  C.lineJoin='round';
+  for(let k=0;k<5;k++) {
+    C.rotate(2*Math.PI/5);
+    C.beginPath(); C.moveTo(0,0);
+    C.bezierCurveTo(-13,-8,-9,-23,-2,-19);
+    C.lineTo(0,-16); C.lineTo(2,-19);
+    C.bezierCurveTo(9,-23,13,-8,0,0);
+    C.strokeStyle=light?'#e9619188':'#fff4f3'; C.lineWidth=1.6; C.stroke();
+    C.fillStyle=light?grad(-20,20,'#ffffff','#fff1f4','#ff83a3'):grad(-20,20,'#ffbade','#ff598b','#d32c69');
+    C.fill();
+    ellipse(-4,-13,1.3,3,'#fffc',.28);
+    ellipse(0,-5,1,4,light?'#ff88ac':'#ffd4da');
+  }
+  for(let k=0;k<8;k++) {
+    C.rotate(Math.PI/4);
+    dot(0,-5.5,1.2,'#ffb332');
+  }
+  dot(0,0,4,'#e47933');dot(0,-.7,3.8,'#ffdb4d');dot(-1,-2,1.5,'white');
+  C.restore();
+}
 function blossoms(i) {
   C.save();
-  C.rotate(.31*i);
-  for (let n=0;n<6;n++) {
-    C.rotate(Math.PI/3);
-    const x = n%2 ? 39 : 34;
-    ellipse(x-7,10,3.8,7,'#fff9ccaa',.67);
-    flower(x,0,n%2 ? 8 : 13,n%3 === 1 ? '#ff689b' : '#fff3fa',i%2 ? 5 : 6);
-    dot(18,19,1.9,'#fffbdd');
-    star(32,18,4,'white');
+  if (i%2) C.scale(-1,1);
+  C.rotate([-.14,-1.47,.28,-.48,1.34,.32,-1.15,.88][i]);
+  C.lineCap='round'; C.lineWidth=2; C.strokeStyle='#c6427480';
+  C.beginPath(); C.moveTo(-50,0); C.bezierCurveTo(-36,17,-28,43,9,38); C.stroke();
+  for(const [x,y,a] of [[-13,36,1.6],[-37,9,-.35],[17,-36,1.1],[38,-14,.27]]) {
+    ellipse(x,y,4.2,9,'#409f8c',a);
+    ellipse(x,y-1,4,8.5,'#99efd1',a);
+    ellipse(x-1,y-2,1,5,'#f3ffe5',a);
+  }
+  sakura(-29,22,18+i%3,.29,true);
+  sakura(-9,37,9,-.2,false);
+  sakura(28,-26,13+i%4,.54,i%3!==0);
+  for(const [x,y,a] of [[-32,-16,.8],[31,14,-.6],[19,31,1.15],[-10,-33,-.74]]) {
+    ellipse(x,y,3,6,'#fff6f5bb',a+i*.45);
+    star(x+5,y+5,3,'#fffdea');
   }
   C.restore();
 }
@@ -160,19 +190,30 @@ export function pattern(id, value, left, top, w, h) {
   C.drawImage(tiles.get(key),left,top,w,h);
 }
 
-export function ears(x,y,w,h,coat) {
-  C.save(); C.translate(x,y); C.scale(w/100,h/100);
-  C.lineJoin='round';
+// Follow the upper edge on each side as the jelly squashes and stretches.
+export function ears(hull,x,y,w,h,coat) {
+  const size=Math.min(w,h);
   for (const side of [-1,1]) {
-    C.save(); C.scale(side,1);
-    C.beginPath(); C.moveTo(9,-40); C.quadraticCurveTo(25,-55,36,-57);
-    C.quadraticCurveTo(45,-60,43,-18); C.lineTo(24,-22); C.closePath();
-    C.fillStyle=coat[1]; C.fill(); C.lineWidth=2.6; C.strokeStyle=coat[2]; C.stroke();
-    C.beginPath(); C.moveTo(21,-40); C.quadraticCurveTo(29,-48,36,-50);
-    C.quadraticCurveTo(39,-45,38,-27); C.fillStyle='#ff8da7'; C.fill();
+    const anchor=x+side*w*.275;
+    let top=y;
+    for(let i=0;i<hull.length;i++) {
+      const [ax,ay]=hull[i], [bx,by]=hull[(i+1)%hull.length];
+      if (ax===bx || anchor<Math.min(ax,bx) || anchor>Math.max(ax,bx)) continue;
+      top=Math.min(top,ay+(by-ay)*(anchor-ax)/(bx-ax));
+    }
+    C.save(); C.translate(anchor,top); C.scale(side*size/100,size/100);
+    C.beginPath(); C.moveTo(-20,5);
+    C.bezierCurveTo(-15,-6,1,-20,9,-20);
+    C.bezierCurveTo(16,-20,18,4,14,23);
+    C.lineTo(-13,23); C.closePath();
+    C.fillStyle=grad(-20,40,coat[0],coat[1],coat[2]); C.fill();
+    C.strokeStyle=coat[2]; C.lineJoin='round'; C.lineWidth=Math.max(2.2,145/size); C.stroke();
+    C.beginPath(); C.moveTo(-11,3); C.quadraticCurveTo(-1,-10,7,-12);
+    C.quadraticCurveTo(11,-12,10,14); C.closePath();
+    C.fillStyle=grad(-12,23,'#ff6796','#ffbed0'); C.fill();
+    ellipse(4,-16,4,1.4,'#fff9',-.54);
     C.restore();
   }
-  C.restore();
 }
 export function kitten(j,x,y,size) {
   const happy = j.poke || j.emoteUntil>time.now;

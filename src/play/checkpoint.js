@@ -182,7 +182,7 @@ function rebuild(data) {
   boardWidth(data.width);
   session.mode = data.state.mode;
   reset(data.state.blitz);
-  const { engine: e, faces, cosmic, candy, outfit, finishEffect } = session;
+  const { engine: e, faces, cosmic, candy, outfit, effectPool } = session;
   // Convert the former combined finale to the round cup on first resume.
   if (session.winter?.ice && !data.state.winter?.ice) {
     const old = data.state;
@@ -205,7 +205,10 @@ function rebuild(data) {
       j.skin=j.displayOutline=j.anchor=null;
     }
   }
-  Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic, candy, outfit, finishEffect });
+  for (const j of data.state.items) {
+    if (j.trail && !effectPool.includes(j.trailStyle)) j.trail = null;
+  }
+  Object.assign(session, { endlessForest: false }, data.state, { engine: e, faces, cosmic, candy, outfit, effectPool });
   if (!Number.isSafeInteger(data.state.playTicks))
     session.playTicks = Math.round((session.elapsed || 0) * FPS);
   if (!Number.isSafeInteger(data.state.boostersUsed)) session.boostersUsed = null;

@@ -1,7 +1,7 @@
 import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
-import { bestFor, selectedSkin, selectedEffect, recordKey } from '../core/storage.js';
+import { bestFor, selectedSkin, selectedEffects, recordKey } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -54,7 +54,7 @@ function reset(blitz = false) {
   session.candy = outfit === 'candy';
   session.cosmic = outfit === 'cosmic';
   session.faces = outfit === 'live' || outfit === 'kittens';
-  session.finishEffect = selectedEffect();
+  session.effectPool = selectedEffects();
   session.blitz = blitz && session.mode === Mode.ENDLESS;
   if (session.blitz) {
     // Same sequence for each attempt, including the preview and resumed runs.

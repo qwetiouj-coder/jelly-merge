@@ -11,14 +11,15 @@ function node(tag, text = '', name = '') {
   if (name) el.className = name;
   return el;
 }
-function icons(amounts, stock = false) {
+function icons(amounts, stock = false, compact = false) {
   const line = node('span', '', 'loot');
   amounts.forEach((amount, i) => {
     if (!amount && !stock) return;
     const icon = node('img');
     icon.src = 'assets/' + tools[i].icon + '.webp';
     icon.alt = tools[i].name;
-    line.append(icon, (stock ? '' : '×') + amount);
+    line.append(icon);
+    if (!compact) line.append((stock ? '' : '×') + amount);
   });
   return line;
 }
@@ -46,7 +47,7 @@ function claim(board, task) {
     const reward = task === board.gift && board.week[board.index];
     const message = reward?.crystals ? 'Самоцветы и Сияние добавлены в «Мои»' :
       reward ? '+' + reward.gems + ' алмазов' + (reward.amounts.some(Boolean) ? ' и три бустера' : '') :
-      'Получено · ' + task.title;
+      task.gems ? '+' + task.gems + ' алмазов' : 'Получено · ' + task.title;
     paint(ok ? message : 'Проверь дату и доступ к хранилищу');
   };
   return button;
@@ -93,10 +94,15 @@ function card(board, task, list, bonus = false) {
     line.append(meter, node('span', meter.value + ' / ' + task.target));
     info.append(line);
   }
-  row.append(info);
-  (bonus ? info : row).append(icons(task.amounts));
-  if (task.ready) row.append(claim(board, task));
-  else if (task.claimed) row.append(node('strong', '✓ Взято'));
+  const side = node('div', '', 'questSide');
+  if (task.gems) {
+    const reward = node('span', '', 'loot');
+    reward.append(diamondIcon(), '+' + task.gems);
+    side.append(reward);
+  } else side.append(icons(task.amounts, false, bonus));
+  if (task.ready) side.append(claim(board, task));
+  else if (task.claimed) side.append(node('strong', '✓ Взято'));
+  row.append(info, side);
   list.append(row);
 }
 function tickClock() {
