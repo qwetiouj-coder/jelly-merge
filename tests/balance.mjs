@@ -101,3 +101,56 @@ for (const [m,expected] of [
   state.bag=[8];
   assert.equal(drawValue(state),8);
 }
+
+// A pattern changes order only. Cover each template in every eligible pool.
+const random = Math.random;
+try {
+  for (const [mode, score] of [[7,0],[14,0],[42,0],[0,0],[0,50000]]) {
+    const run = createSession(mode);
+    run.score = score;
+    const fullBag = () => {
+      const result = [drawValue(run)];
+      while (run.bag.length) result.push(drawValue(run));
+      return result;
+    };
+    const sorted = a => [...a].sort((a,b)=>a-b);
+    const original = sorted(fullBag());
+    assert.equal(run.lastPattern,-1);
+    run.shots = original.length;
+    const seen = new Set();
+    for (let i=0;i<6;i++) {
+      Math.random = () => (i+.5)/6;
+      run.lastPattern = -1;
+      const draws = fullBag();
+      assert.deepEqual(sorted(draws),original);
+      const prefix = draws.slice(0,6);
+      if (!i) assert.deepEqual(prefix,[2,4,8,4,2,16]);
+      assert.ok(prefix.every((v,k)=>!k || prefix[k-1]!==v));
+      seen.add(prefix.join(','));
+      const gap = run.plainBags;
+      assert.ok(gap===1 || gap===2);
+      for(let j=0;j<gap;j++) {
+        assert.deepEqual(sorted(fullBag()),original);
+        assert.equal(run.plainBags,gap-j-1);
+      }
+    }
+    assert.equal(seen.size,6);
+  }
+  Math.random = () => 0;
+  const split = createSession(16);
+  split.shots = 12;
+  assert.equal(drawValue(split),2);
+  drawValue(split,split.secondaryBag);
+  assert.equal(split.patternLeft,5);
+  assert.equal(drawValue(split),4);
+  for (const mode of [1,2,3,4,19,22,35,50,52,53,68]) {
+    const run = createSession(mode);
+    run.engine = {bridge:false};
+    run.shots = 50;
+    drawValue(run);
+    assert.equal(run.lastPattern,-1);
+  }
+} finally {
+  Math.random = random;
+}
+console.log('Six patterns, normal gaps, independent launchers and preserved distributions passed');
