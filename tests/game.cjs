@@ -673,10 +673,10 @@ async function run() {
     saveCheckpoint();
     delete checkpoint().clearStep;
     assert.ok(restoreCheckpoint());
-    assert.deepEqual([s.score, s.nextClear, s.clearStep], [30600, 45000, 20000]);
+    assert.deepEqual([s.score, s.nextClear, s.clearStep], [30600, 50000, 25000]);
     saveCheckpoint();
     assert.ok(restoreCheckpoint());
-    assert.deepEqual([s.nextClear, s.clearStep], [45000, 20000]);
+    assert.deepEqual([s.nextClear, s.clearStep], [50000, 25000]);
     play(1);
     step(40);
     saveCheckpoint();
@@ -946,7 +946,7 @@ async function run() {
     const endlessBag = sorted([...starter, 8]);
     for (const [mode, score, expected] of [
       [2, 0, starter], [14, 0, [2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 32]],
-      [0, 49999, endlessBag], [0, 50000, [...endlessBag, 64]], [0, 100000, [...endlessBag, 64, 128]],
+      [0, 49999, endlessBag], ...[50000, 100000, 1000000].map(n => [0, n, [2,2,2,2,4,4,4,4,4,8,8,8,8,8,16,16,16,16,32,32]]),
     ]) {
       const state = { mode, score, bag: [] };
       assert.deepEqual(sorted(expected.map(() => drawValue(state))), expected);
@@ -995,13 +995,14 @@ async function run() {
     s.mode = 0;
     reset();
     for (const [milestone, next, limit] of [
-      [10000,25000,4], [25000,45000,4], [45000,70000,8],
-      [70000,100000,8], [100000,135000,16], [135000,175000,16],
+      [10000,25000,4], [25000,50000,4], [50000,90000,8],
+      [90000,150000,8], [150000,240000,16], [240000,370000,16],
     ]) {
       empty();
       const before = total();
       assert.equal(s.nextClear, milestone);
-      s.score = milestone - 1;
+      s.score = milestone + s.sweepPoints - 1;
+      const previous = s.sweepPoints;
       addBody(createBlob(110, FLOOR - 15, 8));
       addBody(createBlob(250, FLOOR - 25, 16));
       s.resting = true;
@@ -1010,8 +1011,8 @@ async function run() {
       assert.equal(s.nextClear, next);
       assert.equal(s.clearStep, next - milestone);
       assert.equal(s.sweep, null);
-      assert.equal(s.score, milestone + (limit === 4 ? 0 : limit === 8 ? 16 : 64));
-      assert.equal(total(), before + 1);
+      assert.equal(s.score, milestone + previous + (limit === 4 ? 0 : limit === 8 ? 16 : 64));
+      assert.equal(total(), before);
       assert.deepEqual(s.items.map(j => j.v), limit === 4 ? [8, 16] : limit === 8 ? [16] : []);
     }
     reset();
@@ -1883,7 +1884,7 @@ async function run() {
   s.score = 10000;
   step();
   assert.equal(s.items.length, 5);
-  assert.equal(total(), before + 1);
+  assert.equal(total(), before);
   show(false);
   step(100);
   assert.equal(s.items.length, 5);
@@ -1926,18 +1927,21 @@ async function run() {
   );
   s.score = 30000;
   step(420);
-  assert.equal(s.nextClear, 45000);
-  assert.equal(total(), before + 2);
+  assert.equal(s.nextClear, 50000);
+  assert.equal(total(), before);
   assert.deepEqual(s.items.map(j => j.v), [8, 16]);
-  s.score = 45000;
+  s.score = 50031;
+  step();
+  assert.equal(s.sweep, null);
+  s.score = 50032;
   step(420);
-  assert.equal(s.nextClear, 70000);
-  assert.equal(total(), before + 3);
+  assert.equal(s.nextClear, 90000);
+  assert.equal(total(), before);
   assert.deepEqual(
     s.items.map((j) => j.v),
     [16],
   );
-  assert.equal(s.score, 45016);
+  assert.equal(s.score, 50048);
   // Cross the threshold with a merge, then let its new 4 meet another 4.
   reset();
   s.items.forEach(removeBlob);

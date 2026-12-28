@@ -220,7 +220,7 @@ export function mergeSound(value, combo) {
   const pop = combo % 2 === 0 && bank.has('splat') ? 'splat' : 'jelly';
   sound(pop, pop === 'splat' ? 0.79 : 1.04, 1.13 - 0.041 * size, delay, 'pop');
   // The scoring merge runs before clearSmall reserves the sweep.
-  if (session.mode === Mode.ENDLESS && (session.sweep || session.score >= session.nextClear)) return;
+  if (session.mode === Mode.ENDLESS && (session.sweep || session.score - session.sweepPoints >= session.nextClear)) return;
   if (value > 1 && !speaking() && t - lastAccent > .4) {
     const step = bells[Math.min(combo - 1, bells.length - 1)];
     if (bank.has(step)) {

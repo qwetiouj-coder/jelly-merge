@@ -7,7 +7,7 @@ import { readValue, saveValue, tools } from './storage.js';
 
 const milestone = formatPoints(STEP);
 const rules = {
-  [Mode.ENDLESS]: ['Бонусы за ' + milestone + ', 25 000, 45 000…', 'Лопнут 2 и 4, с 3-го ещё 8, с 5-го и 16'],
+  [Mode.ENDLESS]: ['2 алмаза за каждые ' + milestone + ' очков', 'Очистка за 10 000, 25 000, 50 000…'],
   [Mode.TUTORIAL]: ['Соединяй одинаковые числа', 'Коснись поля или потяни и отпусти'],
   [Mode.LEDGES]: ['Отскок от полки меняет путь', 'Проведи пальцем и следи за пунктиром'],
   [Mode.GIANT]: ['На дне уже есть 2048', 'Используй свободное место по краям'],

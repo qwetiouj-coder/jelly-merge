@@ -33,8 +33,23 @@ const bridge = [4, 8, 8, 16, 16, 32];
 const rescue = [2, 2, 4, 4, 8, 8, 8, 16, 16, 16, 32, 32];
 const gold = [2, 4, 8, 8, 16, 16, 32, 32, 32, 32];
 const endless = [...starter, 8];
-const endless50 = [...endless, 64];
-const endless100 = [...endless50, 128];
+const lateEndless = [2,2,2,2, 4,4,4,4,4, 8,8,8,8,8, 16,16,16,16, 32,32];
+
+// Indexed by log2(value) - 7, capped at 32768.
+const radiusScale = [1, 1.03, 1.05, 1.08, 1.12, 1.16, 1.20, 1.25, 1.30];
+const coreScale = [.50, .55, .60, .65, .70, .75, .80, .85, .85];
+const tier = v => Math.min(8, Math.floor(Math.log2(v)) - 7);
+export const endlessRadius = v => v < 128 ? 1 : radiusScale[tier(v)];
+export const endlessCore = v => v < 128 ? .44 : coreScale[tier(v)];
+
+// Increment after each completed milestone, in thousands of eligible points.
+const gaps = [10, 15, 25, 40, 60, 90, 130, 180, 250, 350, 500];
+export function advanceMilestone(run) {
+  const gap = gaps[++run.clearIndex];
+  run.clearStep = (gap ?? Math.round(run.clearStep * 1.4 / 1000)) * 1000;
+  run.nextClear += run.clearStep;
+}
+
 function distribution(mode, score) {
   if (mode === Mode.TUTORIAL) return lesson;
   if (mode === Mode.COLLECTOR) return collector;
@@ -42,11 +57,7 @@ function distribution(mode, score) {
   if (mode === Mode.MARK || mode === Mode.SWAP || mode === Mode.PIPES ||
       mode === Mode.GEARS || mode === Mode.HUNGRY || mode === Mode.MYSTERY) return rescue;
   if (mode === Mode.GOLD) return gold;
-  if (mode === Mode.ENDLESS) {
-    if (score >= 100000) return endless100;
-    if (score >= 50000) return endless50;
-    return endless;
-  }
+  if (mode === Mode.ENDLESS) return score >= 50000 ? lateEndless : endless;
   return mode <= Mode.ROW ? starter : standard;
 }
 

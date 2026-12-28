@@ -2,11 +2,11 @@ import { trackWin } from '../core/tasks.js';
 import { recordAttempt } from '../core/attempts.js';
 import { bonusSound, sweepSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
-import { FPS, STEP, session, time } from '../core/state.js';
+import { FPS, session, time } from '../core/state.js';
 import { goalReached } from '../core/rules.js';
-import { addScore, saveVictory, grantTool } from '../core/storage.js';
-import { Body } from '../physics/matter.js';
-import { pruneRemoved, removeBlob, sync } from '../physics/blobs.js';
+import { addScore, saveVictory } from '../core/storage.js';
+import { advanceMilestone } from '../core/balance.js';
+import { pruneRemoved, removeBlob } from '../physics/blobs.js';
 import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
 import { pal } from '../render/palette.js';
@@ -21,48 +21,13 @@ function sweepDelay(index, count) {
   return Math.round(6 + (popTicks - 6) * Math.exp(-(.24 + .22 * pace) * (index - 1 + pace)));
 }
 
-// Shrink in place, keeping body identities, velocities and contacts intact.
-// Store progress in the run so a mid-transition save resumes at the same size.
-export function expandField() {
-  if (session.mode || session.blitz || session.score < 100000 || session.fieldScale <= .8) return;
-  const frame = ++session.zoomTicks;
-  if (frame % 3) return;
-  const u = Math.min(1, frame / 45);
-  const next = 1 - .2 * u * u * (3 - 2 * u);
-  const ratio = next / session.fieldScale;
-  session.fieldScale = next;
-  wakePile();
-  for (const j of session.items) {
-    j.r *= ratio;
-    j.compliance = Math.max(0, Math.min(1.8, (j.r - 25) / 24));
-    for (const p of j.hard ? j.parts : [...j.parts, j.hub]) {
-      const {x,y} = p.position;
-      Body.scale(p, ratio, ratio);
-      Body.setPosition(p, {x:j.x + (x-j.x)*ratio, y:j.y + (y-j.y)*ratio});
-      if (!j.hard) {
-        Body.setInertia(p, Infinity);
-        p.restitution = .12 + .005 * j.r;
-      }
-    }
-    for (const c of j.cons) {
-      c.rest *= ratio;
-      c.length *= ratio;
-      c.base = .052 + j.r * .00065;
-    }
-    sync(j);
-  }
-  if (session.current) session.current.r *= ratio;
-  if (session.preview) session.preview.r *= ratio;
-  session.dirty = true;
-}
-
 // Reserve the milestone once, but let falling blobs and new merges finish first.
 function clearSmall() {
-  if (session.blitz || session.mode || session.sweep || session.score < session.nextClear) return;
+  if (session.blitz || session.mode || session.sweep || session.score - session.sweepPoints < session.nextClear) return;
   cancel();
   session.danger = 0;
-  const number = 1 + (session.clearStep - STEP) / 5000;
-  const gift = grantTool();
+  advanceMilestone(session);
+  const number = session.clearIndex;
   session.sweep = {
     number,
     limit: number >= 5 ? 16 : number >= 3 ? 8 : 4,
@@ -72,10 +37,7 @@ function clearSmall() {
     points: 0,
     index: 0,
     ticks: 0,
-    prize: gift ? '+1 ' + gift.name : '',
   };
-  session.clearStep += 5000;
-  session.nextClear += session.clearStep;
   session.notice = 'Бонусная серия';
   session.noticeUntil = Infinity;
 }
@@ -98,7 +60,7 @@ function advanceSweep() {
   if (s.ticks && --s.ticks) return;
   if (s.index === s.queue.length) {
     sweepSound(s.index, true);
-    session.notice = (s.points ? 'Серия +' + s.points + (s.prize ? '  ·  ' : '') : '') + s.prize;
+    session.notice = s.points ? 'Серия +' + s.points : '';
     session.noticeUntil = time.now + 2.5;
     session.sweep = null;
     wakePile();
@@ -109,6 +71,7 @@ function advanceSweep() {
   removeBlob(j);
   pruneRemoved();
   s.award = j.v * (s.index + 1);
+  session.sweepPoints += s.award;
   addScore(s.award);
   s.points += s.award;
   s.lastPop = time.now;

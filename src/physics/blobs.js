@@ -1,3 +1,4 @@
+import { endlessCore } from '../core/balance.js';
 import { radiusFor } from '../core/rules.js';
 import { clamp, session } from '../core/state.js';
 import { Bodies, Body, Composite, Constraint } from './matter.js';
@@ -107,7 +108,11 @@ function addBody(j, vx = 0, vy = 0, world = session.engine.world) {
     p.owner = j;
     j.parts.push(p);
   }
-  const h = Bodies.circle(j.x, j.y, j.r * (j.shape === 'cane' ? .18 : .44), { ...o, density: 0.00025 });
+  // A larger solid core limits flattening while the rim stays elastic.
+  // Compensate for area so stiffness does not also multiply the core mass.
+  const core = j.shape === 'cane' ? .18 : !session.mode && !session.blitz ? endlessCore(j.v) : .44;
+  const density = core > .44 ? .00025 * (.44 / core) ** 2 : .00025;
+  const h = Bodies.circle(j.x, j.y, j.r * core, { ...o, density });
   h.collisionFilter.group = g;
   h.owner = j;
   Body.setInertia(h, Infinity);

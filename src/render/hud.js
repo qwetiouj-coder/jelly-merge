@@ -200,7 +200,7 @@ function panel() {
     'left', 700, 94,
   );
   if (!session.mode) {
-    const progress = session.blitz ? (MOVE_LIMIT - session.shots) / MOVE_LIMIT : session.sweep ? 1 : 1 - (session.nextClear - session.score) / session.clearStep;
+    const progress = session.blitz ? (MOVE_LIMIT - session.shots) / MOVE_LIMIT : session.sweep ? 1 : 1 - (session.nextClear + session.sweepPoints - session.score) / session.clearStep;
     jellyBar(20, 54, 320, 18, progress);
   }
   if (session.finishing) return;
@@ -257,12 +257,17 @@ function panel() {
     const { points, award, lastPop } = session.sweep;
     const total = points - award + countUp(award, time.now - lastPop, Math.min(.36, (session.sweep.duration ?? .8) * .55));
     label('За серию  +' + total, 180, 686, 18, '#89ffde');
-  } else if (!session.mode && time.now < session.noticeUntil)
+  } else if (!session.mode && time.now < session.gemNoticeUntil)
+    label('Алмазов за партию · +' + session.runGems, 180, 686, 15, '#89ffde');
+  else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots && session.shots <= 3 && session.nextClear === STEP)
     label('Бонусная серия · за каждый блоб ×2, ×3, ×4…', 180, 686, 13, '#89ffde');
-  else if (!session.mode && session.shots)
-    label('До бонуса · ' + Math.max(0, session.nextClear - session.score), 180, 686, 13);
+  else if (!session.mode && session.shots) {
+    const left = Math.max(0, session.nextClear + session.sweepPoints - session.score);
+    const earned = session.runGems ? '     Алмазы · +' + session.runGems : '';
+    label('До очистки · ' + left + earned, 180, 686, 13);
+  }
   else if (session.learning && !session.shots && unlockTool(session.mode) >= 0)
     label(ruleFor(session.mode)[0], 180, 686, 13, '#ffed90');
   else if (session.mode === Mode.TUTORIAL && session.learning)

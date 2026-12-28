@@ -1,4 +1,5 @@
 import { iceRadius, restoreWinter } from '../physics/winter.js';
+import { advanceMilestone } from '../core/balance.js';
 import { Mode } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { saveNotice, saveWarning } from '../core/save-status.js';
@@ -212,15 +213,15 @@ function rebuild(data) {
   if (!Number.isSafeInteger(data.state.playTicks))
     session.playTicks = Math.round((session.elapsed || 0) * FPS);
   if (!Number.isSafeInteger(data.state.boostersUsed)) session.boostersUsed = null;
-  // Older saves reserved flat 10k milestones, including the active sweep.
-  // Place the next target above the last paid score, keeping the queue intact.
-  if (!session.mode && !data.state.clearStep) {
-    const paid = session.nextClear - STEP;
+  // Legacy runs retain the existing bodies, scale and committed preview.
+  // Skip already paid milestones, including any sweep still animating.
+  if (!session.mode && !session.blitz && (data.state.clearIndex == null || !data.state.clearStep)) {
+    if (!data.state.gemRun) session.gemRun = 'legacy-' + data.timestamp + '-' + data.clock;
+    const paid = session.nextClear - (data.state.clearStep || STEP);
     session.nextClear = session.clearStep = STEP;
-    while (session.nextClear <= paid && Number.isSafeInteger(paid)) {
-      session.clearStep += 5000;
-      session.nextClear += session.clearStep;
-    }
+    session.clearIndex = 0;
+    while (session.nextClear <= paid && Number.isSafeInteger(paid)) advanceMilestone(session);
+    session.bag = session.bag.filter(v => v <= 32);
   }
   Object.assign(e, data.geometry);
   if (session.mode < spaceFirst) Object.assign(e.gravity, data.gravity);
