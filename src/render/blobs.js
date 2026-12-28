@@ -309,7 +309,8 @@ function draw(j, k = 1) {
   // Fit and smooth every frame, including frames that reuse the same pixels.
   const alive = (cat || j.portraitMode || outfit === 'live') && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
   const str = j.masked ? '?' : String(j.v);
-  const cy = y + b * (alive ? .174 : .038);
+  const collectionLabel = coat && ['emoji','sport','harvest'].includes(outfit);
+  const cy = y + b * (collectionLabel ? .27 : alive ? .174 : .038);
   let m, sx, sy;
   if (!j.rain && !j.wild && !j.gray) {
     m = metrics.get(str);
@@ -325,9 +326,10 @@ function draw(j, k = 1) {
     sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40);
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
     sx = Math.min(sx, sy * 1.16);
-    if (alive) {
-      sx *= .78;
-      sy *= .78;
+    if (alive || collectionLabel) {
+      const scale = collectionLabel ? .66 : .78;
+      sx *= scale;
+      sy *= scale;
     }
     // For convex shapes, the polygon joining the curve endpoints is
     // inside the quadratic path. Only borderline cases need Canvas hit tests.

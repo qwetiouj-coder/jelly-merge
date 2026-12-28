@@ -1,3 +1,4 @@
+import { collectionColors, collectionIndex, collectionLength, collectionPatterns, collectionMotif } from './collections.js';
 import { C, dot, grad, star, withContext } from './drawing.js';
 import { blinking, gaze } from './faces.js';
 import { time, input } from '../core/state.js';
@@ -28,7 +29,7 @@ const index = value => Math.max(0, Math.round(Math.log2(value)) - 1) % 8;
 const palettes = {sakura:pink, kittens:fur, jewels:stones};
 export function skinColors(id, value) {
   if (id === 'bakery') return ['#fff1ae','#ffbe55','#c05b22'];
-  return palettes[id]?.[index(value)];
+  return collectionColors(id,value) || palettes[id]?.[index(value)];
 }
 
 function ellipse(x,y,rx,ry,c,angle=0) {
@@ -225,9 +226,9 @@ function markings(i) {
     ellipse(side*42,13,7,2.3,edge,.15*side);
   }
 }
-const patterns = {sakura:blossoms, bakery:pastry, jewels:gem, kittens:markings};
+const patterns = {sakura:blossoms, bakery:pastry, jewels:gem, kittens:markings,...collectionPatterns};
 export function pattern(id, value, left, top, w, h) {
-  const i=index(value), key=id+i;
+  const i=collectionLength(id) ? collectionIndex(id,value) : index(value), key=id+i;
   if (!tiles.has(key)) {
     const tile=document.createElement('canvas');
     tile.width=tile.height=192;
@@ -328,7 +329,7 @@ export function motif(id,x,y,r,n,rotation=0) {
   if (r<.4) return;
   // Reuse tiny sprites in the physics loop, even during long chains.
   if (r <= 14) {
-    const key = id + n % (id === 'glitter' ? 2 : 21);
+    const key = id + n % (id === 'glitter' ? 2 : id === 'reactions' || id === 'sportBurst' ? 10 : id === 'gardenBurst' ? 12 : 21);
     if (!particles.has(key)) {
       const tile = document.createElement('canvas');
       tile.width = tile.height = 72;
@@ -342,7 +343,9 @@ export function motif(id,x,y,r,n,rotation=0) {
   }
   const color=colors[n%colors.length];
   C.save(); C.translate(x,y); C.rotate(rotation); C.scale(r/10,r/10);
-  if(id==='paws') {
+  if(collectionMotif(id,n)) {
+    // Collection sprites share the same bounded particle cache.
+  } else if(id==='paws') {
     C.fillStyle=color; C.strokeStyle='#fff'; C.lineWidth=1.6;
     C.beginPath(); C.moveTo(-7,6); C.bezierCurveTo(-7,2,-3,-2,0,-2);
     C.bezierCurveTo(4,-2,9,5,6,8); C.bezierCurveTo(3,10,2,7,-2,8);
