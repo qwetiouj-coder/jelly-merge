@@ -141,6 +141,70 @@ function path(h) {
   C.closePath();
 }
 
+// A gap outside a convex obstacle is positive. Use the existing particle
+// radii and obstacle edges, without changing or advancing the physics world.
+function clearance(px, py, bodies, limit) {
+  let gap = limit;
+  for (const p of bodies) {
+    if (p.circleRadius) {
+      const dx = px - p.position.x, dy = py - p.position.y, r = p.circleRadius + gap;
+      if (dx*dx + dy*dy < r*r) gap = Math.sqrt(dx*dx + dy*dy) - p.circleRadius;
+    } else {
+      const { min, max } = p.bounds;
+      if (px < min.x-gap || px > max.x+gap || py < min.y-gap || py > max.y+gap) continue;
+      let outside = -Infinity;
+      for (let i = 0; i < p.vertices.length; i++) {
+        const q = p.vertices[i], next = p.vertices[(i+1) % p.vertices.length];
+        const dx = next.x - q.x, dy = next.y - q.y;
+        outside = Math.max(outside, ((px-q.x)*dy - (py-q.y)*dx) / (Math.hypot(dx,dy) || 1));
+      }
+      gap = Math.min(gap, outside);
+    }
+    if (gap <= 2) break;
+  }
+  return gap;
+}
+
+// Preserve tapered ends in flight. Near a support, blend the free edge
+// out to the jelly hull. This also works just after restoring a saved game,
+// before the first collision pairs have been populated.
+export function fittedOutline(j, shape, h, x, y, w, b) {
+  if (shape === 'donut' || j.shape !== 'circle') return h;
+  const reach = Math.min(w, b) * .115 + 3;
+  const bodies = [];
+  for (const p of session.engine.world.bodies) {
+    if (p.owner === j || p.owner?.gone || p.isSensor) continue;
+    const { min, max } = p.bounds;
+    if (max.x >= x-w/2-reach && min.x <= x+w/2+reach &&
+        max.y >= y-b/2-reach && min.y <= y+b/2+reach) bodies.push(p);
+  }
+  const rugby = shape === 'rugby', angle = rugby ? .43 : .32;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  // Move an elongated design toward its support instead of inflating the
+  // whole object. Equal pressure from both sides keeps the centre fixed.
+  let above = 0, below = 0;
+  const free = h.map(([px,py]) => {
+    const t = clamp((clearance(px,py,bodies,reach)-2) / (reach-2), 0, 1);
+    const f = t*t*(3-2*t);
+    const contact = (1-f) * (py-y)*2/b;
+    above = Math.max(above, -contact);
+    below = Math.max(below, contact);
+    return f;
+  });
+  const center = y + (below-above) * b * (rugby ? .15 : shape === 'eclair' ? .12 : 0);
+  const points = h.map(([px,py], i) => {
+    const u = (px-x)/w, v = (py-center)/b;
+    const a = Math.abs(u*c-v*s), d = Math.abs(u*s+v*c);
+    // Normalized artwork: pointed oval, rounded bar or flat-sided cake.
+    const size = rugby ? Math.sqrt((a/.52)**2 + (d/.40)**2) + d*.76 :
+      shape === 'eclair' ? Math.hypot(Math.max(0,a-.19),d)/.315 :
+      Math.max(Math.abs(u)/.43, v/.42, -v/.45, (Math.abs(u)-v)/.73);
+    const scale = 1 - (1 - 1/Math.max(1,size)) * free[i];
+    return [x+(px-x)*scale, center+(py-center)*scale];
+  });
+  return hull(points);
+}
+
 function inside(h, x, y) {
   C.save();
   C.resetTransform();
@@ -310,8 +374,18 @@ function draw(j, k = 1) {
   const alive = (cat || j.portraitMode || outfit === 'live') && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
   const str = j.masked ? '?' : String(j.v);
   const shape = coat && silhouette(outfit, j.v);
+  const fitted = shape && j.hub && fittedOutline(j, shape, h, x, y, w, b);
+  let shift = 0;
+  if (fitted && (shape === 'rugby' || shape === 'eclair')) {
+    let high = bot, low = top;
+    for (const point of fitted) {
+      high = Math.min(high, point[1]);
+      low = Math.max(low, point[1]);
+    }
+    shift = (high + low) / 2 - y;
+  }
   const collectionLabel = coat && !shape && ['emoji','sport','harvest'].includes(outfit);
-  const cy = y + b * (shape === 'donut' ? .275 : shape === 'eclair' ? -.036 :
+  const cy = y + shift + b * (shape === 'donut' ? .275 : shape === 'eclair' ? -.036 :
     shape === 'rugby' ? .055 : collectionLabel ? .26 : alive ? .174 : .038);
   let m, sx, sy;
   if (!j.rain && !j.wild && !j.gray) {
@@ -337,8 +411,8 @@ function draw(j, k = 1) {
     // For convex shapes, the polygon joining the curve endpoints is
     // inside the quadratic path. Only borderline cases need Canvas hit tests.
     const a = m.width * sx * 0.52, d = sy * 16;
-    if (j.shape === 'star' || j.pull || j.poke || !fits(h, x, cy, a, d)) {
-      path(h);
+    if (j.shape === 'star' || j.pull || j.poke || !fits(fitted || h, x, cy, a, d)) {
+      path(fitted || h);
       for (let i = 0; i < 9; i++) {
         const a = m.width * sx * 0.52,
           d = sy * 16;
@@ -371,7 +445,7 @@ function draw(j, k = 1) {
   }
   if (plain && j.hub && k === 1 && j.sc === 1 && !j.poke && !j.pull && !screen.page &&
       session.items.length >= 12 && !(planet && j.v === 256) && j.shape !== 'star') {
-    return paintTile(j, outfit, x, y, w, b, paint);
+    return paintTile(j, outfit, x, y, w, b, paint, fitted);
   }
   paint();
 
@@ -381,7 +455,18 @@ function draw(j, k = 1) {
     if (planet && j.v === 256) saturn(x, y, w, b, false);
     if (j.rain) C.globalAlpha *= 0.48;
     if (shape) {
-      pattern(outfit, j.v, left, top, w, b);
+      if (fitted) {
+        path(fitted);
+        C.strokeStyle = shape === 'rugby' ? '#632139' : shape === 'eclair' ? '#873a21' : '#9b4122';
+        // Match the narrow outer stroke of the regular jelly. Smoothing
+        // alone can leave a one-pixel seam at a single point of contact.
+        C.lineWidth = 2;
+        C.stroke();
+        C.clip();
+        pattern(outfit, j.v, left, top + shift, w, b, true);
+        C.lineWidth = Math.min(2.6, Math.min(w,b)*.036);
+        C.stroke();
+      } else pattern(outfit, j.v, left, top, w, b);
       if (j.hard) {
         path(h);
         C.strokeStyle = '#b7ebff';

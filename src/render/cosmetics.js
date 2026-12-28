@@ -118,10 +118,10 @@ function sprinkle(x,y,a,color) {
   C.restore();
 }
 
-function donut(i, icing) {
+function donut(i, icing, bleed) {
   const rim = glazes[i][2];
-  dot(0,0,49,'#9b4122');
-  dot(0,-.8,47,grad(-48,94,'#ffec9b','#ffc258','#df732a'));
+  if (!bleed) dot(0,0,49,'#9b4122');
+  dot(0,-.8,bleed ? 73 : 47,grad(-48,94,'#ffec9b','#ffc258','#df732a'));
   // A continuous, slightly uneven edge leaves the baked dough visible.
   C.beginPath();
   for(let n=0;n<128;n++) {
@@ -149,13 +149,16 @@ function donut(i, icing) {
   }
 }
 
-function eclair(i, icing) {
+function eclair(i, icing, bleed) {
   C.rotate(-.32);
   const layer = (x,y,w,h,r,c) => {
     C.beginPath(); C.roundRect(x,y,w,h,r); C.fillStyle=c; C.fill();
   };
-  layer(-49,-29,98,60,29,'#873a21');
-  layer(-47,-27,94,56,28,grad(-27,56,'#ffb34e','#ffdf77','#cf5c1f'));
+  if (!bleed) layer(-49,-29,98,60,29,'#873a21');
+  const dough=grad(-27,bleed ? 68 : 56,'#ffb34e','#ffdf77','#cf5c1f');
+  if (bleed) layer(-75,-75,150,150,0,dough);
+  else layer(-47,-27,94,56,28,dough);
+  if (bleed) C.scale(1.07,1.14);
   layer(-46,-19,92,40,20,'#fff2bb');
   for(let x=-32;x<=32;x+=13) ellipse(x,15,8,7,'#fff9de');
   layer(-47,-29,94,45,22,grad(-29,45,'#ffd574','#ffbb46','#c65920'));
@@ -172,8 +175,10 @@ function eclair(i, icing) {
   ellipse(-4,-21,25,2.4,'#ffffff38');
 }
 
-function cake(i, icing) {
-  C.beginPath(); C.roundRect(-41,-29,82,69,12);
+function cake(i, icing, bleed) {
+  C.beginPath();
+  if (bleed) C.rect(-52,-52,104,104);
+  else C.roundRect(-41,-29,82,69,12);
   C.lineJoin='round'; C.lineWidth=4; C.strokeStyle='#9f4926'; C.stroke();
   C.fillStyle='#ffcb59'; C.fill();
   C.save(); C.clip();
@@ -197,7 +202,11 @@ function cake(i, icing) {
   depth.addColorStop(0,'#81292955'); depth.addColorStop(.21,'#ffffff11');
   depth.addColorStop(.69,'#ffffff00'); depth.addColorStop(1,'#75213760');
   C.fillStyle=depth; C.fillRect(-41,-29,82,69); C.restore();
-  ellipse(0,-24,39,7,glazes[i][0]);
+  if (bleed) {
+    C.fillStyle=grad(-50,30,'#fffbdd',glazes[i][0]);
+    C.fillRect(-51,-51,102,25);
+    ellipse(0,-27,52,9,glazes[i][0]);
+  } else ellipse(0,-24,39,7,glazes[i][0]);
   ellipse(-2,-27,14,4.7,'#72333940');
   for(const x of [-26,23]) {
     ellipse(x,-27,10,5,'#fff6df');
@@ -213,12 +222,12 @@ function cake(i, icing) {
   sprinkle(37,-6,-.4,'#fffdf7');
 }
 
-function pastry(i) {
+function pastry(i, bleed) {
   C.save();
   const icing=grad(-44,84,...glazes[i]);
-  if (i%3===0) donut(i,icing);
-  else if (i%3===1) eclair(i,icing);
-  else cake(i,icing);
+  if (i%3===0) donut(i,icing,bleed);
+  else if (i%3===1) eclair(i,icing,bleed);
+  else cake(i,icing,bleed);
   C.restore();
 }
 function gem(i) {
@@ -261,14 +270,16 @@ export function silhouette(id, value) {
   return null;
 }
 const patterns = {sakura:blossoms, bakery:pastry, jewels:gem, kittens:markings,...collectionPatterns};
-export function pattern(id, value, left, top, w, h) {
-  const i=collectionLength(id) ? collectionIndex(id,value) : index(value), key=id+i;
+// Full-bleed variants let the live outline cut the outside edge. The donut
+// hole is still punched only in this transparent tile, never in the field.
+export function pattern(id, value, left, top, w, h, bleed = false) {
+  const i=collectionLength(id) ? collectionIndex(id,value) : index(value), key=id+i+(bleed ? ':live' : '');
   if (!tiles.has(key)) {
     const tile=document.createElement('canvas');
     tile.width=tile.height=192;
     const ctx=tile.getContext('2d');
     ctx.translate(96,96); ctx.scale(1.92,1.92);
-    withContext(ctx,()=>patterns[id](i));
+    withContext(ctx,()=>patterns[id](i,bleed));
     tiles.set(key,tile);
   }
   C.drawImage(tiles.get(key),left,top,w,h);

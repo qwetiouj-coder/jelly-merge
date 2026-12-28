@@ -45,3 +45,44 @@ for (const v of [...tiers,512,1024,2048]) {
   assert.equal(silhouette('sport',v),v===128?'rugby':null);
 }
 console.log('Pastry silhouettes, oval rugby tier and eight distinct flower colours passed');
+
+// Identical physical body in free flight, on the ground, and next to a
+// removable neighbour. These checks do not require a physics tick.
+const { session } = await import('../src/core/state.js');
+const { fittedOutline } = await import('../src/render/blobs.js');
+const { Bodies } = globalThis.Matter;
+const disk = Array.from({length: 32}, (_,i) => {
+  const angle = Math.PI*i/16;
+  return [100 + 50*Math.cos(angle), 100 + 50*Math.sin(angle)];
+});
+const copy = structuredClone(disk);
+const j = { shape: 'circle' };
+const own = Bodies.circle(100,100,50);
+own.owner = j;
+const floor = Bodies.rectangle(100,160,230,20);
+const wall = Bodies.rectangle(40,100,20,180);
+const support = Bodies.circle(100,170,20);
+support.owner = {};
+session.engine = {world: {bodies: [own]}};
+const fit = shape => fittedOutline(j,shape,disk,100,100,100,100);
+const lastY = edge => Math.max(...edge.map(p=>p[1]));
+assert.equal(fit('donut'),disk);
+for (const shape of ['rugby','eclair','cake']) {
+  const free = fit(shape);
+  assert.ok(lastY(free)<147, shape+' preserves free silhouette');
+  for (const body of [floor,support]) {
+    session.engine.world.bodies.push(body,wall);
+    const edge = fit(shape);
+    assert.equal(lastY(edge),150,shape+' meets support');
+    assert.equal(Math.min(...edge.map(p=>p[0])),50,shape+' meets wall');
+    assert.ok(edge.every(([x,y])=>Math.hypot(x-100,y-100)<=50.001));
+    session.engine.world.bodies.length=1;
+  }
+  support.owner.gone = true;
+  session.engine.world.bodies.push(support);
+  assert.deepEqual(fit(shape),free,shape+' releases removed support');
+  session.engine.world.bodies.pop();
+  support.owner.gone = false;
+}
+assert.deepEqual(disk,copy);
+console.log('Free silhouettes, wall, floor and neighbour support without modifying the physical outline passed');
