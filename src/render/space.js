@@ -176,6 +176,21 @@ function portal(x, y, tilt, color, t) {
   }
   C.restore();
 }
+let glowTile;
+function drawGlow() {
+  if (!glowTile) {
+    glowTile = document.createElement('canvas');
+    glowTile.width = glowTile.height = 256;
+    const g = glowTile.getContext('2d');
+    const glow = g.createRadialGradient(128,128,20,128,128,114);
+    glow.addColorStop(0,'#ffb1ea');
+    glow.addColorStop(.33,'#9827eebb');
+    glow.addColorStop(1,'#461fbd00');
+    g.fillStyle = glow;
+    g.fillRect(0,0,256,256);
+  }
+  C.drawImage(glowTile,-128,-128);
+}
 export function spaceArt() {
   if (s.finishing) return;
   const p = s.portal;
@@ -190,11 +205,7 @@ export function spaceArt() {
   C.save();
   C.translate(hole.x, hole.y);
   C.scale(scale, scale);
-  const glow = C.createRadialGradient(0,0,20,0,0,114);
-  glow.addColorStop(0,'#ffb1ea');
-  glow.addColorStop(.33,'#9827eebb');
-  glow.addColorStop(1,'#461fbd00');
-  dot(0,0,115,glow);
+  drawGlow();
   for (let i=0; i<24; i++) {
     const f = (i / 24 + age / 63) % 1;
     const r = 126 - f*95, a = i*2.4 + age*.062;

@@ -48,15 +48,18 @@ function matches(t, j, x, y, w, h, phase, outfit) {
 
 export function paintTile(j, outfit, x, y, w, h, paint) {
   const cat = outfit === 'kittens';
-  if ((!j.hard && !j.skin) || session.vortex) return paint();
+  if (!j.hard && !j.skin) return paint();
   const scale = cv.width / viewWidth, scaleY = cv.height / H;
   const phase = Math.min(w,h) >= 25 ? expression(j, outfit) : null;
   let t = tiles.get(j);
   if (!t || t.scale !== scale || t.scaleY !== scaleY || !matches(t,j,x,y,w,h,phase,outfit)) {
+    // A fast-changing mesh rarely survives a frame. Reuse matching tiles
+    // even during vortex motion, but draw misses directly while in flight.
+    if (!j.hard && !session.resting && (session.vortex || j.vx*j.vx + j.vy*j.vy > 4)) return paint();
     const pad = cat ? 4 + .22 * Math.min(w,h) : 3;
     const width = Math.ceil((w+6)*scale / 16)*16;
     const height = Math.ceil(((h+pad+3)*scaleY+1) / 16)*16;
-    if (t && (width > t.width || height > t.height || j.parts.length*2 !== t.points.length)) {
+    if (t && (scale !== t.scale || scaleY !== t.scaleY || width > t.width || height > t.height || j.parts.length*2 !== t.points.length)) {
       discard(j,t);
       t = null;
     }
@@ -118,6 +121,7 @@ export function outlinedNumber(str, m, offset, fill) {
     g.strokeText(str,0,offset);
     g.fillText(str,0,offset);
     t = { canvas,w,h,stroke,line,fill };
+    if (numbers.size >= 24 && !numbers.has(str)) numbers.delete(numbers.keys().next().value);
     numbers.set(str,t);
   }
   C.drawImage(t.canvas,-t.w/2,-t.h/2,t.w,t.h);

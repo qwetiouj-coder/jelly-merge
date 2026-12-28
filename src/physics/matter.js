@@ -265,3 +265,32 @@ Pairs.update = function update(pairs, collisions, timestamp) {
   }
   list.length = live;
 };
+
+// A translated rim particle retains its extrema. Keep vertex references
+// rather than adding the velocity to old bounds (which would accumulate
+// rounding error). Rotating and compound bodies use Matter's full scan.
+const { Bounds } = globalThis.Matter;
+const updateBounds = Bounds.update;
+Bounds.update = function particleBounds(bounds, vertices, velocity) {
+  const body = vertices[0]?.body;
+  if (!velocity || !body?.jellyParticle || body.angle || body.angularVelocity ||
+      body.vertices !== vertices || body.parts.length !== 1) {
+    if (body?.jellyParticle) body.extrema = null;
+    return updateBounds(bounds, vertices, velocity);
+  }
+  let edges = body.extrema;
+  if (!edges || edges.vertices !== vertices) {
+    let left = vertices[0], right = left, top = left, bottom = left;
+    for (const p of vertices) {
+      if (p.x < left.x) left = p;
+      if (p.x > right.x) right = p;
+      if (p.y < top.y) top = p;
+      if (p.y > bottom.y) bottom = p;
+    }
+    edges = body.extrema = { vertices, left, right, top, bottom };
+  }
+  bounds.min.x = edges.left.x + Math.min(0, velocity.x);
+  bounds.max.x = edges.right.x + Math.max(0, velocity.x);
+  bounds.min.y = edges.top.y + Math.min(0, velocity.y);
+  bounds.max.y = edges.bottom.y + Math.max(0, velocity.y);
+};

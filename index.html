@@ -228,7 +228,7 @@
           <label>Вибрация <input type="checkbox" id="vibration"></label>
           <label>Меньше эффектов <input type="checkbox" id="lessEffects"></label>
           <label>Графика <select id="quality">
-            <option value="1">Экономная</option><option value="2">Средняя</option><option value="3">Высокая</option>
+            <option value="0">Авто</option><option value="1">Экономная</option><option value="2">Средняя</option><option value="3">Высокая</option>
           </select></label>
           <button id="learnAgain">Повторить обучение</button>
         </div>
@@ -339,7 +339,7 @@
           "./src/core/profile/campaign.js": "./src/core/profile/campaign.js?v=c5eb8ff8f4b3",
           "./src/core/profile/inventory.js": "./src/core/profile/inventory.js?v=157876fa9ff0",
           "./src/core/profile/persistence.js": "./src/core/profile/persistence.js?v=17e0dd86f9c6",
-          "./src/core/profile/preferences.js": "./src/core/profile/preferences.js?v=472b08770420",
+          "./src/core/profile/preferences.js": "./src/core/profile/preferences.js?v=5f0e99d4d1d7",
           "./src/core/profile/shop.js": "./src/core/profile/shop.js?v=5a94e74d9926",
           "./src/core/rules.js": "./src/core/rules.js?v=a8863ebdccfd",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
@@ -347,7 +347,7 @@
           "./src/core/state.js": "./src/core/state.js?v=a839f3a589fa",
           "./src/core/storage.js": "./src/core/storage.js?v=c5a1c474a056",
           "./src/core/tasks.js": "./src/core/tasks.js?v=86964ff9822f",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=2ab6068f7973",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=8eaa90701de8",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=59d147c55bbc",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=6fdd47013d8c",
           "./src/physics/cloud.js": "./src/physics/cloud.js?v=28b69b9104b4",
@@ -355,9 +355,9 @@
           "./src/physics/finale.js": "./src/physics/finale.js?v=2246042d7d30",
           "./src/physics/flight.js": "./src/physics/flight.js?v=9ff63e657585",
           "./src/physics/hazards.js": "./src/physics/hazards.js?v=87bfdaab7520",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=fa0dab968270",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=46d485ddd3a6",
           "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=da3f6febfcd9",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=8cecca09b0ae",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=2fcb57ad41b1",
           "./src/physics/space.js": "./src/physics/space.js?v=5072a6e84f21",
           "./src/physics/water.js": "./src/physics/water.js?v=baf344292b19",
           "./src/physics/wild.js": "./src/physics/wild.js?v=6d909d6ba38d",
@@ -371,8 +371,8 @@
           "./src/play/session.js": "./src/play/session.js?v=58ec176db56f",
           "./src/play/shots.js": "./src/play/shots.js?v=cb8eef4bbf36",
           "./src/render/art.js": "./src/render/art.js?v=ef7ed6d64e71",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=1ce0fab1fb20",
-          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=5cd5beb07ced",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=6d6815727cbe",
+          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=257f4603dade",
           "./src/render/drawing.js": "./src/render/drawing.js?v=199cea2548b6",
           "./src/render/faces.js": "./src/render/faces.js?v=e7654abf71ca",
           "./src/render/field.js": "./src/render/field.js?v=4b2cc3e35fff",
@@ -383,10 +383,10 @@
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
           "./src/render/rewards.js": "./src/render/rewards.js?v=8c363485a892",
-          "./src/render/scene.js": "./src/render/scene.js?v=e333105fdf9e",
-          "./src/render/space.js": "./src/render/space.js?v=3ef9ca7f2357",
+          "./src/render/scene.js": "./src/render/scene.js?v=a688b1c77a5e",
+          "./src/render/space.js": "./src/render/space.js?v=a2f26ba0b3a7",
           "./src/render/sparkles.js": "./src/render/sparkles.js?v=fa1478f67283",
-          "./src/render/tiles.js": "./src/render/tiles.js?v=15f3d9bde794",
+          "./src/render/tiles.js": "./src/render/tiles.js?v=51ae4140d0cd",
           "./src/render/wild.js": "./src/render/wild.js?v=f8d57a4c608f",
           "./src/render/winter.js": "./src/render/winter.js?v=1df8f73bf210",
           "./src/render/wow.js": "./src/render/wow.js?v=13b45e2ca51d",
@@ -408,9 +408,9 @@
       }
     </script>
     <link rel="modulepreload" href="src/play/session.js?v=58ec176db56f" />
-    <link rel="modulepreload" href="src/render/scene.js?v=e333105fdf9e" />
+    <link rel="modulepreload" href="src/render/scene.js?v=a688b1c77a5e" />
     <link rel="modulepreload" href="src/ui/navigation.js?v=79bef31d7c37" />
-    <script type="module" src="src/game.js?v=b09d76d62edb"></script>
+    <script type="module" src="src/game.js?v=787cdeb40849"></script>
   </body>
 </html>
 

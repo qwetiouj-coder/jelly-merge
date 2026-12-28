@@ -3,6 +3,7 @@ import { FPS, input, screen, session, time } from './core/state.js';
 import { bindInput } from './play/input.js';
 import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
+import { rewards } from './render/rewards.js';
 import { render, scenery } from './render/scene.js';
 import { bindNavigation, finish, openStartPage } from './ui/navigation.js';
 import { bindHome, homeInteracting } from './ui/home.js';
@@ -12,6 +13,7 @@ import { bindSound } from './sound/effects.js';
 
 const stepMs = 1000 / FPS;
 let lastMenu = null, menuFrame = 0;
+let lastPaint = 0;
 let prev = 0,
   acc = 0;
 function loop(now) {
@@ -61,6 +63,13 @@ function loop(now) {
   }
   autoSave(now);
   updateGuide();
+  // Only throttle idle endless scenery. Simulation, saves and input still
+  // run at their normal cadence, even while the pile is sleeping.
+  if (!session.mode && session.resting && session.current && !session.danger &&
+      !session.finishing && !session.sweep && !session.magnet && !session.effects.length &&
+      !input.aim && !input.cut && input.tool < 0 && !updatingGuide && !rewards.active() &&
+      now - lastPaint < 2 * stepMs - .6 && !session.items.some(j => j.poke)) return;
+  lastPaint = now;
   render();
 }
 
