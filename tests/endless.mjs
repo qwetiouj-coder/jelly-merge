@@ -5,7 +5,7 @@ setupBrowser();
 const { session:s, screen, time } = await import('../src/core/state.js');
 const { reset, tick } = await import('../src/play/session.js');
 const { addBody, createBlob, pruneRemoved } = await import('../src/physics/blobs.js');
-const {clearSmall,advanceSweep,expandField}=await import('../src/play/endless.js');
+const {clearSmall,advanceSweep}=await import('../src/play/endless.js');
 const {radiusFor}=await import('../src/core/rules.js');
 screen.page='';
 for (const n of [1,5,10,20,50]) {
@@ -34,30 +34,63 @@ for (const n of [1,5,10,20,50]) {
   console.log(n,'pops:',((frames-1)/60).toFixed(2),'seconds');
 }
 reset();
-const original=s.current.r;
-const j=createBlob(100,480,16);
-addBody(j);
-const radius=j.r, link=j.cons[0].rest, bead=j.hub.circleRadius;
-s.score=99999;
-expandField();
-assert.equal(s.fieldScale,1);
-s.score=100000;
-s.nextClear=135000;
-for(let i=0;i<45;i++) tick();
-assert.equal(s.fieldScale,.8);
-for(const [a,b] of [[j.r,radius],[j.hub.circleRadius,bead],[j.cons[0].rest,link],[s.current.r,original],[radiusFor(16),radius]]){
-  assert.ok(Math.abs(a/b-.8)<1e-8);
+const {addScore, diamonds, player}=await import('../src/core/storage.js');
+const {advanceMilestone}=await import('../src/core/balance.js');
+const {beginUltra,advanceUltra}=await import('../src/play/endless.js');
+const stock=player.stock.slice(), initial=diamonds();
+const thresholds=[10000,25000,50000,90000,150000,240000,370000,550000,800000,1150000,1650000,2350000];
+for (const n of thresholds) {
+  assert.equal(s.nextClear,n);
+  advanceMilestone(s);
 }
-assert.equal(j.hub.inertia,Infinity);
-for(let i=0;i<150;i++) tick();
-assert.ok(Number.isFinite(j.x+j.y));
-assert.equal(s.zoomTicks,45);
-for(const [mode,blitz] of [[1,false],[0,true],[0,false]]){
+reset();
+addScore(9999);
+assert.equal(diamonds(),initial);
+addScore(1);
+assert.equal(diamonds(),initial+2);
+addScore(25999);
+assert.equal(diamonds(),initial+6);
+s.score=9999; // fall back to an older checkpoint from this run
+addScore(26000);
+assert.equal(diamonds(),initial+6);
+addScore(4001);
+assert.equal(diamonds(),initial+8);
+assert.deepEqual(player.stock,stock);
+reset();
+for (const item of s.items) item.gone=true;
+pruneRemoved();
+addBody(createBlob(120,500,2));
+addScore(19999);
+s.resting=true;
+clearSmall();
+while(s.sweep) advanceSweep();
+assert.equal(s.score,20003);
+assert.equal(s.sweepPoints,4);
+assert.equal(s.runGems,4);
+assert.equal(diamonds(),initial+12);
+addBody(createBlob(120,500,16384));
+beginUltra();
+s.ultra.skip=true;
+advanceUltra();
+assert.equal(s.runGems,6);
+assert.equal(diamonds(),initial+14);
+assert.deepEqual(player.stock,stock);
+for(const [mode,blitz] of [[1,false],[0,true]]){
   s.mode=mode;reset(blitz);
-  assert.equal(s.fieldScale,1);
-  if(mode||blitz){
-    s.score=150000;
-    for(let i=0;i<60;i++) expandField();
-    assert.equal(s.fieldScale,1);
-  }
+  addScore(100000);
+  assert.equal(diamonds(),initial+14);
+  assert.equal(s.runGems,0);
 }
+s.mode=0;reset();
+const original=s.current.r;
+s.score=100000;
+s.nextClear=150000;
+for(let i=0;i<60;i++) tick();
+assert.equal(s.current.r,original);
+for(const [v,scale,core] of [[64,1,.44],[128,1,.5],[1024,1.08,.65],[16384,1.25,.85]]){
+  const j=createBlob(180,500,v);
+  addBody(j);
+  assert.equal(radiusFor(v),(15+6.6*Math.log2(v))*scale);
+  assert.equal(j.hub.circleRadius,j.r*core);
+}
+console.log('Passed gem rewards, checkpoint replay, sweep and finale, scale and core sizes');

@@ -112,6 +112,10 @@ export function show(end) {
   session.paused = !end;
   soundScene();
   stats(end);
+  if (end && !session.mode && !session.blitz && session.runGems) {
+    showPrizes({ diamonds: session.runGems });
+    $('prize').setAttribute('aria-label', 'Алмазы за партию');
+  }
   if (end) {
     discardCheckpoint();
     if (!session.mode && !session.blitz) recordRun(session.score);

@@ -1,6 +1,6 @@
 // Compose one profile per page. All stores share this namespace and player.
 import { galaxy, kingdom, lastLevel } from './cloud.js';
-import { session } from './state.js';
+import { session, STEP, time } from './state.js';
 import { rating } from './stars.js';
 import { chapterFor, jungle, maxStars } from './chapters.js';
 import { createPersistence } from './profile/persistence.js';
@@ -48,8 +48,17 @@ export function bestFor(mode) {
 }
 export const recordKey = () => session.blitz ? 'blitz' : session.mode;
 export function addScore(points) {
+  const previous = session.score;
   session.score += points;
   const score = session.score, mode = recordKey();
+  if (mode === 0) {
+    const before = Math.floor(previous / STEP), after = Math.floor(score / STEP);
+    const gain = after > before ? shop.creditEndless(session.gemRun, before, after) : 0;
+    if (gain) {
+      session.runGems += gain;
+      session.gemNoticeUntil = time.now + 3;
+    }
+  }
   if (score > bestFor(mode)) {
     scores.set(mode, score);
     saveValue(scoreKey(mode), score);

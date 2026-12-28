@@ -1,5 +1,5 @@
 import { specialLevel } from './cloud.js';
-import { goal } from './balance.js';
+import { goal, endlessRadius } from './balance.js';
 import { Mode, SPLIT_DELAY } from './modes.js';
 import { screen, session } from './state.js';
 import { FLOOR, L, W } from './viewport.js';
@@ -122,7 +122,10 @@ const mixing = new Set([Mode.FAN, Mode.CROSS, Mode.TRAMPOLINE, Mode.GRAVITY,
 function radiusFor(v) {
   const base = 15 + 6.6 * Math.log2(v);
   if (screen.page) return base;
-  if (session.mode === Mode.ENDLESS) return base * session.fieldScale;
+  if (session.mode === Mode.ENDLESS) {
+    // Preserve the saved zoom of pre-update games. Leave wall clearance at high tiers.
+    return session.blitz ? base : Math.min(155, base * session.fieldScale * endlessRadius(v));
+  }
   const scale = specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1;
   return base * scale * (mixing.has(session.mode) ? 1.07 : 1);
 }

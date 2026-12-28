@@ -13,6 +13,8 @@ function validValue(key, value) {
   if (limits.has(key)) return validCount(value) && value <= limits.get(key);
   if (key.startsWith('jelly.best.')) return validCount(value);
   switch (key) {
+    case 'jelly.endless.gems':
+      return validCount(value?.total) && validCount(value.paid) && typeof value.run === 'string';
     case 'jelly.shop.v1':
       return validCount(value?.spent) && Array.isArray(value.owned) && value.owned.every(id => typeof id === 'string');
     case 'jtools':

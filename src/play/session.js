@@ -15,7 +15,7 @@ import { Composite, Engine, Events } from '../physics/matter.js';
 import { releaseTrapped, settle, softenPile, wakePile } from '../physics/pile.js';
 import { build, stepWorld, updateMotion } from '../physics/world.js';
 import { advanceMagnet } from './boosters.js';
-import { expandField, advanceSweep, clearSmall, beginUltra, advanceUltra } from './endless.js';
+import { advanceSweep, clearSmall, beginUltra, advanceUltra } from './endless.js';
 import { cancel } from './input.js';
 import { doMerges, touch } from './merges.js';
 import { applyForces, spawn, syncOnesStage } from './shots.js';
@@ -56,6 +56,9 @@ function reset(blitz = false) {
   session.faces = outfit === 'live' || outfit === 'kittens';
   session.effectPool = selectedEffects();
   session.blitz = blitz && session.mode === Mode.ENDLESS;
+  if (!session.mode && !session.blitz) {
+    session.gemRun = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + performance.now();
+  }
   if (session.blitz) {
     // Same sequence for each attempt, including the preview and resumed runs.
     session.deck = [8, 8, 16, 4, 4, 8, 32, 16, 64, 32, 32, 8, 8, 16, 32, 64, 16, 16, 32, 64];
@@ -145,7 +148,6 @@ function advanceSession() {
     advanceSweep();
     return;
   }
-  expandField();
   if (session.mode === Mode.SWAP && advanceSwap()) return;
   stepPhysics();
   if (session.mode === Mode.ONES) syncOnesStage();

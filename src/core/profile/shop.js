@@ -15,8 +15,22 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   // existing best results, so an upgrade credits old levels without a migration.
   const shopKey = 'jelly.shop.v1';
   let orders = readValue(shopKey, {owned: [], spent: 0});
+  // The checkpoint may lag behind the wallet. Commit the total and the
+  // highest paid milestone together so replaying a checkpoint cannot pay twice.
+  const gemKey = 'jelly.endless.gems';
+  let wallet = readValue(gemKey, { total: 0, run: '', paid: 0 });
+  function creditEndless(run, before, after) {
+    wallet = readValue(gemKey, wallet);
+    const paid = wallet.run === run ? Math.max(before, wallet.paid) : before;
+    const gain = Math.max(0, after - paid) * 2;
+    if (gain) {
+      wallet = { total: wallet.total + gain, run, paid: after };
+      saveValue(gemKey, wallet);
+    }
+    return gain;
+  }
   function diamonds() {
-    let earned = rewardHistory().dailyGems;
+    let earned = rewardHistory().dailyGems + wallet.total;
     for (let mode = 1; mode <= lastLevel; mode++) earned += levelGems(stars(mode));
     return Math.max(0, earned - orders.spent);
   }
@@ -72,9 +86,10 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   }
 
   function refreshOrders(key) {
+    if (key === storageKey(gemKey)) wallet = readValue(gemKey, wallet);
     if (key === storageKey(shopKey)) orders = readValue(shopKey, orders);
   }
 
-  return { diamonds, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
+  return { diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
     skinUnlocked, cosmicUnlocked, candyUnlocked, refreshOrders };
 }
