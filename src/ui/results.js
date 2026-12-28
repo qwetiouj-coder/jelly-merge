@@ -1,0 +1,216 @@
+import { diamondIcon, drawSkin } from './shop.js';
+import { syncQuickSettings, recordRun } from './menu.js';
+import { $, main } from '../core/viewport.js';
+import { FPS, input, screen, session } from '../core/state.js';
+import { bestFor, campaignStats, recordKey, tools, reduced } from '../core/storage.js';
+import { jungleFirst, jungleLast, places } from '../core/rules.js';
+import { saveCheckpoint, discardCheckpoint } from '../play/checkpoint.js';
+import { prizeSound, soundScene } from '../sound/effects.js';
+import { showCriteria, duration } from './statistics.js';
+import { recordAttempt, levelName } from '../core/attempts.js';
+import { chapterFor } from '../core/chapters.js';
+import { lastLevel, kingdom, galaxy, winter, locationFor } from '../core/cloud.js';
+import { cancel } from '../play/input.js';
+
+// Guard the dialog against the last gameplay tap, including a press
+// that starts during the guard but ends after it. Keep keyboard activation.
+let readyAt = 0, earlyPress = false;
+
+export function bindResults() {
+  $('over').addEventListener('pointerdown', e => {
+    earlyPress = e.isPrimary === false || performance.now() < readyAt;
+  }, true);
+  $('over').addEventListener('click', e => {
+    if (!session.dead || !e.detail) return;
+    if (earlyPress || performance.now() < readyAt) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    input.guardUntil = performance.now() + 260;
+  }, true);
+  $('pause').onclick = () => {
+    show(false);
+  };
+  $('resume').onclick = () => {
+    session.paused = false;
+    soundScene();
+    closeDialog();
+  };
+  $('over').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && session.paused && !session.dead) $('resume').onclick();
+  });
+}
+
+export function closeDialog() {
+  main.inert = false;
+  $('over').style.display = 'none';
+}
+
+export function exitTarget() {
+  if (session.dead && session.blitz) return 'special';
+  if (!session.dead || !session.mode) return 'home';
+  const last = session.mode === locationFor(session.mode)?.last || session.mode === jungleLast;
+  return session.won && last ? 'home' : 'map';
+}
+
+function stats(end) {
+  const { mode, shots, mergesMade, peakCombo, bestBlob, rating, score, previousBest } = session;
+  $('runName').textContent = session.blitz ? 'Блиц' : mode ? levelName(mode) : 'Бесконечный режим';
+  $('quickSettings').hidden = end;
+  $('resultBody').hidden = !end;
+  $('details').open = false;
+  $('runStats').hidden = !end;
+  $('toolReveal').hidden = true;
+  if (!end) return syncQuickSettings();
+  $('medals').hidden = !mode;
+  const earned = session.won ? rating : 0;
+  $('medals').dataset.count = earned;
+  $('medals').setAttribute('aria-label', 'Звёзд за партию ' + earned + ' из 3');
+  $('newBest').hidden = score <= previousBest;
+  const text = $('runStats');
+  const rules = $('resultRules');
+  rules.hidden = !mode;
+  if (mode) {
+    showCriteria(rules, mode);
+    text.textContent = 'Броски ' + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
+      (session.boostersUsed === 0 ? '  ·  Без бустеров' : '');
+    return;
+  }
+  text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +
+    '\nМакс. блоб ' + bestBlob + '  ·  Комбо ×' + peakCombo;
+}
+
+let countId = 0;
+function resultScore(end) {
+  const id = ++countId;
+  const target = session.score;
+  const from = target - (session.ultra?.points || 0);
+  $('fs').textContent = target.toLocaleString('ru-RU');
+  if (!end || reduced.matches || from === target) return;
+  const start = performance.now();
+  function count(now) {
+    if (id !== countId || !session.dead || screen.page) return;
+    const t = Math.max(0, Math.min(1, (now - start) / 550));
+    $('fs').textContent = Math.round(target - (target - from) * (1 - t) ** 3).toLocaleString('ru-RU');
+    if (t < 1) requestAnimationFrame(count);
+  }
+  requestAnimationFrame(count);
+}
+export function show(end) {
+  if (session.dead || screen.page) return;
+  earlyPress = false;
+  readyAt = end ? performance.now() + 420 : 0;
+  $('unlocked').hidden = true;
+  $('unlocked').classList.remove('skinReward');
+  $('prize').textContent = '';
+  $('prize').removeAttribute('aria-label');
+  $('advance').hidden = true;
+  $('over').dataset.state = end ? (session.won ? 'win' : 'loss') : 'pause';
+  cancel();
+  session.dead = end;
+  session.paused = !end;
+  soundScene();
+  stats(end);
+  if (end) {
+    discardCheckpoint();
+    if (!session.mode && !session.blitz) recordRun(session.score);
+  } else saveCheckpoint();
+  resultScore(end);
+  $('record').textContent = bestFor(recordKey()).toLocaleString('ru-RU');
+  $('dialog-title').textContent = !end ? 'Пауза' : session.blitz ? 'Блиц завершён!' : !session.mode ? 'Игра окончена' :
+    session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
+  const target = exitTarget();
+  const exit = $('mainMenu');
+  const label = { special: 'К режимам', home: 'В меню', map: 'Уровни' }[target];
+  exit.dataset.home = String(target === 'home');
+  exit.setAttribute('aria-label', !end && !session.finishing ? 'Сохранить и выйти в меню' : label);
+  (exit.firstElementChild || exit).textContent = label;
+  main.inert = true;
+  $('over').style.display = 'flex';
+  $('over').querySelector('.dialog-frame').scrollTop = 0;
+  $('resume').hidden = end;
+  $('rb').classList.toggle('primary', end && !session.won);
+  $(end ? 'rb' : 'resume').focus({ preventScroll: true });
+}
+
+export function finish(result) {
+  if (session.dead || screen.page) return;
+  session.won = result === 'win';
+  recordAttempt(session, result);
+  show(true);
+  if (!session.won) return;
+  showPrizes(session.ultra);
+  showUnlocks(session.ultra);
+  prizeSound();
+  $('advance').hidden = false;
+  ($('advance').firstElementChild || $('advance')).textContent =
+    session.mode === locationFor(session.mode)?.last || session.mode === jungleLast ? 'К карте' :
+    session.mode === places.length ? 'Джунгли' : 'Дальше';
+  const c = campaignStats();
+  $('dialog-title').textContent = session.ultra.firstWin && c.levels === lastLevel ?
+    (c.next ? 'Игра пройдена!' : 'Все ' + c.total + ' звёзд!') :
+    session.mode === winter.last ? 'Сладкая зима пройдена!' :
+    session.mode === galaxy.last ? 'Архипелаг пройден!' :
+    session.mode === kingdom.last ? 'Королевство пройдено!' :
+    session.mode === jungleLast ? 'Джунгли пройдены!' : 'Уровень пройден!';
+  $('advance').focus({ preventScroll: true });
+  return session.ultra.next;
+}
+
+function showPrizes(ultra) {
+  if (ultra.diamonds) {
+    const badge = document.createElement('span');
+    badge.append(diamondIcon(), '+' + ultra.diamonds);
+    $('prize').append(badge);
+  }
+  if (ultra.gifts || ultra.diamonds) $('prize').setAttribute('aria-label', 'Награда за уровень');
+  for (const {icon, name} of tools) {
+    const amount = ultra.gifts?.[icon];
+    if (!amount) continue;
+    const badge = document.createElement('span');
+    const image = document.createElement('img');
+    image.src = 'assets/' + icon + '.webp';
+    image.alt = name;
+    badge.append(image);
+    badge.append('+' + amount);
+    $('prize').append(badge);
+  }
+}
+
+function showUnlocks(ultra) {
+  const next = ultra.next;
+  const gift = next && tools.find(t => t.level === next);
+  if (next) {
+    const title = next === jungleFirst ? 'Открыты Джунгли!' :
+      'Открыт уровень ' + (next - chapterFor(next).first + 1);
+    $('unlocked').textContent = title + (gift ? ' · ' + gift.name : '');
+    $('unlocked').hidden = false;
+  }
+  // A new booster becomes usable on entering its level. Announce it on
+  // the preceding win instead of hiding the next level behind a late reveal.
+  if (gift) {
+    $('unlocked').hidden = true;
+    $('giftIcon').src = 'assets/' + gift.icon + '.webp';
+    $('giftName').textContent = '«' + gift.name + '»';
+    $('giftLevel').textContent = 'Уровень ' + gift.level;
+    $('toolReveal').hidden = false;
+  }
+  if (ultra.cloudUnlocked || ultra.spaceUnlocked || ultra.skinUnlocked) {
+    $('unlocked').hidden = false;
+    const messages = [];
+    if (ultra.skinUnlocked) messages.push('Скин «' + ultra.skinUnlocked + '» открыт!');
+    if (ultra.cloudUnlocked) messages.push('Открыто Облачное королевство!');
+    if (ultra.spaceUnlocked) messages.push('Открыт Звёздный архипелаг!');
+    const notice = $('unlocked');
+    notice.textContent = messages.join(' ');
+    if (ultra.skinUnlocked) {
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 144;
+      icon.setAttribute('aria-hidden', 'true');
+      drawSkin(icon, locationFor(session.mode).outfit);
+      notice.classList.add('skinReward');
+      notice.append(icon);
+    }
+  }
+}

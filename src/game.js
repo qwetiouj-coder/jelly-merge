@@ -4,7 +4,7 @@ import { bindInput } from './play/input.js';
 import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
 import { render, scenery } from './render/scene.js';
-import { finish, openStartPage } from './ui/navigation.js';
+import { bindNavigation, finish, openStartPage } from './ui/navigation.js';
 import { bindHome, homeInteracting } from './ui/home.js';
 
 import { bindSparkles } from './render/sparkles.js';
@@ -68,6 +68,7 @@ function loop(now) {
 addEventListener('resize', () => {
   if (!screen.page && (session.paused || session.dead)) render();
 });
+bindNavigation();
 bindSparkles();
 bindSound();
 bindInput();

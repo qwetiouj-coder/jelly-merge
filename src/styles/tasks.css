@@ -1,0 +1,82 @@
+/* Daily screens and permanent achievements. */
+#preferences.daily section{width:91%;padding-inline:5.2cqw;padding-bottom:4cqw}
+#preferences.daily .dismiss{right:-.4cqw}
+#tasksPane,#tasksPane *{touch-action:pan-y}
+#preferences:is(.daily,.boutique){-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.taskTabs{display:flex;gap:2.3cqw;border-radius:4cqw;background:#d5c1f5;padding:1.2cqw 1.2cqw 2.3cqw;box-shadow:inset 0 .45cqw .65cqw #6b459955}
+#preferences.daily[data-view=medals] .taskTabs{display:none}
+#tasksPane button:not(.dismiss){font-size:4cqw;min-height:11cqw;margin:0;position:relative;padding:0 1cqw}
+#tasksPane button[aria-pressed=false]{background:none;box-shadow:none;border-color:transparent;text-shadow:0 .4cqw #fff9;color:#654392;-webkit-text-stroke:0}
+#tasksPane button[aria-pressed=false]:before{display:none}
+#taskClock{margin:2.5cqw auto 0;font-size:4cqw}
+#wallet,.loot{display:flex;align-items:center;justify-content:center;gap:1cqw}
+#wallet{margin:1cqw auto 2cqw;font-size:4cqw;gap:3cqw}
+.loot{font:700 4.1cqw/1 Oswald}
+.loot img{width:6.4cqw;height:6.4cqw;object-fit:contain;filter:drop-shadow(0 .3cqw .2cqw #49227552)}
+.loot img:not(:first-child){margin-left:1.4cqw}
+#taskList{scrollbar-width:thin;scrollbar-color:#ad84de transparent}
+[data-view=medals] #taskList{overflow-y:auto;max-height:128cqw;overscroll-behavior:contain}
+.week{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6cqw 2.1cqw;padding:1cqw 0 2cqw}
+.week>div{
+  position:relative;border:.5cqw solid #a48ad6;border-radius:3.6cqw;
+  background:linear-gradient(white,#efe7ff);box-shadow:0 .9cqw #a48ad6,inset 0 -.5cqw #fff;
+  overflow:hidden
+}
+.week b{display:block;color:white;background:linear-gradient(#b887f9,#8e59dd);font:1000 4cqw/1.76 Nunito;text-shadow:0 .43cqw #5f34a6}
+.gemGift,.gemStock,.giftTools,.crystalSet{display:flex;align-items:center;justify-content:center;gap:1cqw}
+.gemStock{gap:.65cqw;font-size:4.2cqw}
+.gemStock img{width:7.3cqw}
+.week .gemGift{height:20cqw;flex-direction:column;gap:0;font-size:4.7cqw;line-height:1.13}
+.week>div:has(.giftTools) .gemGift{height:11cqw;flex-direction:row;font-size:4.4cqw}
+.week>div:has(.giftTools) .gemGift img{width:10cqw;height:10cqw}
+.week .giftTools{gap:.5cqw}
+.week .giftTools img{width:7.2cqw;height:7.2cqw}
+.crystalSet{gap:2cqw;height:15.5cqw;font:1000 4cqw/1 Nunito;color:#193976}
+.crystalSet canvas{position:static;width:17cqw;height:auto;pointer-events:none}
+#preferences.daily:is([data-view=week],[data-view=quests]) #taskList{
+  height:105cqw;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain
+}
+#preferences.daily:is([data-view=week],[data-view=quests]) #taskNote{height:5.2cqw}
+#preferences.daily[data-view=quests] #taskList{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:2.4cqw;padding:1cqw 0 1.6cqw}
+[data-view=quests] .quest{margin:0}
+
+.week img{width:14cqw;height:14cqw}
+.week>div:last-child{grid-column:1/-1;background:linear-gradient(120deg,#90edff,#daffff 48%,#84e6ff);border-color:#168bda;box-shadow:0 1cqw #1777c5}
+.week>div:last-child b{background:linear-gradient(#48ccff,#1286ed);text-shadow:0 .43cqw #1259a8}
+.week>div:last-child .gemGift{height:15.5cqw;flex-direction:row;gap:1cqw;color:#233873}
+.week>div.current{border-color:#f5a214;background:radial-gradient(circle,#fffbd4,#ffe180);box-shadow:0 1cqw #ed7716,0 0 0 .72cqw #fff,0 0 2cqw .7cqw #ffb638}
+.week>div.current b{background:linear-gradient(#ffca2c,#ff891d);text-shadow:0 .43cqw #ab4614}
+.week .taken:after{content:"";position:absolute;inset:0;background:#411d6880}
+.week .taken strong{
+  position:absolute;inset:0;margin:auto;display:grid;place-items:center;z-index:1;
+  width:12cqw;height:12cqw;background:linear-gradient(#a0fb45,#18b735);color:white;
+  font:1000 8cqw/1 system-ui;border-radius:50%;border:.7cqw solid #fff;box-shadow:0 .55cqw #157b4c
+}
+#tasksPane #taskList>.primary{width:68%;min-height:13cqw;margin:2.5cqw auto 4cqw;font-size:5cqw}
+.received{display:block;padding:5.5cqw 0 0;color:#22764a;font-size:4.8cqw}
+.quest{
+  display:grid;grid-template-columns:minmax(0,1fr) 22cqw;align-items:center;
+  gap:2.5cqw;background:#fff;border-radius:3.5cqw;padding:1.6cqw 2.8cqw;text-align:left;
+  font:700 4.25cqw/1.28 Oswald;box-shadow:0 .65cqw #c8afe9;min-width:0;
+}
+[data-view=medals] #taskList{padding:1cqw 0 2cqw}
+[data-view=medals] .quest{min-height:23cqw;margin-bottom:2.4cqw}
+[data-view=medals] .quest:last-child{margin-bottom:0}
+.quest>div:first-child,.quest strong{padding-block:.65cqw}
+.quest small{display:block;font:600 3.65cqw/1.24 Oswald;color:#754d9c;margin-top:1.2cqw}
+.questSide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.55cqw}
+.questSide .loot{gap:.9cqw;font-size:4cqw;white-space:nowrap}
+.questSide .loot img{width:7.6cqw;height:7.6cqw;margin:0}
+.questSide:has(button) .loot img,.bonus .questSide .loot img{width:6.25cqw;height:6.25cqw;margin:0}
+.quest.bonus{background:linear-gradient(115deg,#5331b7,#1f95eb);color:white;box-shadow:inset 0 .6cqw #b39cff,0 .8cqw #392981}
+.quest.bonus b{font:1000 4.2cqw/1.12 Nunito}
+.meter{display:flex;align-items:center;gap:1.4cqw;margin-top:1.6cqw}
+.meter span{white-space:nowrap;font-size:3.7cqw;font-variant-numeric:tabular-nums}
+.meter progress{min-width:0;appearance:none;display:block;width:0;flex:1;height:3.6cqw;border:0;border-radius:3cqw;background:#ded3fb;overflow:hidden;accent-color:#00b2ea}
+.meter progress::-webkit-progress-bar{background:#e2d8fa;box-shadow:inset 0 .55cqw .6cqw #53288155;border-radius:3cqw}
+.meter progress::-webkit-progress-value{background:linear-gradient(#4eeaff,#0098e5);border-radius:3cqw}
+.bonus progress::-webkit-progress-value{background:linear-gradient(#fff76a,#ffaf00)}
+#tasksPane .quest button.primary{width:100%;min-height:9.6cqw;margin:0 0 1.25cqw;font-size:3.45cqw}
+.quest strong{font-size:3.7cqw;color:#058348;white-space:nowrap}
+.quest.bonus strong{color:#caff90}
+#taskNote{font-size:3.7cqw;line-height:1.3;color:#60398d;margin:2.2cqw 0 0}

@@ -1,3 +1,4 @@
+import { ocean, jungle, chapterSize, campaignMaxStars } from './chapters.js';
 import { bestFor, campaignStats, candyUnlocked, chapterCount, collectReward, cosmicUnlocked,
   readValue, rewardHistory, saveValue, skinUnlocked } from './storage.js';
 
@@ -63,10 +64,10 @@ export function taskBoard() {
     row('Великолепная цепочка','Комбо ×8 · рекорд ×'+combo,hammer,combo>=8,2,true),
     row('Гигант','Собери 2 048',magnet,blob>=2048,4,true),
     row('Легенда','Собери 8 192',none,blob>=8192,8,true,50),
-    row('Покоритель океана','Пройди «Океан»',none,chapterCount(1)===27,16,true,60),
-    row('Повелитель джунглей','Пройди «Джунгли»',none,chapterCount(28)===27,32,true,60),
+    row('Покоритель океана','Пройди «Океан»',none,chapterCount(ocean.first) === chapterSize(ocean),16,true,60),
+    row('Повелитель джунглей','Пройди «Джунгли»',none,chapterCount(jungle.first) === chapterSize(jungle),32,true,60),
     row('Коллекционер','Открой три скина особых режимов',none,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true,80),
-    row('Перфекционист','Звёзды · '+stats.total+' / 216',none,stats.total>=216,128,true,150),
+    row('Перфекционист','Звёзды · '+stats.total+' / '+campaignMaxStars,none,stats.total >= campaignMaxStars,128,true,150),
     row('Без границ','100 000 в бесконечном режиме',none,bestFor(0)>=100000,256,true,50),
   ];
   return {day,history,index,gift,week,daily,medals,available:[gift,...daily,...medals].some(r=>r.ready)};

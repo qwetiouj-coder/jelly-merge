@@ -124,6 +124,14 @@ function tick() {
   if (screen.page || session.paused || session.dead) return;
   time.now += 1 / FPS;
   ageEffects();
+  const result = advanceSession();
+  // Resolve simultaneous bonuses after both physics substeps, even when
+  // several ticks share one paint or the simulation runs without a canvas.
+  rewards.advance(!!session.sweep?.index);
+  return result;
+}
+
+function advanceSession() {
   if (session.finishing) {
     if (session.engine.wild?.drop?.flights.length) {
       wildTick();

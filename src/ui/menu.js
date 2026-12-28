@@ -1,10 +1,10 @@
 import { bindShop, openShop, refreshShop } from './shop.js';
 import { flagTasks, openTasks, refreshTasks } from './tasks.js';
 import { bindStatistics } from './statistics.js';
-import { recordAttempt } from '../core/attempts.js';
+import { levelName, recordAttempt } from '../core/attempts.js';
 import { $, setQuality } from '../core/viewport.js';
 import { replayGuide } from '../core/guide.js';
-import { cloudFirst, kingdom, galaxy, winter } from '../core/cloud.js';
+import { regions, galaxy, winter } from '../core/cloud.js';
 import { syncMotion, availableStars, candyUnlocked, regionOpen, chapterCount, cosmicUnlocked, skinUnlocked, options, saveOptions, bestFor, player, readValue, saveValue } from '../core/storage.js';
 import { applyVolume, tap } from '../sound/effects.js';
 import { checkpoint, loadCheckpoint, pendingCheckpoint } from '../play/checkpoint.js';
@@ -31,7 +31,6 @@ function ranking() {
     'Сыграй в бесконечном режиме, чтобы попасть в пятёрку';
 }
 
-const regions = [kingdom, galaxy, winter];
 const seenKey = 'jelly.seenModes';
 function updateModes(viewed = false) {
   const saved = readValue(seenKey, []);
@@ -52,8 +51,7 @@ export function updateHome() {
   $('continueRun').hidden = !run;
   $('choices').classList.toggle('saved', !!run);
   if (run) {
-    const name = run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : run.mode < 28 ? 'Океан ' + run.mode : run.mode < cloudFirst ? 'Джунгли ' + (run.mode - 27) :
-      run.mode >= winter.first ? 'Зима ' + (run.mode - winter.first + 1) : run.mode >= galaxy.first ? 'Архипелаг ' + (run.mode - galaxy.first + 1) : 'Облака ' + (run.mode - cloudFirst + 1);
+    const name = run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : levelName(run.mode, true);
     $('savedInfo').textContent = name + ' · ' + run.score.toLocaleString('ru-RU');
   }
 }

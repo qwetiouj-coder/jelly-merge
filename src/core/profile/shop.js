@@ -1,0 +1,80 @@
+import { products, isExtraSkin, isEffect, jewels, glitter } from '../catalog.js';
+import { clouds, winter, lastLevel } from '../cloud.js';
+
+export const levelGems = count => count > 0 ? 10 + (count - 1) * 5 : 0;
+
+export function createShop(store, player, preferences, rewardHistory, stars) {
+  const { readValue, saveValue, storageKey } = store;
+  const { options, saveOptions } = preferences;
+  let cosmicEarned = readValue('jelly.skin.cosmic', false) === true;
+  const cosmicUnlocked = () => cosmicEarned;
+  const candyUnlocked = () => player.winterCompleted === winter.levels.length;
+  const skinUnlocked = () => player.cloudCompleted === clouds.length;
+
+  // A purchase is a single write. Reconstruct the campaign portion from the
+  // existing best results, so an upgrade credits old levels without a migration.
+  const shopKey = 'jelly.shop.v1';
+  let orders = readValue(shopKey, {owned: [], spent: 0});
+  function diamonds() {
+    let earned = rewardHistory().dailyGems;
+    for (let mode = 1; mode <= lastLevel; mode++) earned += levelGems(stars(mode));
+    return Math.max(0, earned - orders.spent);
+  }
+  function owns(id) {
+    if (id === jewels.id || id === glitter.id) return !!rewardHistory().crystalDay;
+    return orders.owned.includes(id);
+  }
+  function purchase(id) {
+    const product = products.find(item => item.id === id);
+    orders = readValue(shopKey, orders);
+    if (!product || owns(id) || diamonds() < product.price) return false;
+    const next = {spent: orders.spent + product.price, owned: [...orders.owned, id]};
+    if (!saveValue(shopKey, next)) return false;
+    orders = next;
+    return true;
+  }
+  function selectedEffects() {
+    const ids = options.effectIds.filter(id => id === 'standard' || (isEffect(id) && owns(id)));
+    return ids.length ? [...new Set(ids)] : ['standard'];
+  }
+  function equip(id) {
+    if (isEffect(id) || id === 'standard') {
+      if (id !== 'standard' && !owns(id)) return false;
+      const ids = selectedEffects();
+      // The automatic default gives way to the first pack. It can be added back explicitly.
+      if (ids.includes(id)) options.effectIds = ids.filter(key => key !== id);
+      else if (ids[0] === 'standard' && !options.effectIds.includes('standard')) options.effectIds = [id];
+      else options.effectIds = [...ids,id];
+    } else {
+      if (!(id === 'classic' || (id === 'candy' && candyUnlocked()) ||
+          (id === 'live' && skinUnlocked()) || (id === 'cosmic' && cosmicUnlocked()) ||
+          (isExtraSkin(id) && owns(id)))) return false;
+      options.faces = id === 'live';
+      options.cosmic = id === 'cosmic';
+      options.candy = id === 'candy';
+      if (isExtraSkin(id)) options.skin = id;
+      else delete options.skin;
+    }
+    saveOptions();
+    return true;
+  }
+  function selectedSkin() {
+    if (owns(options.skin)) return options.skin;
+    if (options.candy && candyUnlocked()) return 'candy';
+    if (options.faces && skinUnlocked()) return 'live';
+    return options.cosmic && cosmicUnlocked() ? 'cosmic' : 'classic';
+  }
+  function unlockCosmic() {
+    if (cosmicUnlocked()) return false;
+    cosmicEarned = true;
+    saveValue('jelly.skin.cosmic', true);
+    return true;
+  }
+
+  function refreshOrders(key) {
+    if (key === storageKey(shopKey)) orders = readValue(shopKey, orders);
+  }
+
+  return { diamonds, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
+    skinUnlocked, cosmicUnlocked, candyUnlocked, refreshOrders };
+}

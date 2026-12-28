@@ -1,17 +1,7 @@
 import assert from 'node:assert/strict';
-import Matter from '../vendor/matter.min.js';
-const node = { dataset: {openLevels:'all'}, style:{setProperty(){}}, append(){},
-  setAttribute(){}, getContext(){return node}, parentElement:{style:{setProperty(){}}}, addEventListener(){} };
-const values = new Map();
-Object.assign(globalThis, {
-  Matter, innerHeight:800, innerWidth:390, devicePixelRatio:1,
-  document: {documentElement:node, body:node, getElementById:()=>node, createElement:()=>node},
-  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}), addEventListener(){},
-  Image:class {}, Path2D:class {}, matchMedia:()=>({matches:false}),
-});
-Object.defineProperty(globalThis,'localStorage',{value:{
-  getItem:key=>values.get(key)??null,setItem:(key,v)=>values.set(key,v)
-}});
+import { setupBrowser } from './helpers/browser.mjs';
+
+const { node, values } = setupBrowser();
 let offset=0;
 globalThis.Date=class extends Date {constructor(){super(2026,11,27+offset,12)}};
 values.set('jelly.preview.jtools','[2,1,0]');

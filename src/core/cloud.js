@@ -36,15 +36,15 @@ const islands = [
     goal: 14500, limits: [110, 80] },
 ];
 export const kingdom = {
-  id: 'cloud', name: 'Облачное королевство', first: cloudFirst, last: cloudLast, levels: clouds,
+  id: 'cloud', shortName: 'Облака', outfit: 'live', name: 'Облачное королевство', first: cloudFirst, last: cloudLast, levels: clouds,
   gate: cloudGate, skin: 'Живые блобы', progress: 'cloudCompleted',
 };
 export const galaxy = {
-  id: 'space', name: 'Звёздный архипелаг', first: spaceFirst, last: spaceLast, levels: islands,
+  id: 'space', shortName: 'Архипелаг', outfit: 'cosmic', name: 'Звёздный архипелаг', first: spaceFirst, last: spaceLast, levels: islands,
   gate: 80, skin: 'Космос', progress: 'spaceCompleted',
 };
 export const winter = {
-  id: 'winter', name: 'Сладкая зима', first: Mode.SNOW, last: Mode.CHRISTMAS,
+  id: 'winter', shortName: 'Зима', outfit: 'candy', name: 'Сладкая зима', first: Mode.SNOW, last: Mode.CHRISTMAS,
   gate: 0, skin: 'Сладости', progress: 'winterCompleted',
   levels: [
     { title: 'Снегопад', hint: 'Сугроб растёт и поднимает блобы', detail: 'Объединяй сладости, пока есть место', goal: 8300, limits: [90, 65] },
@@ -56,8 +56,8 @@ export const winter = {
   ],
 };
 export const lastLevel = winter.last;
-export const locationFor = n => n >= cloudFirst && n <= cloudLast ? kingdom :
-  n >= spaceFirst && n <= spaceLast ? galaxy : n >= winter.first && n <= winter.last ? winter : null;
+export const regions = [kingdom, galaxy, winter];
+export const locationFor = n => regions.find(area => n >= area.first && n <= area.last) ?? null;
 export function specialLevel(n) {
   const region = locationFor(n);
   return region?.levels[n - region.first];

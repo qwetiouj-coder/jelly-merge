@@ -1,4 +1,5 @@
-import { lastLevel, locationFor } from './cloud.js';
+import { lastLevel } from './cloud.js';
+import { levelName } from './chapters.js';
 import { Mode } from './modes.js';
 import { FPS } from './state.js';
 import { readValue, saveValue } from './storage.js';
@@ -53,11 +54,7 @@ export function recordAttempt(run, result) {
   saveValue(key(mode), a);
 }
 
-export function levelName(mode) {
-  const region = locationFor(mode);
-  if (region) return region.name + ' ' + (mode - region.first + 1);
-  return mode < Mode.JUNGLE ? 'Океан ' + mode : 'Джунгли ' + (mode - Mode.JUNGLE + 1);
-}
+export { levelName };
 export function summary(mode) {
   const a = totals(mode), n = completed(a);
   const average = v => n ? Math.round(10 * v / n) / 10 : null;
