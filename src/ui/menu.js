@@ -1,3 +1,4 @@
+import { setFlame } from './streak.js';
 import { calendarDay, challengeFor, dailyPrize } from '../core/daily.js';
 import { bindShop, openShop, refreshShop } from './shop.js';
 import { taskBoard } from '../core/tasks.js';
@@ -83,8 +84,7 @@ export function startNew(action) {
 function modes() {
   const {series} = taskBoard();
   $('dailyStatus').textContent = challengeFor().name;
-  $('dailyFire').textContent = series.streak;
-  $('dailyFire').setAttribute('aria-label', 'Серия побед · ' + series.streak);
+  setFlame($('dailyFire'), series.streak);
   $('dailyReward').textContent = series.done ? 'Сегодня пройдено ✓' : '+' + dailyPrize + ' алмазов за победу';
   for (const area of regions) {
     const open = regionOpen(area);

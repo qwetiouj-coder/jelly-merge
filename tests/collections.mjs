@@ -36,3 +36,12 @@ assert.equal(reload.selectedSkin(),'harvest');
 assert.deepEqual(reload.selectedEffects(),store.selectedEffects());
 assert.equal(reload.diamonds(),balance);
 console.log('New collection tiers, price order, purchase, equip, and reload passed');
+
+const { silhouette } = await import('../src/render/cosmetics.js');
+const tiers = Array.from({length:8},(_,i)=>2**(i+1));
+assert.deepEqual(tiers.map(v=>silhouette('bakery',v)),['donut','eclair','cake','donut','eclair','cake','donut','eclair']);
+assert.equal(new Set(tiers.map(v=>skinColors('sakura',v)[1])).size,8);
+for (const v of [...tiers,512,1024,2048]) {
+  assert.equal(silhouette('sport',v),v===128?'rugby':null);
+}
+console.log('Pastry silhouettes, oval rugby tier and eight distinct flower colours passed');

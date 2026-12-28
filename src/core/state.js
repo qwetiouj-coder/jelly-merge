@@ -32,6 +32,7 @@ function createSession(level) {
     nextId: 0,
     score: 0,
     fieldScale: 1,
+    cycleIndex: null,
     clearIndex: 0,
     sweepPoints: 0,
     gemRun: null,

@@ -107,7 +107,7 @@
 .streakFire{
   position:absolute;z-index:2;pointer-events:none;left:-1cqw;top:-2cqw;
   display:grid;place-items:center;box-sizing:border-box;width:12cqw;height:14cqw;padding-top:3.5cqw;
-  background:url(../../assets/ui/streak.svg) center/contain no-repeat;filter:drop-shadow(0 .6cqw .4cqw #64204b88);
+  background:url(../../assets/ui/streak.svg?v=2) left center/700% 100% no-repeat;filter:drop-shadow(0 .6cqw .4cqw #64204b88);
   color:#942108;font:1000 4.5cqw/1 Nunito;text-shadow:0 .35cqw #fff9b7;-webkit-text-stroke:0
 }
 #dailyMode .streakFire{left:0;top:-.8cqw}
@@ -115,3 +115,23 @@
 #preferences[data-view=invite] :is(.taskTabs,#wallet){display:none}
 [data-view=invite] #taskList{margin-top:3cqw}
 #tasksPane button.dayLater{width:63%;margin:4cqw auto 0}
+.streakFire[data-tier="0"]{color:#474784;text-shadow:none}
+.streakFire[data-tier="14"]{color:#12448d;text-shadow:none}
+.streakFire:is([data-tier="30"],[data-tier="100"]){color:#55048f;text-shadow:none;filter:drop-shadow(0 0 1.2cqw #f39fff) drop-shadow(0 .5cqw .4cqw #64204b88)}
+.streakFire[data-tier="100"]{filter:drop-shadow(0 0 1cqw #ffeb73) drop-shadow(0 .45cqw .4cqw #7d3b99)}
+.streakFire[data-digits="3"]{font-size:3.45cqw}
+.streakFire:not([data-digits="1"],[data-digits="2"],[data-digits="3"]){font-size:2.6cqw}
+#unlocked.dayResult:before{display:none}
+#unlocked.dayResult{display:flex;align-items:center;justify-content:center;gap:2cqw}
+#unlocked .streakFire{position:relative;inset:auto;order:-1;flex:none}
+@media (prefers-reduced-motion:no-preference){
+  .streakFire.flare{animation:streakFlare .85s .48s both}
+  .streakFire.flare:after{content:"";position:absolute;inset:17% 0 0;border:1cqw solid #ffba35;border-radius:50%;animation:streakRing .62s .66s both}
+}
+@keyframes streakFlare{
+  0%{transform:scale(.75)}
+  38%{transform:scale(1.38) rotate(-6deg);filter:drop-shadow(0 0 2cqw #ffd041) brightness(1.16)}
+  68%{transform:scale(.94) rotate(3deg)}
+  100%{transform:scale(1)}
+}
+@keyframes streakRing{from{transform:scale(.75);opacity:1}to{transform:scale(1.75);opacity:0}}

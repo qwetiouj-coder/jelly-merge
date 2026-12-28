@@ -2,6 +2,7 @@
 // CSV columns: level, seed index, outcome, throws, active seconds, score, best blob, goal, throw interval in ticks.
 // Set SHOT_TICKS=80 to play more slowly. A timeout is inconclusive, never a loss.
 import assert from 'node:assert/strict';
+import { cycleLength, cycleScale } from '../src/core/endless-cycle.js';
 import { Mode } from '../src/core/modes.js';
 import { setupBrowser } from './helpers/browser.mjs';
 
@@ -60,6 +61,9 @@ function aim(blindX, trial) {
 const probe = process.env.ENDLESS_SECONDS !== undefined;
 const seconds = Number(process.env.ENDLESS_SECONDS ?? 300);
 assert.ok(Number.isSafeInteger(seconds) && seconds>0);
+// ENDLESS_GAME=1..10 exercises the same size curve as a new game in the menu.
+const game = Number(process.env.ENDLESS_GAME ?? 9);
+assert.ok(Number.isInteger(game) && game >= 1 && game <= cycleLength);
 let direct = 0;
 if (probe) {
   const {rewards} = await import('../src/render/rewards.js');
@@ -77,7 +81,7 @@ function attempt(mode, trial) {
   let taps=seed^0x547efa;
   s.mode=mode;
   time.now=0;
-  reset();
+  reset(false, null, mode === Mode.ENDLESS ? cycleScale(game - 1) : 1);
   let end, next=0, stop=0;
   const limit = mode === 0 ? seconds*60 : 18000;
   let peak=0;
@@ -95,7 +99,7 @@ function attempt(mode, trial) {
         assert.equal(s.boostersUsed,0);
         assert.equal(s.runGems,2*Math.floor(s.score/10000));
         console.log([strategy,trial,((stop||i+1)/60).toFixed(1),end?'loss':s.finishing?'finale':'active',
-          s.shots,s.score,s.bestBlob,s.items.length,peak,direct,s.clearIndex,s.runGems,Number(s.mixedShapes)].join(','));
+          s.shots,s.score,s.bestBlob,s.items.length,peak,direct,s.clearIndex,s.runGems,Number(s.mixedShapes),game,s.fieldScale].join(','));
       }
     }
   }
