@@ -130,8 +130,8 @@ function render() {
   sea();
   panel();
   if (session.mode) {
-    label('Ур. ' + (session.winter ? session.mode - Mode.SNOW + 1 : session.mode >= Mode.ORBIT ? session.mode - Mode.ORBIT + 1 : (session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
-    jellyBar(20, 54, 320, 18, progressValue() / goal(session.mode));
+    label(session.daily ? 'Уровень дня' : 'Ур. ' + (session.winter ? session.mode - Mode.SNOW + 1 : session.mode >= Mode.ORBIT ? session.mode - Mode.ORBIT + 1 : (session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
+    jellyBar(20, 54, 320, 18, progressValue() / (session.daily?.target ?? goal(session.mode)));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
     if (!session.vortex) trajectory(session.winter?.center ?? session.current, session.guide);

@@ -42,6 +42,7 @@ function progressValue() {
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
 }
 function goalReached() {
+  if (session.daily) return session.score - (session.ultra?.points || 0) >= session.daily.target;
   return session.mode !== Mode.ENDLESS && progressValue() >= goal(session.mode);
 }
 
@@ -122,6 +123,7 @@ const mixing = new Set([Mode.FAN, Mode.CROSS, Mode.TRAMPOLINE, Mode.GRAVITY,
 function radiusFor(v) {
   const base = 15 + 6.6 * Math.log2(v);
   if (screen.page) return base;
+  if (session.daily) return base * .76;
   if (session.mode === Mode.ENDLESS) {
     // Preserve the saved zoom of pre-update games. Leave wall clearance at high tiers.
     return session.blitz ? base : Math.min(155, base * session.fieldScale * endlessRadius(v));
@@ -131,6 +133,7 @@ function radiusFor(v) {
 }
 
 function randomShape() {
+  if (session.daily) return 'circle';
   if (session.winter) return Math.random() < .28 ? 'cane' : 'circle';
   if (inJungle()) return Math.random() < 0.5 ? 'circle' : 'square';
   if (!session.mixedShapes || session.mode) return 'circle';

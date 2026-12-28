@@ -12,6 +12,7 @@ function createSession(level) {
   return {
     mode: level,
     blitz: false,
+    daily: null,
     faces: level >= Mode.SLEEPY && level <= Mode.HUNGRY,
     cosmic: level >= Mode.ORBIT && level <= Mode.BLACK_HOLE,
     candy: level >= Mode.SNOW && level <= Mode.CHRISTMAS,

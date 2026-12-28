@@ -1,3 +1,4 @@
+import { challengeFor } from '../core/daily.js';
 import { refreshBalance } from './shop.js';
 import { bindMenu, updateHome, startNew } from './menu.js';
 import { bindMap, leaveMap, openMap, queueReveal, setChapter } from './level-map.js';
@@ -47,10 +48,10 @@ function setGameTheme() {
   for (const region of regions) main.classList.toggle(region.id + 'Game', region === area);
 }
 
-function restart(blitz = session.blitz) {
+function restart(blitz = session.blitz, daily = null) {
   silenceGame();
-  boardWidth();
-  reset(blitz);
+  boardWidth(daily ? 0 : undefined);
+  reset(blitz,daily);
   discardCheckpoint();
   setGameTheme();
   soundScene();
@@ -63,9 +64,16 @@ function play(n) {
   restart(false);
 }
 
+function playDaily() {
+  const daily = challengeFor();
+  session.mode = daily.mode;
+  page('');
+  restart(false,daily);
+}
+
 function resumeSavedGame() {
   const data = checkpoint();
-  if (!data || (data.mode && !unlocked(data.mode))) return;
+  if (!data || (!data.daily && data.mode && !unlocked(data.mode))) return;
   session.mode = data.mode;
   page('');
   if (restoreCheckpoint()) {
@@ -89,7 +97,7 @@ export function finish(result) {
 }
 
 export function bindNavigation() {
-  bindMenu(play, resumeSavedGame, area => page('map', true, area));
+  bindMenu(play, resumeSavedGame, area => page('map', true, area), playDaily);
   bindMap(play, returnToModes, () => page('home'));
   bindResults();
   $('levels').onclick = () => page('map', true);
@@ -100,7 +108,7 @@ export function bindNavigation() {
     else page(target);
   };
   $('advance').onclick = () => {
-    if (session.dead && session.won && session.mode) {
+    if (session.dead && session.won && session.mode && !session.daily) {
       if (session.mode === locationFor(session.mode)?.last) {
         page('map');
       } else if (session.mode === places.length || session.mode === jungleLast) {
@@ -111,6 +119,7 @@ export function bindNavigation() {
   };
   $('rb').onclick = () => {
     if (!session.dead && !session.finishing) recordAttempt(session, 'restart');
+    if (session.daily) return playDaily();
     restart();
   };
   addEventListener('pagehide', pauseIfPlaying);

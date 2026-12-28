@@ -192,7 +192,7 @@ function panel() {
   if (!jellyImage('cup', 114, 15, 32, 32)) cup(130, 31);
   label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
   label(
-    collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(recordKey()),
+    session.daily ? session.daily.target : collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(recordKey()),
     151,
     40,
     !session.mode && bestFor(recordKey()) > 99999 ? 16 : 21,
@@ -213,12 +213,13 @@ function panel() {
     label(Math.abs(session.wind), 108, 89, 15);
     C.restore();
   }
-  if (limited) label('Ходы: ' + (MOVE_LIMIT - session.shots), 286, 138, 15, '#fff3ab');
+  const limit = session.daily?.limit ?? MOVE_LIMIT;
+  if (limited || session.daily) label('Ходы: ' + (limit - session.shots), 286, 138, 15, '#fff3ab');
   if (session.blitz) {
     label('БЛИЦ', 24, 106, 16, '#ffeb88', 'left');
     label('Бросков  ' + (MOVE_LIMIT - session.shots) + ' / ' + MOVE_LIMIT, 134, 106, 15);
   }
-  if ((!limited && !session.blitz) || session.shots < MOVE_LIMIT - 1) {
+  if ((!limited && !session.blitz && !session.daily) || session.shots < limit - 1) {
     C.save();
     C.translate(10 + extra, 0);
     if (!jellyImage('next', 234, 90, 104, 33)) box(238, 92, 97, 28, 14, '#112d646e');
@@ -251,6 +252,10 @@ function panel() {
     );
   else if (time.now < session.toolHintUntil)
     label(session.toolHint, 180, 686, 14, '#ffefab');
+  else if (session.daily)
+    label(session.shots >= limit ? 'Завершаем последний бросок…' :
+      session.daily.infection ? 'Ходов до заражения · ' + (5 - session.shots % 5) :
+      session.daily.rules.join(' · '),180,686,14,'#fff','center',700,330);
   else if (session.blitz)
     label(session.shots === MOVE_LIMIT ? 'Завершаем последний бросок…' : 'Собирай цепочки слияний и побей рекорд', 180, 686, 13);
   else if (session.sweep?.index) {

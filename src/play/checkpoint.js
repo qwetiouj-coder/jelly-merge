@@ -1,3 +1,4 @@
+import { calendarDay } from '../core/daily.js';
 import { iceRadius, restoreWinter } from '../physics/winter.js';
 import { advanceMilestone } from '../core/balance.js';
 import { Mode } from '../core/modes.js';
@@ -94,7 +95,11 @@ export function loadCheckpoint(refresh) {
   loaded.then(() => { loaded = null; });
 }
 export const pendingCheckpoint = () => loaded;
-export const checkpoint = () => current?.state;
+export function checkpoint() {
+  const state = current?.state;
+  if (state?.daily && state.daily.day !== calendarDay()) return;
+  return state;
+}
 
 // Alternate two independent records. put() snapshots the entire graph
 // synchronously. An aborted transaction leaves the committed record intact.
@@ -182,7 +187,7 @@ export function restoreCheckpoint() {
 function rebuild(data) {
   boardWidth(data.width);
   session.mode = data.state.mode;
-  reset(data.state.blitz);
+  reset(data.state.blitz, data.state.daily);
   const { engine: e, faces, cosmic, candy, outfit, effectPool } = session;
   // Convert the former combined finale to the round cup on first resume.
   if (session.winter?.ice && !data.state.winter?.ice) {

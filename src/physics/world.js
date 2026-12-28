@@ -22,7 +22,7 @@ import { wakePile } from './pile.js';
 function build(preview = false) {
   const e = Engine.create({
     gravity: {
-      y:
+      y: session.daily ? session.daily.gravity :
         session.mode === Mode.MOON_FAN
           ? 0.18
           : session.mode === Mode.MOON
@@ -87,7 +87,7 @@ function build(preview = false) {
       Mode.MOON_FAN,
       Mode.PULSE,
       Mode.FLOAT,
-    ].includes(session.mode) || session.winter || locationFor(session.mode) === galaxy
+    ].includes(session.mode) || session.daily || session.winter || locationFor(session.mode) === galaxy
   )
     Composite.add(e.world, Bodies.rectangle(180, 45, viewWidth, 60, o));
   return e;

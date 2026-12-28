@@ -22,7 +22,7 @@ function totals(mode) {
 }
 export function recordAttempt(run, result) {
   const mode = run?.mode;
-  if (!count(mode) || !mode || mode > lastLevel || run.attemptDone ||
+  if (run?.daily || !count(mode) || !mode || mode > lastLevel || run.attemptDone ||
       !count(run.shots) || !count(run.playTicks)) return;
   const a = totals(mode);
   if (result === 'restart') {

@@ -46,7 +46,7 @@ export function bestFor(mode) {
   }
   return scores.get(mode);
 }
-export const recordKey = () => session.blitz ? 'blitz' : session.mode;
+export const recordKey = () => session.daily ? 'daily' : session.blitz ? 'blitz' : session.mode;
 export function addScore(points) {
   const previous = session.score;
   session.score += points;
@@ -86,6 +86,7 @@ export function campaignStats() {
 }
 
 export function saveVictory() {
+  if (session.daily) return;
   const { mode, shots, ultra } = session;
   if (!unlocked(mode)) return;
   const chapter = chapterFor(mode);

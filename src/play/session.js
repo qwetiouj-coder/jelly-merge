@@ -31,6 +31,7 @@ import { impactSound } from '../sound/effects.js';
 // Don't clear the body arrays: old browsers may still share them with a save.
 export function releaseWorld() {
   if (!session.engine) return;
+  session.daily = null;
   Events.off(session.engine);
   Engine.clear(session.engine);
   session.engine = session.forecast = session.twinForecast = null;
@@ -41,7 +42,7 @@ export function releaseWorld() {
   session.current = session.twin = session.preview = session.previewB = null;
 }
 
-function reset(blitz = false) {
+function reset(blitz = false, daily = null) {
   cancel();
   if (session.engine) {
     Events.off(session.engine);
@@ -49,6 +50,7 @@ function reset(blitz = false) {
     Engine.clear(session.engine);
   }
   Object.assign(session, createSession(session.mode));
+  session.daily = daily;
   const outfit = session.candy ? 'candy' : session.cosmic ? 'cosmic' : session.faces ? 'live' : selectedSkin();
   session.outfit = outfit;
   session.candy = outfit === 'candy';
@@ -67,7 +69,7 @@ function reset(blitz = false) {
   }
   session.previousBest = bestFor(recordKey());
   startGuide();
-  if (session.blitz) session.learning = false;
+  if (session.blitz || daily) session.learning = false;
   rewards.reset();
   session.engine = build();
   resetSpace();
@@ -165,7 +167,7 @@ function advanceSession() {
     advanceSweep();
     return;
   }
-  const limited = session.blitz || session.mode === Mode.TARGET;
+  const limit = session.daily?.limit ?? (session.blitz || session.mode === Mode.TARGET ? MOVE_LIMIT : Infinity);
   if (goalReached()) return beginUltra();
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;
@@ -181,7 +183,7 @@ function advanceSession() {
   }
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
   if (session.danger >= LOSS_TICKS) return beginUltra();
-  if (limited && session.shots >= MOVE_LIMIT) {
+  if (session.shots >= limit) {
     // The last throw and all resulting chain merges still count.
     session.finalTicks++;
     if (session.resting || (session.finalTicks > 360 && time.now - session.lastMerge > 2)) {

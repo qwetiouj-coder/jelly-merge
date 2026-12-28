@@ -22,6 +22,7 @@ function validValue(key, value) {
       return Array.isArray(value?.stock) && value.stock.length === 3 && value.stock.every(validCount) &&
         validCount(value.day) && validCount(value.claims) && validCount(value.gifts) && validCount(value.medals) &&
         (value.dailyGems === undefined || validCount(value.dailyGems)) &&
+        ['lastDaily','dailyStreak','bestStreak','dailyWins'].every(k => value[k] === undefined || validCount(value[k])) &&
         (value.crystalDay === undefined || validCount(value.crystalDay));
     case 'jelly.tasks.v1':
       return value && ['day','merges','blob','combo','today'].every(k => validCount(value[k])) &&
