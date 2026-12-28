@@ -93,9 +93,46 @@ function category(value, items, left, right) {
   return present ? 1 : 2;
 }
 
+// Separate matching values so the player can leave a lane open for a return.
+// Every prefix fits even the smallest eligible bag. Only its order changes.
+const patterns = [
+  [2, 4, 8, 4, 2, 16],
+  [4, 8, 16, 4, 8, 2],
+  [8, 2, 4, 8, 16, 2],
+  [2, 8, 4, 16, 8, 4],
+  [4, 2, 16, 8, 2, 4],
+  [8, 4, 2, 16, 4, 8],
+];
+const patternedPools = new Set([starter, standard, rescue, endless, lateEndless]);
+const exceptions = new Set([Mode.RAINBOW, Mode.MYSTERY, Mode.PRESENTS, Mode.BRIDGE]);
+
+function planPattern(s, bag, pool) {
+  if (bag !== s.bag || s.blitz || !patternedPools.has(pool) || exceptions.has(s.mode) ||
+      !(s.shots >= 10) || (s.mode && s.mode < Mode.FAN)) return;
+  if (s.plainBags > 0) {
+    s.plainBags--;
+    return;
+  }
+  const choices = patterns.filter(p => p !== patterns[s.lastPattern] && p[0] !== s.current?.v);
+  const pattern = choices[Math.floor(Math.random() * choices.length)];
+  for (const value of pattern) bag.splice(bag.indexOf(value), 1);
+  bag.unshift(...pattern);
+  s.patternLeft = pattern.length;
+  s.lastPattern = patterns.indexOf(pattern);
+  s.plainBags = 1 + Math.floor(Math.random() * 2);
+}
+
 export function drawValue(s, bag = s.bag, edge = 6) {
   const pool = s.mode === Mode.BRIDGE && s.engine.bridge ? bridge : distribution(s.mode,s.score);
-  if (!bag.length) bag.push(...pool);
+  if (!bag.length) {
+    bag.push(...pool);
+    planPattern(s, bag, pool);
+  }
+  if (bag === s.bag && s.patternLeft > 0) {
+    s.patternLeft--;
+    s.difficultDraws = 0;
+    return bag.shift();
+  }
   const take = list => list[Math.floor(Math.random()*list.length)];
   // Leave the tutorial, bespoke sequences and wildcard previews alone.
   if (!s.items?.length || s.blitz || s.wildNext || pool === lesson || pool === collector ||

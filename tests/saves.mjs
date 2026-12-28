@@ -159,3 +159,27 @@ for(const mode of [0,7,51,66,70]){
 }
 console.log('Dense saves after returning to menu passed');
 console.log('Rotation, recovery, failed transaction, end and progress checks passed');
+
+// Pause with the second patterned value visible in the preview.
+start(14);
+for (let i=0;i<13;i++) {
+  shot();
+  for(let t=0;t<34;t++) tick();
+}
+assert.equal(s.patternLeft,4);
+const pending = [s.current.v, s.preview.v, ...s.bag.slice(0,s.patternLeft)];
+const gap = s.plainBags;
+cp.saveCheckpoint();
+releaseWorld();
+await load();
+assert.ok(cp.restoreCheckpoint());
+assert.equal(s.plainBags,gap);
+assert.equal(s.patternLeft,4);
+for (const value of pending) {
+  assert.equal(s.current.v,value);
+  const preview = s.preview.v;
+  shot();
+  for(let t=0;t<34;t++) tick();
+  assert.equal(s.current.v,preview);
+}
+console.log('In-flight pattern and committed preview survived reload');
