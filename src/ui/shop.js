@@ -1,3 +1,4 @@
+import { collectionLength } from '../render/collections.js';
 import { skins, effects, jewels, glitter, isEffect } from '../core/catalog.js';
 import { diamonds, purchase, owns, equip, selectedSkin, selectedEffects, skinUnlocked,
   cosmicUnlocked, candyUnlocked, reduced } from '../core/storage.js';
@@ -57,9 +58,9 @@ function thumbnail(id) {
       const positions = [[51,52,29,-.45],[167,38,25,.26],[176,122,32,.46],[54,144,22,-.27],[102,88,54,.05]];
       positions.forEach(([x,y,r,a],i) => motif(id,x,y,r,[3,2,1,4,0][i],a));
     } else {
-      blob(id,53,117,43,4);
-      blob(id,168,122,45,8);
-      blob(id,111,85,65,id === 'jewels' ? 16 : 2);
+      blob(id,53,117,43,id === 'sport' ? 32 : id === 'harvest' ? 16 : 4);
+      blob(id,168,122,45,id === 'sport' ? 256 : id === 'harvest' ? 128 : 8);
+      blob(id,111,85,65,id === 'jewels' ? 16 : id === 'sport' ? 64 : 2);
     }
   });
   return canvas;
@@ -145,6 +146,14 @@ function demo(item) {
     ctx.clearRect(0,0,640,400);
     withContext(ctx, () => {
       if (!isEffect(item.id)) {
+        const count = collectionLength(item.id);
+        if (count) {
+          for (let i=0;i<count;i++) {
+            const row = Math.floor(i/4), columns = Math.min(4,count-row*4);
+            blob(item.id,320+160*(i%4-(columns-1)/2),68+132*row,58,2**(i+1));
+          }
+          return;
+        }
         for(let i=0;i<6;i++) {
           const y = 104 + 186 * Math.floor(i/3) + Math.sin(t*3+i)*6;
           blob(item.id, 121+199*(i%3),y,79,2**(i+1));
