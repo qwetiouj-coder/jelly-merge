@@ -1,5 +1,5 @@
 import { C, dot, grad, star, withContext } from './drawing.js';
-import { blinking } from './faces.js';
+import { blinking, gaze } from './faces.js';
 import { time, input } from '../core/state.js';
 
 // Shared by the actual game, wardrobe, shop and weekly reward. Paint the
@@ -239,9 +239,30 @@ export function pattern(id, value, left, top, w, h) {
   C.drawImage(tiles.get(key),left,top,w,h);
 }
 
+// Only the anchors move with the hull. Share the artwork across all
+// kittens, including those too active to reuse a whole-body tile.
+const earTiles = new Map(), faceTiles = new Map();
+function sprite(cache, key, width, height, paint) {
+  let tile = cache.get(key);
+  if (!tile) {
+    tile = document.createElement('canvas');
+    tile.width = width;
+    tile.height = height;
+    const g = tile.getContext('2d');
+    if (!g) return null;
+    g.setTransform(3,0,0,3,width/2,height/2);
+    withContext(g,paint);
+    cache.set(key,tile);
+  }
+  return tile;
+}
+
 // Follow the upper edge on each side as the jelly squashes and stretches.
 export function ears(hull,x,y,w,h,coat) {
   const size=Math.min(w,h);
+  const stroke = Math.round(Math.max(2.2,145/size)*2)/2;
+  const tile = size >= 25 && size <= 100 && sprite(earTiles, coat[2]+stroke, 150, 162,
+    () => paintEar(coat,stroke));
   for (const side of [-1,1]) {
     const anchor=x+side*w*.275;
     let top=y;
@@ -251,24 +272,36 @@ export function ears(hull,x,y,w,h,coat) {
       top=Math.min(top,ay+(by-ay)*(anchor-ax)/(bx-ax));
     }
     C.save(); C.translate(anchor,top); C.scale(side*size/100,size/100);
-    C.beginPath(); C.moveTo(-20,5);
-    C.bezierCurveTo(-15,-6,1,-20,9,-20);
-    C.bezierCurveTo(16,-20,18,4,14,23);
-    C.lineTo(-13,23); C.closePath();
-    C.fillStyle=grad(-20,40,coat[0],coat[1],coat[2]); C.fill();
-    C.strokeStyle=coat[2]; C.lineJoin='round'; C.lineWidth=Math.max(2.2,145/size); C.stroke();
-    C.beginPath(); C.moveTo(-11,3); C.quadraticCurveTo(-1,-10,7,-12);
-    C.quadraticCurveTo(11,-12,10,14); C.closePath();
-    C.fillStyle=grad(-12,23,'#ff6796','#ffbed0'); C.fill();
-    ellipse(4,-16,4,1.4,'#fff9',-.54);
+    if (tile) C.drawImage(tile,-25,-27,50,54);
+    else paintEar(coat,Math.max(2.2,145/size));
     C.restore();
   }
+}
+function paintEar(coat,stroke) {
+  C.beginPath(); C.moveTo(-20,5);
+  C.bezierCurveTo(-15,-6,1,-20,9,-20);
+  C.bezierCurveTo(16,-20,18,4,14,23);
+  C.lineTo(-13,23); C.closePath();
+  C.fillStyle=grad(-20,40,coat[0],coat[1],coat[2]); C.fill();
+  C.strokeStyle=coat[2]; C.lineJoin='round'; C.lineWidth=stroke; C.stroke();
+  C.beginPath(); C.moveTo(-11,3); C.quadraticCurveTo(-1,-10,7,-12);
+  C.quadraticCurveTo(11,-12,10,14); C.closePath();
+  C.fillStyle=grad(-12,23,'#ff6796','#ffbed0'); C.fill();
+  ellipse(4,-16,4,1.4,'#fff9',-.54);
 }
 export function kitten(j,x,y,size) {
   const happy = j.poke || j.emoteUntil>time.now;
   const blink = blinking(j) || j.vy>9;
-  const ink='#471d46';
+  const look = gaze();
+  const tile = size <= 100 && sprite(faceTiles, happy ? 'happy' : blink ? 'blink' : look,
+    228,78, () => paintFace(happy,blink,look/8));
+  if (tile) return C.drawImage(tile,x-size*.38,y-size*.13,size*.76,size*.26);
   C.save(); C.translate(x,y); C.scale(size/100,size/100);
+  paintFace(happy,blink,input.aim ? input.dx : 0);
+  C.restore();
+}
+function paintFace(happy,blink,look) {
+  const ink='#471d46';
   C.strokeStyle=ink; C.lineCap='round'; C.lineWidth=3.1;
   for (const side of [-1,1]) {
     const u=side*16;
@@ -278,7 +311,7 @@ export function kitten(j,x,y,size) {
     } else {
       ellipse(u,-3,5.6,7.5,ink);
       ellipse(u,-.2,3.8,3.3,'#9b5880');
-      dot(u-1.6+(input.aim?input.dx*1.2:0),-5.8,2.5,'white');
+      dot(u-1.6+look*1.2,-5.8,2.5,'white');
       dot(u+2,-1,1.1,'white');
     }
     C.beginPath(); C.moveTo(26*side,0); C.lineTo(34*side,-2); C.stroke();
@@ -287,7 +320,6 @@ export function kitten(j,x,y,size) {
   }
   if(happy) ellipse(0,7,3.4,2.9,'#ed5980');
   poly([[-3.4,0],[3.4,0],[0,3.6]],ink);
-  C.restore();
 }
 
 // Motifs use the same normalized coordinates in previews, trails and bursts.

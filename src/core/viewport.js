@@ -3,9 +3,38 @@ const W = 360,
   TOP = 163,
   LINE = 215,
   FLOOR = 663;
-let quality = 3;
+let quality = 0, autoCap = 2, lightFrames = 0;
+export function resetAutoQuality() {
+  lightFrames = 0;
+  if (!quality && autoCap !== 2) {
+    autoCap = 2;
+    resizeBuffer();
+  }
+}
+export function adaptQuality(items, vortex) {
+  if (quality) return;
+  // Lower the backing resolution before drawing a busy scene. Require
+  // sustained headroom to avoid reallocating on consecutive merges.
+  let load = items.length + (vortex ? 18 : 0);
+  for (const j of items) if (j.r >= 65) load += 5;
+  const target = load >= 48 ? 1 : load >= 24 ? 1.5 : 2;
+  if (target === autoCap) {
+    lightFrames = 0;
+    return;
+  }
+  if (target > autoCap && ++lightFrames < 120) return;
+  lightFrames = 0;
+  autoCap = target;
+  resizeBuffer();
+}
+export function particleBudget() {
+  const cap = quality || autoCap;
+  return cap === 1 ? 64 : cap === 1.5 ? 96 : cap === 2 ? 128 : 200;
+}
 export function setQuality(cap) {
   quality = cap;
+  autoCap = 2;
+  lightFrames = 0;
   fit();
 }
 const $ = (id) => document.getElementById(id),
@@ -33,7 +62,6 @@ export function useWidth(value = originalWidth) {
 export const toolCenter = i => L + 30 + 51 * i;
 let S;
 function fit() {
-  const DPR = Math.min(devicePixelRatio || 1, quality);
   S = Math.min((innerWidth - 8) / (viewWidth - 8), availableHeight() / H);
   document.documentElement.style.setProperty('--game-width', W * S + 'px');
   main.style.setProperty('--field-width', (viewWidth - 8) * S + 'px');
@@ -41,8 +69,13 @@ function fit() {
   main.style.height = H * S + 'px';
   cv.style.width = viewWidth * S + 'px';
   cv.style.left = -extra * S + 'px';
-  cv.width = Math.round(viewWidth * S * DPR);
-  cv.height = Math.round(H * S * DPR);
+  resizeBuffer();
+}
+function resizeBuffer() {
+  const DPR = Math.min(devicePixelRatio || 1, quality || autoCap);
+  const w = Math.round(viewWidth * S * DPR), h = Math.round(H * S * DPR);
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
 }
 function beginFrame() {
   ctx.setLineDash([]);

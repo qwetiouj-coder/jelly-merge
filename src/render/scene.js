@@ -10,7 +10,7 @@ import { reflections } from './jungle.js';
 import { goal, places, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
 import { bestFor, toolCount, reduced } from '../core/storage.js';
-import { L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
+import { resetAutoQuality, particleBudget, adaptQuality, L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
@@ -21,6 +21,7 @@ import { trails, afterglow, drawHeart } from './sparkles.js';
 import { rewards, drawUltra } from './rewards.js';
 
 function scenery() {
+  resetAutoQuality();
   syncTiles(null);
   // Drop the previous world's meshes when leaving play, even if the
   // next scene never draws a pile (e.g. returning to the level map).
@@ -122,6 +123,7 @@ function drawPile() {
 }
 
 function render() {
+  adaptQuality(session.items, session.vortex);
   beginFrame();
   C.save();
   shakeField(session.engine.wild);
@@ -180,7 +182,12 @@ function render() {
   buttons();
   if (!session.finishing) lossClock();
   // Particles and expanding rings
+  // Cull only decorative sparks. Keep RNG consumption and all merge
+  // rings independent of display resolution.
+  const budget = particleBudget();
+  let sparks = 0;
   if (!reduced.matches) for (const p of session.effects) {
+    if (p.k === 0 && p.variant !== undefined && ++sparks > budget) continue;
     ctx.globalAlpha = Math.max(0, p.l);
     if (p.k === 2) {
       ctx.strokeStyle = p.c;

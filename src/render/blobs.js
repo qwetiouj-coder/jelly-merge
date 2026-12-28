@@ -319,6 +319,7 @@ function draw(j, k = 1) {
       C.textBaseline = 'alphabetic';
       m = C.measureText(str);
       C.restore();
+      if (metrics.size >= 32) metrics.delete(metrics.keys().next().value);
       metrics.set(str, m);
     }
     sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40);
@@ -455,7 +456,7 @@ function draw(j, k = 1) {
       C.lineWidth = coat || candy || cosmic || alive ? 4.5 : 3;
       C.strokeStyle = coat ? (outfit === 'sakura' ? '#9a2860' : outfit === 'bakery' ? '#78333c' : '#3a215d') : candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
         P.tx === '#fff' || P.tx === '#fffef1' ? '#37105c' : '#ffffffcc';
-      if (plain && j.hub && session.items.length >= 12 && !screen.page && outlinedNumber(str, m, offset, fill)) {
+      if (plain && j.hub && (session.items.length >= 12 || str.length >= 4) && !screen.page && outlinedNumber(str, m, offset, fill)) {
         C.restore();
         return;
       }

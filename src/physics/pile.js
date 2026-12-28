@@ -19,8 +19,12 @@ function settle() {
   if (session.resting) return;
   let active = false;
   for (const j of session.items) {
-    if (!j.anchor) j.anchor = [j.x, j.y];
-    const dx = j.x - j.anchor[0], dy = j.y - j.anchor[1];
+    if (!j.anchor) {
+      j.anchor = true;
+      j.anchorX = j.x;
+      j.anchorY = j.y;
+    }
+    const dx = j.x - j.anchorX, dy = j.y - j.anchorY;
     // Sleeping during the split cooldown can suppress the next contact forever.
     if ((j.splitFrom && j.age <= SPLIT_DELAY) || j.age < 24 || dx*dx + dy*dy > 2.25 || j.vx*j.vx + j.vy*j.vy > 1.15**2) {
       active = true;
@@ -47,6 +51,7 @@ function settle() {
 
 // A merge or split can create a small body entirely inside a larger one.
 // Move the whole particle mesh together, preserving its velocity and shape.
+const candidates = [];
 function releaseTrapped() {
   let largest = 0, smallest = Infinity;
   for (const j of session.items) {
@@ -56,7 +61,10 @@ function releaseTrapped() {
   }
   // No possible containment if all radii are similar.
   if (smallest >= largest * .82) return;
-  const containers = session.items.length >= 16 ? session.items.filter(j => smallest < j.r * .82) : session.items;
+  const containers = session.items.length >= 16 ? candidates : session.items;
+  if (containers === candidates) {
+    for (const j of session.items) if (smallest < j.r * .82) candidates.push(j);
+  }
   let walls;
   for (const small of session.items) {
     if (small.ice || small.gold || small.suspended || small.stuck || small.r >= largest * 0.82) continue;
@@ -106,6 +114,7 @@ function releaseTrapped() {
       break;
     }
   }
+  candidates.length = 0;
 }
 // Compressed spokes push the free rim outwards. Keep the hub solid and
 // relax the mesh back to its original shape when the load is removed.

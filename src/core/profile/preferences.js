@@ -13,7 +13,7 @@ export function createPreferences({ readValue, saveValue }) {
     musicLast: volume(settings?.musicLast) || 100, effectsLast: volume(settings?.effectsLast) || 100,
     vibration: settings?.vibration !== false,
     lessEffects: settings?.lessEffects === true,
-    quality: [1, 2, 3].includes(settings?.quality) ? settings.quality : 3,
+    quality: [0, 1, 2, 3].includes(settings?.quality) ? settings.quality : 0,
   };
   const saveOptions = () => saveValue('jelly.options', options);
 
