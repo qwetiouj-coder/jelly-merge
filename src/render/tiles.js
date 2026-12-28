@@ -30,12 +30,20 @@ function expression(j, outfit) {
     (j.asleep ? 4 : 0) | (session.danger && j.top < 240 ? 8 : 0);
 }
 
-function matches(t, j, x, y, w, h, phase, outfit) {
+function matches(t, j, x, y, w, h, phase, outfit, fitted) {
   if (phase !== t.phase || outfit !== t.outfit || j.v !== t.value ||
       Math.abs(w - t.w) > 1 || Math.abs(h - t.h) > 1) return false;
   const q = j.textPose;
   if (Math.abs(q.x - x - t.dx) > .65 || Math.abs(q.y - y - t.dy) > .65 ||
       Math.abs(q.sx - t.sx) > .012 || Math.abs(q.sy - t.sy) > .012) return false;
+  if (fitted) {
+    if (t.edge?.length !== fitted.length*2) return false;
+    for (let i=0; i<fitted.length; i++) {
+      const dx=fitted[i][0]-x-t.edge[2*i], dy=fitted[i][1]-y-t.edge[2*i+1];
+      if (dx*dx+dy*dy > .81) return false;
+    }
+    return true;
+  }
   if (j.hard) return true;
   if (t.points.length !== j.skin.length * 2) return false;
   // Compare against the last raster, not the last frame, to bound drift.
@@ -46,13 +54,13 @@ function matches(t, j, x, y, w, h, phase, outfit) {
   return true;
 }
 
-export function paintTile(j, outfit, x, y, w, h, paint) {
+export function paintTile(j, outfit, x, y, w, h, paint, fitted) {
   const cat = outfit === 'kittens';
   if (!j.hard && !j.skin) return paint();
   const scale = cv.width / viewWidth, scaleY = cv.height / H;
   const phase = Math.min(w,h) >= 25 ? expression(j, outfit) : null;
   let t = tiles.get(j);
-  if (!t || t.scale !== scale || t.scaleY !== scaleY || !matches(t,j,x,y,w,h,phase,outfit)) {
+  if (!t || t.scale !== scale || t.scaleY !== scaleY || !matches(t,j,x,y,w,h,phase,outfit,fitted)) {
     // A fast-changing mesh rarely survives a frame. Reuse matching tiles
     // even during vortex motion, but draw misses directly while in flight.
     if (!j.hard && !session.resting && (session.vortex || j.vx*j.vx + j.vy*j.vy > 4)) return paint();
@@ -74,7 +82,13 @@ export function paintTile(j, outfit, x, y, w, h, paint) {
       t = { canvas, g, width, height, points: new Float32Array(j.parts.length*2) };
       tiles.set(j,t);
     }
-    if (!j.hard) for (let i=0; i<j.skin.length; i++) {
+    if (fitted) {
+      if (t.edge?.length !== fitted.length*2) t.edge=new Float32Array(fitted.length*2);
+      for (let i=0; i<fitted.length; i++) {
+        t.edge[2*i]=fitted[i][0]-x;
+        t.edge[2*i+1]=fitted[i][1]-y;
+      }
+    } else if (!j.hard) for (let i=0; i<j.skin.length; i++) {
       t.points[i*2] = j.skin[i].x-x;
       t.points[i*2+1] = j.skin[i].y-y;
     }

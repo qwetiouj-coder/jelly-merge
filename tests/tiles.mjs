@@ -115,3 +115,19 @@ j.skin[0].y += 4;
 paint();
 assert.equal(paints,initial+1,'vortex deformation remains visible');
 console.log('Auto resolution, recovery, manual override and vortex cache passed');
+
+// A neighbour can arrive or disappear while this blob's mesh stays still.
+s.vortex = 0;
+s.outfit = 'bakery';
+const edge = [[10,66],[60,22],[110,66],[60,116]];
+function paintCake() {
+  paintTile(j,s.outfit,60,66,100,100,()=>{ paints++; },edge);
+}
+paintCake();
+const supported = paints;
+paintCake();
+assert.equal(paints,supported,'unchanged contact shape reuses its tile');
+edge[3][1] -= 8;
+paintCake();
+assert.equal(paints,supported+1,'repaint after losing support');
+console.log('Contact-dependent tile invalidation passed');

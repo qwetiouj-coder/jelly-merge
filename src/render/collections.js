@@ -85,7 +85,7 @@ function expression(i) {
   }
   if(i===9) { star(34,-29,7,'#fff'); star(-33,-23,6,'#fff'); }
 }
-function rugby() {
+function rugby(bleed) {
   C.save();
   C.rotate(-.43);
   // Taper both noses, preserving a broad leather panel under the number.
@@ -93,13 +93,18 @@ function rugby() {
   C.bezierCurveTo(-43,-31,30,-48,49,0);
   C.bezierCurveTo(43,31,-30,48,-49,0);
   C.closePath();
-  C.fillStyle=grad(-32,65,'#ffb875','#d3713d','#973d22','#642131');
-  C.fill(); C.strokeStyle='#632139'; C.lineWidth=2.5; C.stroke(); C.clip();
+  C.fillStyle=grad(bleed ? -37 : -32,bleed ? 87 : 65,'#ffb875','#d3713d','#973d22','#642131');
+  if (bleed) C.fillRect(-75,-75,150,150);
+  else {
+    C.fill(); C.strokeStyle='#632139'; C.lineWidth=2.5; C.stroke(); C.clip();
+  }
   curve('#793325',2,-50,0,0,-24,50,0);
   curve('#ffbe8077',1.2,-50,2,0,-21,50,2);
   for(const side of [-1,1]) {
-    curve('#fff2d6',7,side*33,-29,side*22,0,side*33,29);
-    curve('#92371e',1.4,side*39,-29,side*28,0,side*39,29);
+    const end=bleed ? 58 : 29;
+    const edge=bleed ? 44 : 33;
+    curve('#fff2d6',7,side*edge,-end,side*(55-edge),0,side*edge,end);
+    curve('#92371e',1.4,side*(edge+6),-end,side*(61-edge),0,side*(edge+6),end);
   }
   curve('#71321b',5,-16,-13,0,-17,16,-13);
   curve('#fff4d1',2.4,-16,-14,0,-18,16,-14);
@@ -111,8 +116,8 @@ function rugby() {
   oval(-10,-24,12,2.1,'#fff6d999',-.14);
   C.restore();
 }
-function sports(i) {
-  if(i===6) return rugby();
+function sports(i, bleed) {
+  if(i===6) return rugby(bleed);
   C.save();
   const ink='#19273e';
   if(i===0) { // orange table tennis ball
