@@ -5,12 +5,15 @@ import { C, dot } from './drawing.js';
 
 const ink = '#3e214b';
 const now = () => Math.floor(time.now * 6);
+// A full sweep of the aim moves a kitten's catchlights by 2.4% of its width.
+export const gaze = () => input.aim ? Math.round(input.dx * 8) : 0;
 // The resting-pile texture only needs rebuilding during a blink or reaction.
 export function facePhase() {
-  if (!s.faces || reduced.matches) return 0;
-  let key = 0;
+  if (!s.faces) return 0;
+  let key = s.outfit === 'kittens' ? gaze() : 0;
   for (const j of s.items) {
-    if (j.emoteUntil > time.now || blinking(j)) key = (key * 67 + j.id) | 0;
+    const state = (j.emoteUntil > time.now ? 1 : 0) | (blinking(j) ? 2 : 0);
+    if (state) key = (key * 67 + j.id * 4 + state) | 0;
   }
   return key;
 }

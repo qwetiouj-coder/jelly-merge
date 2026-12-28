@@ -1,3 +1,4 @@
+import { paintTile, outlinedNumber } from './tiles.js';
 import { ears, kitten, pattern, skinColors } from './cosmetics.js';
 import { reduced } from '../core/storage.js';
 import { candyEdge, sweet, cane, present } from './winter.js';
@@ -305,145 +306,168 @@ function draw(j, k = 1) {
     j.textPose = null;
     return;
   }
-  C.save();
-  if (cat) ears(h,x,y,w,b,coat);
-  if (planet && j.v === 256) saturn(x, y, w, b, false);
-  if (j.rain) C.globalAlpha *= 0.48;
-  path(h);
-  C.fillStyle = j.wild
-    ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
-    : coat ? grad(top, b, ...coat) : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
-  C.fill();
-  C.strokeStyle = coat ? coat[2] : candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
-  C.lineWidth = 2;
-  C.stroke();
-  C.clip();
-  if (coat) pattern(outfit, j.v, left, top, w, b);
-  if (candy) sweet(j.v, left, top, w, b);
-  if (planet) planetTexture(j.v, left, top, w, b);
-  if (j.hard && !candy) {
-    C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
-    C.lineWidth = 9 * k;
-    C.stroke();
-  }
-  C.strokeStyle = '#ffffff65';
-  C.lineWidth = 4;
-  C.stroke();
-  if (planet && j.v === 256) {
-    C.restore();
-    C.save();
-    saturn(x, y, w, b, true);
-    path(h);
-    C.clip();
-  }
-  if (!planet) {
-    C.beginPath();
-    C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
-    C.fillStyle = '#fffe';
-    C.fill();
-    dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
-    C.beginPath();
-    C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
-    C.fillStyle = '#ffffff59';
-    C.fill();
-    if (cosmic && w > 26) {
-      star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
-      star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
-      dot(x + w * .17, y + b * .32, w * .02, '#fff');
-      dot(x - w * .15, y - b * .29, w * .014, '#fff');
-    }
-  }
-  // Подбираем размер надписи внутри контура, учитывая сжатие по обеим осям.
-  if (j.rain) {
-    C.restore();
-    return;
-  }
-  if (j.wild) {
-    star(x, y, w * 0.31, '#633693');
-    star(x, y, w * 0.24, 'white');
-    C.restore();
-    return;
-  }
-  if (j.gray) {
-    C.restore();
-    return;
-  }
-  const str = j.masked ? '?' : String(j.v);
-  C.font = '700 40px Oswald,sans-serif';
-  C.textBaseline = 'alphabetic';
-  let m = metrics.get(str);
-  if (!m) {
-    m = C.measureText(str);
-    metrics.set(str, m);
-  }
-  let sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40),
-    sy = Math.min((b * 0.54) / 40, sx * 1.14);
-  sx = Math.min(sx, sy * 1.16);
-  // Keep tiny next-shot previews and mystery blocks numeric.
+  // Fit and smooth every frame, including frames that reuse the same pixels.
   const alive = (cat || j.portraitMode || outfit === 'live') && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
-  if (alive) {
-    const size = Math.min(w, b) * (j.shape === 'triangle' || j.shape === 'star' ? .74 : 1);
-    if (cat) kitten(j, x, y - size * .13, size);
-    else face(j, x, y - size * .145, size);
-    sx *= .78;
-    sy *= .78;
-  }
+  const str = j.masked ? '?' : String(j.v);
   const cy = y + b * (alive ? .174 : .038);
-  // For convex shapes, the polygon joining the curve endpoints is
-  // inside the quadratic path. Only borderline cases need Canvas hit tests.
-  const a = m.width * sx * 0.52, d = sy * 16;
-  if (j.shape === 'star' || j.pull || j.poke || !fits(h, x, cy, a, d)) {
-    path(h);
-    for (let i = 0; i < 9; i++) {
-      const a = m.width * sx * 0.52,
-        d = sy * 16;
-      if (
-        [-a, a].every((u) =>
-          [-d, d].every((v) =>
-            C.isPointInPath(((x + u + extra) * cv.width) / viewWidth, ((cy + v) * cv.height) / H),
-          ),
+  let m, sx, sy;
+  if (!j.rain && !j.wild && !j.gray) {
+    m = metrics.get(str);
+    if (!m) {
+      C.save();
+      C.font = '700 40px Oswald,sans-serif';
+      C.textBaseline = 'alphabetic';
+      m = C.measureText(str);
+      C.restore();
+      metrics.set(str, m);
+    }
+    sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40);
+    sy = Math.min((b * 0.54) / 40, sx * 1.14);
+    sx = Math.min(sx, sy * 1.16);
+    if (alive) {
+      sx *= .78;
+      sy *= .78;
+    }
+    // For convex shapes, the polygon joining the curve endpoints is
+    // inside the quadratic path. Only borderline cases need Canvas hit tests.
+    const a = m.width * sx * 0.52, d = sy * 16;
+    if (j.shape === 'star' || j.pull || j.poke || !fits(h, x, cy, a, d)) {
+      path(h);
+      for (let i = 0; i < 9; i++) {
+        const a = m.width * sx * 0.52,
+          d = sy * 16;
+        if (
+          [-a, a].every((u) =>
+            [-d, d].every((v) =>
+              C.isPointInPath(((x + u + extra) * cv.width) / viewWidth, ((cy + v) * cv.height) / H),
+            ),
+          )
         )
-      )
-        break;
-      sx *= 0.92;
-      sy *= 0.92;
+          break;
+        sx *= 0.92;
+        sy *= 0.92;
+      }
+    }
+    if (j.hub) {
+      if (!j.textPose) j.textPose = { x, y: cy, sx, sy };
+      const q = j.textPose,
+        d = Math.hypot(x - q.x, cy - q.y);
+      if (d > 0.45) {
+        const f = clamp(0.22 + (d - 1) * 0.26, 0.22, 1);
+        q.x += (x - q.x) * f;
+        q.y += (cy - q.y) * f;
+      }
+      for (const k of ['sx', 'sy']) {
+        const diff = (k === 'sx' ? sx : sy) - q[k];
+        if (Math.abs(diff) > 0.009) q[k] += diff * (diff < -0.08 ? 0.8 : 0.21);
+      }
     }
   }
-  if (j.hub) {
-    if (!j.textPose) j.textPose = { x, y: cy, sx, sy };
-    const q = j.textPose,
-      d = Math.hypot(x - q.x, cy - q.y);
-    if (d > 0.45) {
-      const f = clamp(0.22 + (d - 1) * 0.26, 0.22, 1);
-      q.x += (x - q.x) * f;
-      q.y += (cy - q.y) * f;
-    }
-    for (const k of ['sx', 'sy']) {
-      const diff = (k === 'sx' ? sx : sy) - q[k];
-      if (Math.abs(diff) > 0.009) q[k] += diff * (diff < -0.08 ? 0.8 : 0.21);
-    }
-    C.translate(q.x, q.y);
-    C.scale(q.sx, q.sy);
-  } else {
-    C.translate(x, cy);
-    C.scale(sx, sy);
+  if (plain && j.hub && k === 1 && j.sc === 1 && !j.poke && !j.pull && !screen.page &&
+      session.items.length >= 12 && !(planet && j.v === 256) && j.shape !== 'star') {
+    return paintTile(j, outfit, x, y, w, b, paint);
   }
-  C.textAlign = 'center';
-  C.textBaseline = 'alphabetic';
-  const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  if (coat || alive || candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
-    C.lineJoin = 'round';
-    C.lineWidth = coat || candy || cosmic || alive ? 4.5 : 3;
-    C.strokeStyle = coat ? (outfit === 'sakura' ? '#9a2860' : outfit === 'bakery' ? '#78333c' : '#3a215d') : candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
-      P.tx === '#fff' || P.tx === '#fffef1' ? '#37105c' : '#ffffffcc';
-    C.strokeText(str, 0, offset);
-  } else {
-    C.fillStyle = '#ffffff68';
-    C.fillText(str, 0, offset + 2);
+  paint();
+
+  function paint() {
+    C.save();
+    if (cat) ears(h,x,y,w,b,coat);
+    if (planet && j.v === 256) saturn(x, y, w, b, false);
+    if (j.rain) C.globalAlpha *= 0.48;
+    path(h);
+    C.fillStyle = j.wild
+      ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
+      : coat ? grad(top, b, ...coat) : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
+    C.fill();
+    C.strokeStyle = coat ? coat[2] : candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
+    C.lineWidth = 2;
+    C.stroke();
+    C.clip();
+    if (coat) pattern(outfit, j.v, left, top, w, b);
+    if (candy) sweet(j.v, left, top, w, b);
+    if (planet) planetTexture(j.v, left, top, w, b);
+    if (j.hard && !candy) {
+      C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
+      C.lineWidth = 9 * k;
+      C.stroke();
+    }
+    C.strokeStyle = '#ffffff65';
+    C.lineWidth = 4;
+    C.stroke();
+    if (planet && j.v === 256) {
+      C.restore();
+      C.save();
+      saturn(x, y, w, b, true);
+      path(h);
+      C.clip();
+    }
+    if (!planet) {
+      C.beginPath();
+      C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
+      C.fillStyle = '#fffe';
+      C.fill();
+      dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
+      C.beginPath();
+      C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
+      C.fillStyle = '#ffffff59';
+      C.fill();
+      if (cosmic && w > 26) {
+        star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
+        star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
+        dot(x + w * .17, y + b * .32, w * .02, '#fff');
+        dot(x - w * .15, y - b * .29, w * .014, '#fff');
+      }
+    }
+    if (j.rain) {
+      C.restore();
+      return;
+    }
+    if (j.wild) {
+      star(x, y, w * 0.31, '#633693');
+      star(x, y, w * 0.24, 'white');
+      C.restore();
+      return;
+    }
+    if (j.gray) {
+      C.restore();
+      return;
+    }
+    if (alive) {
+      const size = Math.min(w, b) * (j.shape === 'triangle' || j.shape === 'star' ? .74 : 1);
+      if (cat) kitten(j, x, y - size * .13, size);
+      else face(j, x, y - size * .145, size);
+    }
+    C.font = '700 40px Oswald,sans-serif';
+    if (j.hub) {
+      const q = j.textPose;
+      C.translate(q.x, q.y);
+      C.scale(q.sx, q.sy);
+    } else {
+      C.translate(x, cy);
+      C.scale(sx, sy);
+    }
+    C.textAlign = 'center';
+    C.textBaseline = 'alphabetic';
+    const offset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const fill = coat || candy || cosmic || alive ? '#fff' : P.tx;
+    if (coat || alive || candy || cosmic || j.cursed || j.masked || j.gold || j.ice || str.length >= 4) {
+      C.lineJoin = 'round';
+      C.lineWidth = coat || candy || cosmic || alive ? 4.5 : 3;
+      C.strokeStyle = coat ? (outfit === 'sakura' ? '#9a2860' : outfit === 'bakery' ? '#78333c' : '#3a215d') : candy ? '#59153d' : cosmic ? '#312063' : alive ? '#382057' :
+        P.tx === '#fff' || P.tx === '#fffef1' ? '#37105c' : '#ffffffcc';
+      if (plain && j.hub && session.items.length >= 12 && !screen.page && outlinedNumber(str, m, offset, fill)) {
+        C.restore();
+        return;
+      }
+      C.strokeText(str, 0, offset);
+    } else {
+      C.fillStyle = '#ffffff68';
+      C.fillText(str, 0, offset + 2);
+    }
+    C.fillStyle = fill;
+    C.fillText(str, 0, offset);
+    C.restore();
   }
-  C.fillStyle = coat || candy || cosmic || alive ? '#fff' : P.tx;
-  C.fillText(str, 0, offset);
-  C.restore();
 }
 
 export { draw, inside, outline, path, poke, smoothSkin };

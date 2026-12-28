@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { setupBrowser } from './helpers/browser.mjs';
+
+const { node } = setupBrowser();
+const loaded = [], canvases = [];
+let labels = 0, paints = 0, blits = 0;
+document.fonts = { addEventListener(_, fn) { loaded.push(fn); } };
+document.createElement = () => {
+  const g = {
+    setTransform() {}, resetTransform() {}, clearRect() {},
+    strokeText() { labels++; }, fillText() {},
+  };
+  const canvas = { getContext: () => g };
+  canvases.push(canvas);
+  return canvas;
+};
+node.drawImage = () => { blits++; };
+const { session: s, input, time } = await import('../src/core/state.js');
+const { syncTiles, paintTile, outlinedNumber } = await import('../src/render/tiles.js');
+const { facePhase, blinking } = await import('../src/render/faces.js');
+const { setQuality } = await import('../src/core/viewport.js');
+
+const j = {
+  id: 1, v: 16384, parts: [{}], skin: [{ x: 10, y: 30 }],
+  textPose: { x: 60, y: 66, sx: 1, sy: 1 },
+};
+s.items = [j];
+s.outfit = 'kittens';
+s.faces = true;
+syncTiles(s.items);
+function paint() {
+  paintTile(j, s.outfit, 60, 60, 100, 100, () => { paints++; });
+}
+paint();
+paint();
+assert.equal(paints, 1);
+assert.equal(blits, 2);
+j.skin[0].x += .5;
+paint();
+assert.equal(paints, 1);
+j.skin[0].x += .5;
+paint();
+assert.equal(paints, 2, 'compare deformation with the last painted mesh');
+const original = facePhase();
+input.aim = true;
+input.dx = 1;
+paint();
+assert.notEqual(facePhase(), original);
+assert.equal(paints, 3);
+const blink = blinking(j);
+for (let i = 0; i < 30 && blinking(j) === blink; i++) time.now += 1/6;
+paint();
+assert.equal(paints, 4, 'blink');
+j.emoteUntil = time.now + 1;
+paint();
+assert.equal(paints, 5, 'reaction');
+s.outfit = 'sakura';
+paint();
+j.textPose.sx += .1;
+paint();
+assert.equal(paints, 7);
+globalThis.devicePixelRatio = 2;
+setQuality(2);
+paint();
+assert.equal(paints, 8, 'resize');
+assert.deepEqual(structuredClone(j), j);
+syncTiles([]);
+assert.ok(canvases.every(c => c.width === 0 && c.height === 0));
+
+function number() {
+  assert.ok(outlinedNumber('16384', { width: 100 }, 15, 'white'));
+}
+number();
+number();
+assert.equal(labels, 1);
+node.strokeStyle = '#abcdef';
+number();
+assert.equal(labels, 2);
+for (const fn of loaded) fn();
+number();
+assert.equal(labels, 3, 'font change');
+console.log('Shape, gaze, blink, emote, outfit, label, resize and cleanup passed');
