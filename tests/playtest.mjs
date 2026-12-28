@@ -55,7 +55,22 @@ function aim(blindX, trial) {
   node.onpointerdown(e);
   node.onpointerup({...e,clientX:target+dx,clientY:precise?268:153});
 }
+// Optional fixed-duration probes. Count actual first-contact merges rather
+// than treating every drag as a successful hit.
+const probe = process.env.ENDLESS_SECONDS !== undefined;
+const seconds = Number(process.env.ENDLESS_SECONDS ?? 300);
+assert.ok(Number.isSafeInteger(seconds) && seconds>0);
+let direct = 0;
+if (probe) {
+  const {rewards} = await import('../src/render/rewards.js');
+  const merge = rewards.merge;
+  rewards.merge = function(...args) {
+    if (args[6]) direct++;
+    return merge.apply(this,args);
+  };
+}
 function attempt(mode, trial) {
+  direct = 0;
   let seed=127+mode*731+trial*569;
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   // Independent tap positions never consume the game RNG.
@@ -64,7 +79,9 @@ function attempt(mode, trial) {
   time.now=0;
   reset();
   let end, next=0, stop=0;
-  for(let i=0;i<18000&&!end;i++) {
+  const limit = mode === 0 ? seconds*60 : 18000;
+  let peak=0;
+  for(let i=0;i<limit&&!end;i++) {
     if(s.finishing) {s.ultra.fast=true; stop ||= i;}
     else if(s.current && i>=next && !s.engine.wild?.swap){
       const blindX=28+304*((taps=Math.imul(taps,1664525)+1013904223>>>0)/4294967296);
@@ -72,13 +89,26 @@ function attempt(mode, trial) {
       next=i+interval;
     }
     end=tick();
+    if (mode===0 && probe) {
+      peak=Math.max(peak,s.items.length);
+      if ((i+1)%1800===0 || end || i===limit-1) {
+        assert.equal(s.boostersUsed,0);
+        assert.equal(s.runGems,2*Math.floor(s.score/10000));
+        console.log([strategy,trial,((stop||i+1)/60).toFixed(1),end?'loss':s.finishing?'finale':'active',
+          s.shots,s.score,s.bestBlob,s.items.length,peak,direct,s.clearIndex,s.runGems,Number(s.mixedShapes)].join(','));
+      }
+    }
   }
   assert.ok(Number.isFinite(s.score) && s.shots>0);
   assert.equal(s.boostersUsed,0);
+  if (!mode && probe) return;
   return [mode,trial,end==='win'?'win':!end?'timeout':s.outOfMoves?'moves':'line',s.shots,
     ((stop || 18000)/60).toFixed(1),s.score,s.bestBlob,goal(mode),interval].join(',');
 }
 // node tests/playtest.mjs [seed index] [level numbers...]
 const levels=process.argv.slice(3).map(Number);
 if(!levels.length) for(let m=1;m<=lastLevel;m++) levels.push(m);
-for(const m of levels) console.log(attempt(m,Number(process.argv[2]||0)));
+for(const m of levels) {
+  const result=attempt(m,Number(process.argv[2]||0));
+  if(result) console.log(result);
+}

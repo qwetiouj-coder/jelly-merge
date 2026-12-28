@@ -99,3 +99,35 @@ for(const [v,scale,core] of [[64,1,.44],[128,1,.5],[1024,1.08,.65],[16384,1.25,.
   assert.equal(j.hub.circleRadius,j.r*core);
 }
 console.log('Passed gem rewards, checkpoint replay, sweep and finale, scale and core sizes');
+
+// Real contacts and scoring, including a passive cascade after a direct hit.
+const {touch, doMerges} = await import('../src/play/merges.js');
+const {COMBO_WINDOW, nextCombo}=await import('../src/core/balance.js');
+function mergePair(precise) {
+  const a=createBlob(100,400,4), b=createBlob(140,400,4);
+  addBody(a);
+  addBody(b);
+  a.age=b.age=10;
+  if (precise) a.shotId=1;
+  touch({bodyA:a.hub,bodyB:b.hub});
+  doMerges();
+}
+reset();
+for(let i=1;i<=7;i++){
+  mergePair(false);
+  assert.equal(s.combo,Math.min(i,6));
+}
+for(const expected of [8,10,12,12]){
+  const before=s.score;
+  mergePair(true);
+  assert.equal(s.combo,expected);
+  assert.equal(s.score-before,12*expected);
+  mergePair(false);
+  assert.equal(s.combo,expected);
+  assert.equal(s.score-before,20*expected);
+}
+assert.equal(nextCombo(s,COMBO_WINDOW,true),1);
+assert.equal(nextCombo({mode:1,combo:6},.1,false),7);
+assert.equal(nextCombo({mode:0,combo:6,blitz:true},.1,true),7);
+assert.equal(nextCombo({mode:0,combo:11},.1,true),12);
+console.log('Endless direct hits, cascade continuity, cap and reset passed');
