@@ -17,7 +17,6 @@ const fur = [
   ['#ece8ff','#b693e8','#68459f'], ['#ffedd4','#cb8c6b','#904535'],
   ['#e1fff9','#88e3d8','#25899b'], ['#fff5ea','#ff9372','#d04a3a']
 ];
-const ice = ['#ff6aab','#71354b','#8e6bdf','#6bd7eb','#f76e68','#99d96e','#fff4ba','#bf7540'];
 const stones = [
   ['#d4ffff','#17dcff','#284cdb'], ['#ffebfc','#ff538e','#b10954'],
   ['#fff6ff','#b06aff','#6023c9'], ['#c5ffed','#0de9a2','#0c9485'],
@@ -28,7 +27,7 @@ const colors = ['#ff5a9a','#46caff','#ffba26','#a67bff','#39e0bc','#ff7158','#f4
 const index = value => Math.max(0, Math.round(Math.log2(value)) - 1) % 8;
 const palettes = {sakura:pink, kittens:fur, jewels:stones};
 export function skinColors(id, value) {
-  if (id === 'bakery') return ['#ffe5a0','#fda748','#b45524'];
+  if (id === 'bakery') return ['#fff1ae','#ffbe55','#c05b22'];
   return palettes[id]?.[index(value)];
 }
 
@@ -97,51 +96,101 @@ function blossoms(i) {
   }
   C.restore();
 }
-function pastry(i) {
-  const frosting = ice[i], kind = i%3;
+// Each glaze has its own highlight, body and shaded edge.
+const glazes = [
+  ['#ffb4cc','#ff619e','#d52669'], ['#b86852','#76362e','#491e29'],
+  ['#d4b8ff','#996af3','#6535bc'], ['#a7f9fa','#3bcce1','#108aad'],
+  ['#ffaca8','#fb525d','#bf2440'], ['#d6f799','#8fd552','#4c943e'],
+  ['#fffdf5','#ffefbc','#f9b851'], ['#ffcf80','#e58533','#a54c20'],
+];
+function sprinkle(x,y,a,color) {
   C.save();
-  C.rotate(-.28);
-  if (kind === 1) {
-    // A filled éclair with a border of custard and contrasting drizzle.
-    C.fillStyle='#ffefbc'; C.beginPath(); C.roundRect(-58,-31,116,66,33); C.fill();
-    C.fillStyle=frosting; C.beginPath(); C.roundRect(-58,-35,116,64,32); C.fill();
-    C.lineCap='round'; C.lineWidth=4.5;
-    C.strokeStyle = i === 1 ? '#ffddb3' : '#fff8ee';
-    C.beginPath();
-    for(let n=-44;n<44;n+=18) {
-      C.moveTo(n,-34); C.bezierCurveTo(n+23,-18,n-16,15,n+5,28);
-    }
-    C.stroke();
-    ellipse(0,-20,35,3.5,'#fff4');
-  } else if (kind === 2) {
-    C.fillStyle=frosting;
-    C.beginPath(); C.moveTo(-58,-60); C.lineTo(58,-60); C.lineTo(58,0);
-    for(let n=48;n>=-48;n-=16) {
-      const y=20+12*Math.sin(n+i);
-      C.bezierCurveTo(n+9,y,n-7,y+6,n-7,3);
-    }
-    C.closePath(); C.fill();
-    ellipse(0,24,46,3,'#ffedb9');
-  } else {
-    C.fillStyle='#c55627'; C.beginPath(); C.arc(0,2,44,0,7); C.fill();
-    C.beginPath();
-    for(let n=0;n<70;n++) {
-      const a=n*Math.PI/35, r=43+2*Math.cos(a*9+i);
-      C.lineTo(r*Math.cos(a),r*Math.sin(a)-2);
-    }
-    C.closePath(); C.fillStyle=frosting; C.fill();
-    dot(0,1,16,'#a84136'); dot(0,3,14,'#713726');
-    ellipse(0,-30,18,5,'#ffffff5e');
+  C.translate(x,y);
+  C.rotate(a);
+  C.beginPath();
+  C.roundRect(-3.3,-1.45,6.6,2.9,1.45);
+  C.fillStyle=color;
+  C.fill();
+  ellipse(-.7,-.6,1.8,.36,'#ffffff8c');
+  C.restore();
+}
+
+function donut(i, icing) {
+  const rim = glazes[i][2];
+  // A continuous, slightly uneven edge leaves the baked dough visible.
+  C.beginPath();
+  for(let n=0;n<128;n++) {
+    const a=n*Math.PI/64;
+    const r=42+1.35*Math.cos(8*a+i)+.7*Math.sin(5*a);
+    C.lineTo(Math.cos(a)*r,Math.sin(a)*r-2);
   }
-  for(let n=0;n<24;n++) {
-    const a=2.4*n+i, r=24+n%4*4;
-    const x=Math.cos(a)*r,y=Math.sin(a)*r;
-    if ((kind===2 && y>3) || (kind===1 && (Math.abs(y)>26 || n%2))) continue;
-    C.save(); C.translate(x,y); C.rotate(n*1.6+i);
-    C.beginPath(); C.roundRect(-4,-1.7,8,3.4,1.6);
-    C.fillStyle=colors[(n+i)%colors.length]; C.fill();
-    C.restore();
+  C.closePath();
+  C.strokeStyle=rim; C.lineWidth=2; C.stroke();
+  C.fillStyle=icing; C.fill();
+  const hole=grad(-19,36,rim,'#faab47','#ffcd72');
+  ellipse(0,0,18,17,hole);
+  ellipse(0,1,14.7,13.7,grad(-13,28,'#692237','#a64b28','#d07634'));
+  // Keep the area behind wide numbers free of sprinkles.
+  const sprinkles = [[-9,-35,.42],[6,-32,-.28],[21,-28,.91],[30,20,-.5],
+    [16,28,.91],[0,33,-.18],[-18,28,-1.1],[-29,19,.4],[-31,-17,-.99]];
+  if (i===0) sprinkles.push([-34,1,.28],[34,-10,-.31],[33,7,1.22]);
+  const sugar=['#fffdf5','#ffdb51','#71324a','#ff4770','#58edf1'];
+  sprinkles.forEach(([x,y,a],n)=>sprinkle(x,y,a,sugar[(n+i)%sugar.length]));
+}
+
+function eclair(i, icing) {
+  C.rotate(-.23);
+  C.scale(.955,1);
+  C.beginPath(); C.roundRect(-49,-24,98,57,28); C.fillStyle='#be5a25'; C.fill();
+  C.beginPath(); C.roundRect(-49,-28,98,57,28);
+  C.fillStyle=grad(-28,57,'#ffb74c','#fff0ad','#fff9de','#ffd889'); C.fill();
+  C.beginPath(); C.roundRect(-48,-34,96,55,27.5);
+  C.strokeStyle=glazes[i][2]; C.lineWidth=2; C.stroke();
+  C.fillStyle=icing; C.fill();
+  C.clip();
+  C.lineCap='round';
+  for(let x=-42;x<=42;x+=17) {
+    C.beginPath(); C.moveTo(x-3,-38);
+    C.bezierCurveTo(x+19,-17,x-15,4,x+4,26);
+    C.lineWidth=4.8; C.strokeStyle='#53203533'; C.stroke();
+    C.lineWidth=3.4; C.strokeStyle=i===7?'#713331':'#fff1c9'; C.stroke();
   }
+  ellipse(-4,-25,28,2.4,'#ffffff38');
+}
+
+function cake(i, icing) {
+  // Sponge and filling follow the same shallow curve under the icing.
+  for (const [y,color] of [[15,'#cb612c'],[17,'#fff6d2'],[23,'#e4933a'],[25,'#ffbd50'],[32,'#fff1bb'],[36,'#f19534']]) {
+    C.beginPath(); C.moveTo(-54,y-5);
+    C.quadraticCurveTo(0,y+6,54,y-5); C.lineTo(54,52); C.lineTo(-54,52);
+    C.fillStyle=color; C.fill();
+  }
+  C.beginPath(); C.moveTo(-54,-52); C.lineTo(54,-52); C.lineTo(54,3);
+  C.bezierCurveTo(40,2,47,19,37,19);
+  C.bezierCurveTo(28,19,36,6,26,6);
+  C.bezierCurveTo(17,6,27,13,10,13);
+  C.bezierCurveTo(-3,13,1,8,-11,8);
+  C.bezierCurveTo(-23,8,-14,23,-25,23);
+  C.bezierCurveTo(-36,23,-26,5,-39,5);
+  C.lineTo(-54,7); C.closePath();
+  C.lineWidth=2; C.strokeStyle=glazes[i][2]; C.stroke();
+  C.fillStyle=icing; C.fill();
+  ellipse(-2,-30,14,4.7,'#72333940');
+  for(const [x,y,r] of [[-11,-31,5.6],[5,-31,6.5],[-3,-34,7.5]]) dot(x,y,r,'#fff6de');
+  dot(0,-37,6.2,grad(-43,12,'#ff9196','#f43053','#b30f43'));
+  dot(-2,-39,1.5,'white');
+  ellipse(7,-41,5,2.1,'#56af46',-.52);
+  sprinkle(26,-23,.62,'#fff6c1');
+  sprinkle(-33,-9,-.9,'#ffdd61');
+  sprinkle(37,-6,-.4,'#fffdf7');
+}
+
+function pastry(i) {
+  C.save();
+  const icing=grad(-44,84,...glazes[i]);
+  if (i%3===0) donut(i,icing);
+  else if (i%3===1) eclair(i,icing);
+  else cake(i,icing);
   C.restore();
 }
 function gem(i) {
