@@ -2,6 +2,20 @@ import { ocean, jungle, chapterSize, campaignMaxStars } from './chapters.js';
 import { bestFor, campaignStats, candyUnlocked, chapterCount, collectReward, cosmicUnlocked,
   readValue, rewardHistory, saveValue, skinUnlocked } from './storage.js';
 
+import { calendarDay, dailyPrize, streakFor } from './daily.js';
+
+export function completeDaily(day) {
+  const history = rewardHistory();
+  if (day !== calendarDay() || history.lastDaily > day) return {expired:true};
+  if (history.lastDaily === day) return {repeat:true, streak:history.dailyStreak};
+  history.dailyStreak = streakFor(history,day).streak + 1;
+  history.bestStreak = Math.max(history.dailyStreak,history.bestStreak);
+  history.dailyWins++;
+  history.lastDaily = day;
+  history.dailyGems += dailyPrize;
+  return collectReward(history,none) ? {diamonds:dailyPrize, streak:history.dailyStreak} : {failed:true};
+}
+
 const key = 'jelly.tasks.v1';
 const progress = readValue(key, {day:0,merges:0,today:0,wins:[],blob:0,combo:0});
 function today() {
@@ -59,6 +73,11 @@ export function taskBoard() {
   const index=(history.gifts+7-Number(collected))%7;
   const week = calendar(history, day);
   const gift = row('Подарок · день '+(index+1),'',week[index].amounts,true,1);
+  const series = streakFor(history);
+  const streakMedals = [
+    [3,20,'Три дня в игре'], [7,40,'Неделя побед'], [14,75,'Две недели подряд'], [30,150,'Месяц побед'],
+  ].map(([target,gems,title],i) => row(title,'Дней подряд · '+Math.min(target,series.best)+' / '+target,
+    none,series.best>=target,512<<i,true,gems));
   const medals=[
     row('Первое желе','Сделай слияние',knife,blob>0,1,true),
     row('Великолепная цепочка','Комбо ×8 · рекорд ×'+combo,hammer,combo>=8,2,true),
@@ -69,8 +88,9 @@ export function taskBoard() {
     row('Коллекционер','Открой три скина особых режимов',none,skinUnlocked()&&cosmicUnlocked()&&candyUnlocked(),64,true,80),
     row('Перфекционист','Звёзды · '+stats.total+' / '+campaignMaxStars,none,stats.total >= campaignMaxStars,128,true,150),
     row('Без границ','100 000 в бесконечном режиме',none,bestFor(0)>=100000,256,true,50),
+    ...streakMedals,
   ];
-  return {day,history,index,gift,week,daily,medals,available:[gift,...daily,...medals].some(r=>r.ready)};
+  return {day,history,index,gift,week,daily,medals,series,streakMedals,available:[gift,...daily,...medals].some(r=>r.ready)};
 }
 export function claimTask(day,permanent,bit) {
   const board=taskBoard();

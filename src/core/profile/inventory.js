@@ -14,7 +14,10 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
 
   function rewardHistory() {
     const { day, claims, gifts, medals } = receipts;
-    return { day, claims, gifts, medals, dailyGems: receipts.dailyGems ?? 0, crystalDay: receipts.crystalDay ?? 0 };
+    return { day, claims, gifts, medals,
+      lastDaily: receipts.lastDaily ?? 0, dailyStreak: receipts.dailyStreak ?? 0,
+      bestStreak: receipts.bestStreak ?? 0, dailyWins: receipts.dailyWins ?? 0,
+      dailyGems: receipts.dailyGems ?? 0, crystalDay: receipts.crystalDay ?? 0 };
   }
 
   let inventoryRevision = 0;
@@ -35,7 +38,7 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
   }
 
   function toolCount() {
-    if (session.blitz) return 0;
+    if (session.blitz || session.daily) return 0;
     // Only consecutive Ocean progress unlocks tools, even on the open test map.
     const level = player.completed + 1;
     return tools.filter(tool => tool.level <= level).length;

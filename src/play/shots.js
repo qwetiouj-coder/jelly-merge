@@ -24,6 +24,7 @@ function speed() {
 }
 
 function nextShotValue() {
+  if (session.daily) return session.daily.deck[session.shots+1] ?? 16;
   if (session.mode === Mode.DROUGHT) {
     const values = [512, 256, 128, 256, 128, 64];
     return values[(session.shots + 1) % values.length];
@@ -57,7 +58,7 @@ function spawn() {
   session.wind =
     session.mode === Mode.WIND
       ? (Math.random() < 0.5 ? -1 : 1) * (10 + Math.floor(Math.random() * 6))
-      : (level?.wind ?? 0) * (session.shots % 2 ? -1 : 1);
+      : (session.daily?.wind ?? level?.wind ?? 0) * (session.shots % 2 ? -1 : 1);
   session.current = createBlob(
     session.mode === Mode.DIVIDER ? 94.5 : 180,
     TOP,

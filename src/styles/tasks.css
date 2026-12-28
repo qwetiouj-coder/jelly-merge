@@ -80,3 +80,25 @@
 .quest strong{font-size:3.7cqw;color:#058348;white-space:nowrap}
 .quest.bonus strong{color:#caff90}
 #taskNote{font-size:3.7cqw;line-height:1.3;color:#60398d;margin:2.2cqw 0 0}
+
+#preferences #dailyMode{background:linear-gradient(145deg,#fa9538,#ca4061);border-color:#ffda8b}
+#preferences #dailyMode img{width:21cqw;margin-inline:1.5cqw}
+#tasksPane .taskTabs{gap:.65cqw}
+#tasksPane .taskTabs button{flex:1 1 0;width:auto;font-size:3.35cqw;white-space:nowrap;min-width:0}
+#tasksPane #challengeTab{flex-grow:1.55}
+[data-view=challenge] #taskList{height:105cqw;overflow-y:auto;overscroll-behavior:contain;padding:1cqw 0 2cqw}
+[data-view=challenge] .quest{min-height:20cqw;margin:2.4cqw 0}
+.dayGame{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:3cqw 1cqw 5cqw;
+  background:linear-gradient(140deg,#4933ad,#1861c9 85%);border-radius:4cqw;box-shadow:0 .9cqw #37258d,inset 0 .5cqw #978bff;
+  color:white;font:600 4.15cqw/1.26 Oswald}
+.dayTitle{display:flex;align-items:center;gap:2cqw;font:1000 5.2cqw/1.1 Nunito;text-shadow:0 .55cqw #301d81}
+.dayTitle img{width:12cqw}
+.dayGame strong{color:#fff48d;font-size:4.7cqw}
+.dayGame small{color:#daeeff;font-size:3.7cqw}
+#tasksPane #playDaily{display:flex;justify-content:center;align-items:center;gap:1cqw;width:73%;font-size:4.8cqw;margin-top:2cqw}
+#playDaily img{width:7.5cqw;margin-left:1cqw}
+.daySummary,.dayTrack{display:flex;justify-content:space-between;font:600 4.2cqw Oswald;margin:4cqw 1cqw 2cqw}
+.dayTrack{margin-top:0}
+.dayTrack span{display:grid;place-items:center;width:8.6cqw;aspect-ratio:1;border-radius:50%;background:#fff;color:#704ba2;box-shadow:0 .6cqw #b39ad8}
+.dayTrack .won{background:#a2ee56;color:#135c36;box-shadow:0 .6cqw #4cab48}
+.dayInfo{display:block;font:600 3.8cqw Oswald;margin:3cqw auto 4cqw}

@@ -48,6 +48,7 @@ export function closeDialog() {
 }
 
 export function exitTarget() {
+  if (session.daily) return 'home';
   if (session.dead && session.blitz) return 'special';
   if (!session.dead || !session.mode) return 'home';
   const last = session.mode === locationFor(session.mode)?.last || session.mode === jungleLast;
@@ -56,21 +57,26 @@ export function exitTarget() {
 
 function stats(end) {
   const { mode, shots, mergesMade, peakCombo, bestBlob, rating, score, previousBest } = session;
-  $('runName').textContent = session.blitz ? 'Блиц' : mode ? levelName(mode) : 'Бесконечный режим';
+  $('runName').textContent = session.daily ? 'Уровень дня · ' + session.daily.name : session.blitz ? 'Блиц' : mode ? levelName(mode) : 'Бесконечный режим';
   $('quickSettings').hidden = end;
   $('resultBody').hidden = !end;
   $('details').open = false;
   $('runStats').hidden = !end;
   $('toolReveal').hidden = true;
   if (!end) return syncQuickSettings();
-  $('medals').hidden = !mode;
+  $('medals').hidden = !mode || !!session.daily;
   const earned = session.won ? rating : 0;
   $('medals').dataset.count = earned;
   $('medals').setAttribute('aria-label', 'Звёзд за партию ' + earned + ' из 3');
   $('newBest').hidden = score <= previousBest;
   const text = $('runStats');
   const rules = $('resultRules');
-  rules.hidden = !mode;
+  rules.hidden = !mode || !!session.daily;
+  if (session.daily) {
+    text.textContent = 'Броски ' + shots + ' / ' + session.daily.limit + ' · До бонуса ' +
+      (score - (session.ultra?.points || 0)) + ' / ' + session.daily.target;
+    return;
+  }
   if (mode) {
     showCriteria(rules, mode);
     text.textContent = 'Броски ' + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
@@ -143,6 +149,21 @@ export function finish(result) {
   session.won = result === 'win';
   recordAttempt(session, result);
   show(true);
+  if (session.daily) {
+    const u = session.ultra;
+    const note = $('unlocked');
+    note.hidden = false;
+    note.textContent = 'До бонуса · ' + (session.score-u.points) + ' / ' + session.daily.target;
+    if (session.won) {
+      $('dialog-title').textContent = 'Уровень дня пройден!';
+      note.textContent = u.failed ? 'Награда не сохранена. Проверь память устройства' :
+        u.expired ? 'День сменился. Доступно новое испытание' :
+        (u.repeat ? 'Награда уже получена · ' : '') + 'Серия побед · ' + u.streak;
+      showPrizes(u);
+      prizeSound();
+    }
+    return;
+  }
   if (!session.won) return;
   showPrizes(session.ultra);
   showUnlocks(session.ultra);

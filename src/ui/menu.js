@@ -1,4 +1,6 @@
+import { challengeFor, dailyPrize } from '../core/daily.js';
 import { bindShop, openShop, refreshShop } from './shop.js';
+import { taskBoard } from '../core/tasks.js';
 import { flagTasks, openTasks, refreshTasks } from './tasks.js';
 import { bindStatistics } from './statistics.js';
 import { levelName, recordAttempt } from '../core/attempts.js';
@@ -51,7 +53,7 @@ export function updateHome() {
   $('continueRun').hidden = !run;
   $('choices').classList.toggle('saved', !!run);
   if (run) {
-    const name = run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : levelName(run.mode, true);
+    const name = run.daily ? 'Уровень дня' : run.blitz ? 'Блиц' : !run.mode ? 'Бесконечный' : levelName(run.mode, true);
     $('savedInfo').textContent = name + ' · ' + run.score.toLocaleString('ru-RU');
   }
 }
@@ -79,6 +81,9 @@ export function startNew(action) {
   panel.showModal();
 }
 function modes() {
+  const {series} = taskBoard();
+  $('dailyStatus').textContent = challengeFor().name + ' · Серия ' + series.streak;
+  $('dailyReward').textContent = series.done ? 'Сегодня пройдено ✓' : '+' + dailyPrize + ' алмазов за победу';
   for (const area of regions) {
     const open = regionOpen(area);
     const count = chapterCount(area.first);
@@ -90,21 +95,26 @@ function modes() {
     $(area.id + 'Mode').classList.toggle('sealed', !open);
   }
 }
-export function bindMenu(play, resume, openLocation) {
+export function bindMenu(play, resume, openLocation, playDaily) {
   bindStatistics();
   const panel = $('preferences');
   const muted = () => $('enableSound').hidden = !player.muted;
+  function refreshDay() {
+    if (!$('home').hidden) updateHome();
+    if (panel.open && !$('specialPane').hidden) modes();
+    refreshTasks();
+  }
   function midnight() {
     const next=new Date();
     next.setHours(24,0,0,0);
-    setTimeout(()=>{refreshTasks();midnight()},Math.max(1000,next.getTime()-Date.now()+100));
+    setTimeout(()=>{refreshDay();midnight()},Math.max(1000,next.getTime()-Date.now()+100));
   }
   midnight();
   globalThis.addEventListener('storage',event=>{
     if (event.key?.endsWith('jelly.shop.v1') || event.key?.endsWith('jtools')) refreshShop();
     if (event.key?.endsWith('jtools') || event.key?.endsWith('jelly.tasks.v1')) refreshTasks();
   });
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshTasks()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshDay()});
   const titles = {tasks:'Награды',settings:'Настройки', ranking:'Таблица лидеров', skins:'Магазин', special:'Особые режимы'};
   function open(id, alternate = false) {
     panel.classList.toggle('daily', id === 'tasks');
@@ -114,7 +124,11 @@ export function bindMenu(play, resume, openLocation) {
     for (const pane of Object.keys(titles)) $(pane + 'Pane').hidden = pane !== id;
     $('panelTitle').textContent = titles[id];
     $('closePanel').textContent = id === 'special' ? 'Назад' : 'Готово';
-    if (id === 'tasks') openTasks(alternate);
+    if (id === 'tasks') openTasks(alternate, () => {
+      panel.close();
+      if (checkpoint()?.daily) resume();
+      else startNew(playDaily);
+    });
     if (id === 'ranking') ranking();
     if (id === 'settings') muted();
     if (id === 'skins') openShop(!alternate);
@@ -128,6 +142,7 @@ export function bindMenu(play, resume, openLocation) {
     panel.close();
     openLocation(area);
   };
+  $('dailyMode').onclick = () => open('tasks','challenge');
   $('achievements').onclick = () => open('tasks', true);
   $('closeTasks').onclick = () => panel.close();
   $('closePanel').onclick = () => panel.close();

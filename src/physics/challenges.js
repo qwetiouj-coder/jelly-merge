@@ -272,8 +272,9 @@ function startingRow(mode) {
   }
 }
 function seedLevel() {
-  seedChallenge();
-  for (const [x, v, y] of startingRow(session.mode)) {
+  if (session.daily) session.nextValue = session.daily.deck[0];
+  else seedChallenge();
+  for (const [x, v, y] of startingRow(session.daily ? Mode.CURSE : session.mode)) {
     const j = createBlob(x, y ?? ground(x) - radiusFor(v), v, false, randomShape());
     if (session.winter?.man && (x===156 || x===232)) continue;
     if (session.winter && x === 97) j.shape = 'cane';

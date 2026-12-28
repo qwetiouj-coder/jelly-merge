@@ -1,4 +1,4 @@
-import { trackWin } from '../core/tasks.js';
+import { completeDaily, trackWin } from '../core/tasks.js';
 import { recordAttempt } from '../core/attempts.js';
 import { bonusSound, sweepSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
@@ -88,6 +88,10 @@ export { advanceSweep, clearSmall };
 function checkVictory() {
   if (!session.won && goalReached()) {
     session.won = true;
+    if (session.daily) {
+      Object.assign(session.ultra, completeDaily(session.daily.day));
+      return;
+    }
     saveVictory();
     trackWin(session.mode);
     recordAttempt(session, 'win');

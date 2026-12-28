@@ -80,7 +80,7 @@ function mark(w) {
   w.grace = 0;
 }
 export function startWild() {
-  if (s.mode === Mode.CURSE) pick(s.items).cursed = true;
+  if (s.mode === Mode.CURSE) (s.daily ? s.items[s.daily.carrier] : pick(s.items)).cursed = true;
   if (s.mode === Mode.MARK) mark(s.engine.wild);
   if (s.mode === Mode.DARK) s.items.forEach((j, i) => { j.lit = i === 1 || i === 4; });
 }
