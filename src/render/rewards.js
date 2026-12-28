@@ -253,7 +253,7 @@ const rewards = (() => {
     }
     C.restore();
   }
-  function bonus({ index, award, lastPop, duration = BONUS_INTERVAL }) {
+  function bonus({ index, award, multiplier = index + 1, lastPop, duration = BONUS_INTERVAL }) {
     const age = time.now - lastPop;
     const t = age * BONUS_INTERVAL / duration;
     const power = Math.min(1, (index - 1) / 8);
@@ -290,7 +290,7 @@ const rewards = (() => {
       C.fillText(text, 0, y);
     }
     title('БОНУС', -6, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
-    badge(index + 1, 53, duration < .32 ? t + .36 : t, 0.9);
+    badge(multiplier, 53, duration < .32 ? t + .36 : t, 0.9);
     points(award, duration < .32 ? t + .36 : t, 117, 41);
     C.restore();
   }

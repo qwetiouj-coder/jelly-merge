@@ -790,7 +790,7 @@ async function run() {
     assert.ok(labels().includes(ruleFor(0)[0]));
     tap(200, 320);
     step(38);
-    assert.ok(labels().some(line => String(line).includes('×2, ×3')));
+    assert.ok(labels().some(line => String(line).includes('×1,5, ×2, ×2,5')));
     reset();
     assert.ok(!s.learning);
     assert.deepEqual(JSON.parse(storage.get('jelly.guide.v1')), [1, 0]);
@@ -1011,7 +1011,7 @@ async function run() {
       assert.equal(s.nextClear, next);
       assert.equal(s.clearStep, next - milestone);
       assert.equal(s.sweep, null);
-      assert.equal(s.score, milestone + previous + (limit === 4 ? 0 : limit === 8 ? 16 : 64));
+      assert.equal(s.score, milestone + previous + (limit === 4 ? 0 : limit === 8 ? 12 : 44));
       assert.equal(total(), before);
       assert.deepEqual(s.items.map(j => j.v), limit === 4 ? [8, 16] : limit === 8 ? [16] : []);
     }
@@ -1908,7 +1908,7 @@ async function run() {
     printed = [];
     render();
     assert.ok(printed.includes('БОНУС'));
-    assert.ok(printed.includes('×' + (s.sweep.index + 1)));
+    assert.ok(printed.includes('×' + String(1 + s.sweep.index / 2).replace('.', ',')));
     assert.ok(printed.includes('+0'));
     assert.ok(printed.includes('За серию  +' + (s.sweep.points - s.sweep.award)));
     printed = null;
@@ -1919,8 +1919,8 @@ async function run() {
   }
   assert.equal(s.sweep, null);
   const first = pops[0][0];
-  assert.deepEqual(pops, [[first, 10004, 4], [first + 46, 10016, 12], [first + 83, 10032, 16]]);
-  assert.equal(s.score, 10032);
+  assert.deepEqual(pops, [[first, 10003, 3], [first + 46, 10011, 8], [first + 83, 10021, 10]]);
+  assert.equal(s.score, 10021);
   assert.deepEqual(
     s.items.map((j) => j.v),
     [8, 16],
@@ -1930,10 +1930,10 @@ async function run() {
   assert.equal(s.nextClear, 50000);
   assert.equal(total(), before);
   assert.deepEqual(s.items.map(j => j.v), [8, 16]);
-  s.score = 50031;
+  s.score = 50020;
   step();
   assert.equal(s.sweep, null);
-  s.score = 50032;
+  s.score = 50021;
   step(420);
   assert.equal(s.nextClear, 90000);
   assert.equal(total(), before);
@@ -1941,7 +1941,7 @@ async function run() {
     s.items.map((j) => j.v),
     [16],
   );
-  assert.equal(s.score, 50048);
+  assert.equal(s.score, 50033);
   // Cross the threshold with a merge, then let its new 4 meet another 4.
   reset();
   s.items.forEach(removeBlob);
@@ -1968,7 +1968,7 @@ async function run() {
   assert.equal(s.sweep.index, 0);
   step(360);
   assert.deepEqual(s.items.map((j) => j.v), [8]);
-  assert.equal(s.score, 10000 + 8 * 2 + 2 * 2);
+  assert.equal(s.score, 10000 + 8 * 2 + 2 * 1.5);
   assert.equal(s.sweep, null);
   reset();
   assert.equal(s.nextClear, 10000);
