@@ -7,13 +7,13 @@
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
     <link rel="stylesheet" href="src/styles/base.css?v=bc60ed7e0c34" />
-    <link rel="stylesheet" href="src/styles/chapters.css?v=f638746c13c7" />
-    <link rel="stylesheet" href="src/styles/controls.css?v=25f656ec7344" />
+    <link rel="stylesheet" href="src/styles/chapters.css?v=d2128df29c9d" />
+    <link rel="stylesheet" href="src/styles/controls.css?v=d3c92011ad2f" />
     <link rel="stylesheet" href="src/styles/special.css?v=3c6318ae0f73" />
     <link rel="stylesheet" href="src/styles/menus.css?v=f6be5a3d1442" />
     <link rel="stylesheet" href="src/styles/results.css?v=7539897861bf" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=c6a5dee80035" />
-    <link rel="stylesheet" href="src/styles/shop.css?v=f9d659782bc0" />
+    <link rel="stylesheet" href="src/styles/shop.css?v=5e4073f38450" />
   </head>
   <body>
     <main>
@@ -30,7 +30,12 @@
             <path fill-rule="evenodd" d="M27 4Q32 3 37 4L39 11 43 13 50 9Q54 11 56 16L52 23 54 26 61 28V37L54 39 52 43 56 50Q54 54 50 56L43 52 39 54 37 61H27L25 54 21 52 14 56Q10 54 8 50L12 43 10 39 3 37V28L10 26 12 22 8 15Q10 11 14 9L21 13 25 11ZM42 32A10 10 0 1 0 22 32A10 10 0 1 0 42 32Z"/>
           </svg>
             </button>
-            <button id="ranking" aria-label="Таблица лидеров"><img src="assets/cup.webp" alt=""></button>
+            <button id="ranking" aria-label="Таблица лидеров">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path fill="none" stroke="white" stroke-width="6" stroke-linejoin="round" d="M17 12H4Q4 32 22 33M47 12H60Q60 32 42 33"/>
+                <path fill-rule="evenodd" d="M15 5H49Q52 5 51 9C50 26 47 37 36 41V46Q36 50 42 50H44Q48 50 48 54V57Q48 59 45 59H19Q16 59 16 57V54Q16 50 20 50H22Q28 50 28 46V41C17 37 14 26 13 9Q12 5 15 5ZM32 12L35 19L43 20L37 25L39 33L32 29L25 33L27 25L21 20L29 19Z"/>
+              </svg>
+            </button>
             <button id="shop" aria-label="Магазин скинов и эффектов" title="Магазин">
               <svg viewBox="0 0 64 64" aria-hidden="true">
                 <path d="M10 10Q11 7 15 7H49Q53 7 54 10L62 26Q62 34 54 34Q47 34 47 26Q47 34 39 34Q32 34 32 26Q32 34 24 34Q17 34 17 26Q17 34 10 34Q2 34 2 26Z"/>
@@ -378,7 +383,7 @@
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
           "./src/render/rewards.js": "./src/render/rewards.js?v=91abf751a719",
-          "./src/render/scene.js": "./src/render/scene.js?v=1ee6296e1dc7",
+          "./src/render/scene.js": "./src/render/scene.js?v=e333105fdf9e",
           "./src/render/space.js": "./src/render/space.js?v=3ef9ca7f2357",
           "./src/render/sparkles.js": "./src/render/sparkles.js?v=9ab7d8eeb7a4",
           "./src/render/tiles.js": "./src/render/tiles.js?v=15f3d9bde794",
@@ -392,9 +397,9 @@
           "./src/sound/samples.js": "./src/sound/samples.js?v=17f10649cebc",
           "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=8ae3cc2654dd",
           "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
-          "./src/ui/level-map.js": "./src/ui/level-map.js?v=4ed23dfef9c4",
+          "./src/ui/level-map.js": "./src/ui/level-map.js?v=a55fce969810",
           "./src/ui/menu.js": "./src/ui/menu.js?v=939e54e85f89",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=13cec6bd1bbf",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=79bef31d7c37",
           "./src/ui/results.js": "./src/ui/results.js?v=5b2d37af1883",
           "./src/ui/shop.js": "./src/ui/shop.js?v=71f4f7d2b081",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
@@ -403,8 +408,8 @@
       }
     </script>
     <link rel="modulepreload" href="src/play/session.js?v=45c05a2df0ac" />
-    <link rel="modulepreload" href="src/render/scene.js?v=1ee6296e1dc7" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=13cec6bd1bbf" />
+    <link rel="modulepreload" href="src/render/scene.js?v=e333105fdf9e" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=79bef31d7c37" />
     <script type="module" src="src/game.js?v=b09d76d62edb"></script>
   </body>
 </html>

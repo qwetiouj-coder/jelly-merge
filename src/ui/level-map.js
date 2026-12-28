@@ -268,7 +268,6 @@ export function bindMap(play, returnToModes, goHome) {
   route.scale(2, 2);
   route.strokeStyle = '#e3ffbfa8';
   route.lineWidth = 4;
-  route.setLineDash([3, 7]);
   route.beginPath();
   for (const point of places) route.lineTo(...point);
   route.stroke();
