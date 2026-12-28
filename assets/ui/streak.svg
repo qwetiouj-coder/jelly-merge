@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112">
+ <defs>
+  <linearGradient id="fire" x2="0" y2="1">
+   <stop stop-color="#ffce39"/><stop offset=".48" stop-color="#ff7418"/><stop offset="1" stop-color="#eb213a"/>
+  </linearGradient>
+  <radialGradient id="heart" cy=".65" r=".7">
+   <stop stop-color="#fffddd"/><stop offset=".66" stop-color="#ffed57"/><stop offset="1" stop-color="#ffad16"/>
+  </radialGradient>
+ </defs>
+ <path fill="url(#fire)" stroke="#fff4c9" stroke-width="4" stroke-linejoin="round" d="M47 109C14 109-7 78 12 41Q14 37 16 42Q19 50 24 51C21 29 49 24 43 6Q43 1 49 4Q74 19 70 44Q78 40 77 30Q77 26 81 30C108 71 87 109 47 109Z"/>
+ <path fill="url(#heart)" d="M48 102C21 102 11 79 24 59Q27 65 32 65C32 48 52 42 51 24Q65 39 61 59Q68 57 71 49C86 79 74 102 48 102Z"/>
+ <path fill="none" stroke="#fff7ab" stroke-width="5" stroke-linecap="round" d="M32 40Q34 35 42 28M13 62L13 69"/>
+</svg>

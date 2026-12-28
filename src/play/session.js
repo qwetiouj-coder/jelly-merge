@@ -42,7 +42,7 @@ export function releaseWorld() {
   session.current = session.twin = session.preview = session.previewB = null;
 }
 
-function reset(blitz = false, daily = null) {
+function reset(blitz = false, daily = null, fieldScale = 1) {
   cancel();
   if (session.engine) {
     Events.off(session.engine);
@@ -59,6 +59,7 @@ function reset(blitz = false, daily = null) {
   session.effectPool = selectedEffects();
   session.blitz = blitz && session.mode === Mode.ENDLESS;
   if (!session.mode && !session.blitz) {
+    session.fieldScale = fieldScale;
     session.gemRun = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + performance.now();
   }
   if (session.blitz) {

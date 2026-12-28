@@ -1,4 +1,4 @@
-import { challengeFor, dailyPrize } from '../core/daily.js';
+import { calendarDay, challengeFor, dailyPrize } from '../core/daily.js';
 import { bindShop, openShop, refreshShop } from './shop.js';
 import { taskBoard } from '../core/tasks.js';
 import { flagTasks, openTasks, refreshTasks } from './tasks.js';
@@ -82,7 +82,9 @@ export function startNew(action) {
 }
 function modes() {
   const {series} = taskBoard();
-  $('dailyStatus').textContent = challengeFor().name + ' · Серия ' + series.streak;
+  $('dailyStatus').textContent = challengeFor().name;
+  $('dailyFire').textContent = series.streak;
+  $('dailyFire').setAttribute('aria-label', 'Серия побед · ' + series.streak);
   $('dailyReward').textContent = series.done ? 'Сегодня пройдено ✓' : '+' + dailyPrize + ' алмазов за победу';
   for (const area of regions) {
     const open = regionOpen(area);
@@ -172,7 +174,14 @@ export function bindMenu(play, resume, openLocation, playDaily) {
     saveOptions();
   };
   $('continueRun').onclick = resume;
-  loadCheckpoint(updateHome);
+  loadCheckpoint(() => {
+    updateHome();
+    const day = calendarDay();
+    if ($('home').hidden || panel.open || $('replaceRun').open ||
+        readValue('jelly.dailyInvite', 0) >= day || taskBoard().series.done) return;
+    open('tasks', 'invite');
+    saveValue('jelly.dailyInvite', day);
+  });
 }
 
 // Both settings views use the same saved channel levels. Enabling only one
