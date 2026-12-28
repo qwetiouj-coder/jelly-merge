@@ -1,5 +1,5 @@
 import { cheer, speaking } from '../sound/effects.js';
-import { drawWow } from './wow.js?v=jelly129';
+import { drawWow } from './wow.js';
 import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
@@ -89,7 +89,7 @@ const rewards = (() => {
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     const mini = chain === 3 && ++triples % 2 === 0;
     const main = rank >= 0 && celebrate(x, y, r, rank, chain);
-    // Resolve WOW at frame end so a regular reward on any physics
+    // Resolve WOW at tick end so a regular reward on any physics
     // substep wins before we play audio or award a winter gift.
     if (main) onBonus?.();
     else if (mini && !waiting.length && time.now >= freeAt && !speaking())
@@ -294,7 +294,7 @@ const rewards = (() => {
     points(award, duration < .32 ? t + .36 : t, 117, 41);
     C.restore();
   }
-  function overlay(hideBanner = false) {
+  function advance(hideBanner) {
     if (pendingWow) {
       const mini = pendingWow;
       pendingWow = null;
@@ -310,6 +310,10 @@ const rewards = (() => {
     if (wow && time.now - wow.start >= .72) wow = null;
     if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
     if (precision && (hideBanner || time.now - precision.start >= .75)) precision = null;
+    if (banner && (hideBanner || time.now - banner.start >= 1.24)) banner = null;
+  }
+
+  function overlay(hideBanner = false) {
     if (!wow && !banner && !bursts.length && !popup && !precision) return;
     C.save();
     C.beginPath();
@@ -408,6 +412,7 @@ const rewards = (() => {
     celebrate,
     merge,
     field,
+    advance,
     overlay,
     active: () => !!pendingWow || speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
   };

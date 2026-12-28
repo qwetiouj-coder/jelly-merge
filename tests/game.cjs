@@ -730,7 +730,7 @@ async function run() {
     return;
   }
   if (process.argv.includes('--guide')) {
-    const { ruleFor, dangerRule, toolRules } = await import('../src/core/guide.js');
+    const { ruleFor, dangerRule, comboRule, toolRules, unlockTool } = await import('../src/core/guide.js');
     const { Mode } = await import('../src/core/modes.js');
     const { tutorial } = await import('../src/render/hud.js');
     const labels = (draw = render) => {
@@ -751,7 +751,12 @@ async function run() {
       const lines = labels();
       const rule = ruleFor(id);
       assert.ok(rule.length === 2);
-      if (id !== Mode.TUTORIAL) assert.ok(rule.every(line => lines.includes(line)), 'intro ' + id);
+      const tool = unlockTool(id);
+      if (tool >= 0) {
+        const [title, detail] = toolRules[tool];
+        assert.ok(lines.includes(title) && lines.includes('Нажми на значок. ' + detail), 'tool ' + id);
+        assert.ok(lines.includes(rule[0]));
+      } else if (id !== Mode.TUTORIAL) assert.ok(rule.every(line => lines.includes(line)), 'intro ' + id);
       show(false);
       assert.ok(get('runStats').hidden, 'compact pause ' + id);
       get('resume').onclick();
@@ -759,7 +764,7 @@ async function run() {
     play(1);
     tap(320, 365);
     step(100);
-    assert.ok(!s.mergesMade && labels(tutorial).includes('Потяни в сторону четвёрки и отпусти'));
+    assert.ok(!s.mergesMade && labels(tutorial).includes('Потяни вниз и отпусти'));
     reset();
     assert.ok(labels().includes('Коснись поля над двойкой'));
     pointer('down', 97, 355);
@@ -768,13 +773,13 @@ async function run() {
     assert.ok(!s.shots && s.learning);
     tap(97, 355);
     step(100);
-    assert.ok(s.mergesMade && labels(tutorial).includes('Получилось! Теперь потяни и отпусти'));
+    assert.ok(s.mergesMade && labels(tutorial).includes('Потяни вниз и отпусти'));
     pointer('down', 110, 612);
     pointer('move', 120, 490);
     assert.ok(input.aim && input.power === 1 && input.dy > .9);
     pointer('up', 120, 490);
     step(45);
-    assert.ok(s.triedDrag && labels(tutorial).includes('Набери 3 000 очков'));
+    assert.ok(s.triedDrag && labels(tutorial).includes(comboRule[0]));
     tap(180, 400);
     step(40);
     assert.ok(labels(tutorial).includes(dangerRule[1]));
@@ -934,8 +939,8 @@ async function run() {
     const { beginUltra } = await import('../src/play/endless.js');
     const goals = Array.from({ length: 72 }, (_, i) => goal(i + 1));
     assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
-    assert.deepEqual(goals.slice(0, 5), [3000, 4000, 5000, 6000, 7000]);
-    assert.deepEqual([9, 18, 32, 53].map(goal), [16000, 14000, 2048, 2048]);
+    assert.deepEqual(goals.slice(0, 5), [6500, 7500, 8500, 9500, 10500]);
+    assert.deepEqual([9, 18, 32, 53].map(goal), [19500, 17500, 2048, 2048]);
     const sorted = values => values.slice().sort((a, b) => a - b);
     const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
     const endlessBag = sorted([...starter, 8]);
@@ -1146,7 +1151,7 @@ async function run() {
     };
     if (process.argv.includes('--stress')) {
       screen.page = '';
-      for (let mode = 0; mode <= 54; mode++) {
+      for (const mode of Object.values(Mode)) {
         seed = 801 + mode;
         s.mode = mode;
         reset();
@@ -1164,7 +1169,7 @@ async function run() {
         }
         assert.ok(s.shots >= 5 || s.dead, 'no input on ' + mode);
       }
-      console.log('Passed physics stress in 54 levels and endless');
+      console.log('Passed physics stress in', Object.keys(Mode).length, 'modes');
       return;
     }
     page('map');
@@ -1653,12 +1658,12 @@ async function run() {
   addBody(jumper, 0, 5);
   step(18);
   assert.ok(jumper.vy < 0 && plant.pulse > 0);
-  s.score = 500;
+  s.score = goal(s.mode) * .05;
   step(5);
   assert.ok(plant.growth > 0 && plant.growth < 16.5);
   step(30);
   assert.equal(plant.growth, 16.5);
-  s.score = 5000;
+  s.score = goal(s.mode) / 2;
   step(300);
   assert.equal(plant.growth, 165);
   assert.equal(plant.tip.position.y, FLOOR - 175);
@@ -1857,6 +1862,7 @@ async function run() {
   const reloaded = await import('../src/core/storage.js?jungle');
   assert.equal(reloaded.player.jungleCompleted, 27);
   storage.delete('jelly.jungle.completed');
+  storage.delete('jelly.jungle.completed.backup');
   const legacy = await import('../src/core/storage.js?legacy');
   assert.equal(legacy.player.jungleCompleted, 1);
   storage.set('jelly.jungle.completed', '27');
@@ -1887,7 +1893,7 @@ async function run() {
     const count = s.items.length;
     step();
     if (count === s.items.length) {
-      if (s.sweep?.index && s.sweep.ticks === 23) {
+      if (s.sweep?.index && s.sweep.ticks === 6) {
         printed = [];
         render();
         assert.ok(printed.includes('+' + s.sweep.award));
@@ -1912,7 +1918,7 @@ async function run() {
   }
   assert.equal(s.sweep, null);
   const first = pops[0][0];
-  assert.deepEqual(pops, [[first, 10004, 4], [first + 48, 10016, 12], [first + 96, 10032, 16]]);
+  assert.deepEqual(pops, [[first, 10004, 4], [first + 46, 10016, 12], [first + 83, 10032, 16]]);
   assert.equal(s.score, 10032);
   assert.deepEqual(
     s.items.map((j) => j.v),
@@ -2030,9 +2036,10 @@ async function run() {
   assert.ok(!s.resting);
   const flying = s.items.at(-1);
   step(10);
-  // Guide samples odd substeps. Compare the next sample with real free flight.
+  // Each sample follows a complete physics tick (two substeps).
   const { stepWorld } = await import('../src/physics/world.js');
   const { sync } = await import('../src/physics/blobs.js');
+  stepWorld(s.engine, s.elapsed);
   stepWorld(s.engine, s.elapsed);
   sync(flying);
   assert.ok(Math.hypot(flying.x - guide[10][0], flying.y - guide[10][1]) < 0.01);
@@ -2052,7 +2059,7 @@ async function run() {
 
   page('map');
   get('nodes').children[8].onclick();
-  assert.equal(get('goal').textContent, '16 000');
+  assert.equal(get('goal').textContent, '19 500');
   get('start').onclick();
   assert.equal(s.mode, 9);
   assert.equal(s.current.v, 1);
@@ -2082,7 +2089,7 @@ async function run() {
   assert.equal(dropped.v, 2);
   reset();
   for (const [score, value] of [[2000, 2], [3999, 2], [4000, 4], [7999, 4],
-      [8000, 8], [10000, 8], [15999, 8]]) {
+      [8000, 8], [10000, 8], [goal(9) - 1, 8]]) {
     s.score = score;
     step();
     assert.ok(!s.dead && !s.finishing);
@@ -2093,7 +2100,7 @@ async function run() {
       assert.equal(s.preview.v, value);
     }
   }
-  s.score = 16000;
+  s.score = goal(9);
   finishSequence();
   assert.ok(s.won);
   get('rb').onclick();
@@ -2117,9 +2124,9 @@ async function run() {
     assert.ok(points.length > 10);
     for (let i = 0; i < (points.length - 2) * 2; i++) {
       stepWorld(sim, (i + 1) / 120);
-      if (i % 2) continue;
+      if (i % 2 === 0) continue;
       sync(blob);
-      const [x, y] = points[i / 2];
+      const [x, y] = points[(i - 1) / 2];
       assert.ok(Math.hypot(blob.x - x, blob.y - y) < 0.01, 'free flight ' + mode);
     }
   }
@@ -2230,14 +2237,36 @@ async function run() {
   rewards.overlay();
   assert.deepEqual(printed.filter(t => String(t).startsWith('+')), ['+128']);
   printed = null;
-  // A fast chain keeps incrementing the badge even at the highest banner rank.
+  // Every third, then fourth qualifying merge gets its own queued badge.
   rewards.reset();
-  for (const chain of [2, 3, 4, 5, 6, 12]) {
+  for (const chain of [2, 3, 4, 5, 6, 7, 12]) {
     rewards.merge(180, 400, 30, 16, chain);
+    rewards.advance(false);
+    assert.equal(rewards.active(), chain >= 4);
+  }
+  for (const chain of [4, 12]) {
     printed = [];
     rewards.overlay();
-    assert.ok(printed.includes('×' + chain));
+    assert.deepEqual(printed.filter(t => String(t).startsWith('×')), ['×' + chain]);
     printed = null;
+    time.now += 1.25;
+    rewards.advance(false);
+  }
+  assert.ok(!rewards.active());
+  // Rendering cannot award a gift. A regular bonus cancels WOW in the same tick.
+  for (const regular of [true, false]) {
+    rewards.reset();
+    const gifts = [];
+    for (let i = 0; i < 2; i++) rewards.merge(180, 400, 30, 16, 3, 48, false, () => gifts.push('wow'));
+    rewards.overlay();
+    assert.deepEqual(gifts, []);
+    if (regular) rewards.merge(180, 400, 30, 16, 4, 64, false, () => gifts.push('regular'));
+    rewards.advance(false);
+    rewards.advance(false);
+    assert.deepEqual(gifts, [regular ? 'regular' : 'wow']);
+    time.now += 1.3;
+    rewards.advance(false);
+    assert.ok(!rewards.active());
   }
   rewards.reset();
   const { trackFall } = await import('../src/render/sparkles.js');
@@ -2272,7 +2301,7 @@ async function run() {
     doMerges();
     assert.equal(s.items.length, 1);
     assert.equal(s.score, value);
-    assert.ok(rewards.active());
+    assert.ok(!rewards.active()); // One eligible merge is below the banner threshold.
     assert.equal(s.engine.world.constraints.length, s.items[0].cons.length);
     s.score = 10000;
     step();
@@ -2310,7 +2339,7 @@ async function run() {
   s.score = 10000;
   step();
   assert.equal(s.won, false);
-  s.score = 14000;
+  s.score = goal(18);
   finishSequence();
   assert.equal(s.won, true);
   play(0);

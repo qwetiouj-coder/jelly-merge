@@ -1,18 +1,7 @@
 import assert from 'node:assert/strict';
-import Matter from '../vendor/matter.min.js';
-const motion = {matches:false};
-const node = { dataset: {openLevels:'all'}, style:{setProperty(){}}, append(){},
-  setAttribute(){}, getContext(){return node}, parentElement:{style:{setProperty(){}}}, addEventListener(){} };
-const values = new Map();
-Object.assign(globalThis, {
-  Matter, innerHeight:710, innerWidth:360, devicePixelRatio:1,
-  document: {documentElement:node, body:node, getElementById:()=>node, createElement:()=>node},
-  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}), addEventListener(){},
-  Image:class {}, Path2D:class {}, matchMedia:()=>motion,
-});
-Object.defineProperty(globalThis,'localStorage',{value:{
-  getItem:key=>values.get(key)??null,setItem:(key,v)=>values.set(key,v)
-}});
+import { setupBrowser } from './helpers/browser.mjs';
+
+const { node, motion } = setupBrowser({ width: 360, height: 710 });
 const { session:s, screen, time } = await import('../src/core/state.js');
 const { reset, tick } = await import('../src/play/session.js');
 const { beginUltra } = await import('../src/play/endless.js');
@@ -174,6 +163,16 @@ for (let i=0;i<100;i++) audio.mergeSound(8,4);
 audio.mergeSound(8192,8);
 audio.bonusSound(1);
 audio.tap();
+// One arrival, one merge, one bonus bell and one tap after throttling.
+assert.equal(active.size,9);
+// Keep the clock fixed. The fake nodes don't fire onended automatically.
+audio.prizeSound();
+audio.bonusSound(1);
+audio.cloudSound();
+audio.impactSound([{
+  bodyA: { owner: { r: 20, hub: { velocity: { x: 10, y: 12 } } } },
+  bodyB: { velocity: { x: 0, y: 0 } }, collision: { normal: { x: 0, y: 1 } },
+}]);
 assert.equal(active.size,12);
 assert.ok(duck.gain.events.some(([v])=>v===.57));
 assert.equal(duck.gain.events.at(-1)[0],1);

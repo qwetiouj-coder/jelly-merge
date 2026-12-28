@@ -6,7 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="src/game.css?v=petals134" />
+    <link rel="stylesheet" href="src/styles/base.css?v=bc60ed7e0c34" />
+    <link rel="stylesheet" href="src/styles/chapters.css?v=f638746c13c7" />
+    <link rel="stylesheet" href="src/styles/controls.css?v=25f656ec7344" />
+    <link rel="stylesheet" href="src/styles/special.css?v=3c6318ae0f73" />
+    <link rel="stylesheet" href="src/styles/menus.css?v=f6be5a3d1442" />
+    <link rel="stylesheet" href="src/styles/results.css?v=7539897861bf" />
+    <link rel="stylesheet" href="src/styles/tasks.css?v=c6a5dee80035" />
+    <link rel="stylesheet" href="src/styles/shop.css?v=f9d659782bc0" />
   </head>
   <body>
     <main>
@@ -317,73 +324,87 @@
     <script type="importmap">
       {
         "imports": {
-          "./src/ui/shop.js": "./src/ui/shop.js?v=petals134",
-          "./src/core/catalog.js": "./src/core/catalog.js?v=petals134",
-          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=petals134",
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=petals134",
-          "./src/core/tasks.js": "./src/core/tasks.js?v=petals134",
-          "./src/ui/statistics.js": "./src/ui/statistics.js?v=balance117",
-          "./src/core/attempts.js": "./src/core/attempts.js?v=balance117",
-          "./src/physics/winter.js": "./src/physics/winter.js?v=winter126",
-          "./src/render/winter.js": "./src/render/winter.js?v=winter126",
-          "./src/physics/space.js": "./src/physics/space.js?v=winter126",
-          "./src/render/space.js": "./src/render/space.js?v=108round",
-          "./src/core/cloud.js": "./src/core/cloud.js?v=winter126",
-          "./src/physics/cloud.js": "./src/physics/cloud.js?v=winter126",
-          "./src/render/faces.js": "./src/render/faces.js?v=petals134",
-          "./src/core/balance.js": "./src/core/balance.js?v=aim125",
-          "./src/core/stars.js": "./src/core/stars.js?v=sample121",
-          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=petals134",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=petals134",
-          "./src/core/guide.js": "./src/core/guide.js?v=experience119",
-          "./src/core/modes.js": "./src/core/modes.js?v=108round",
-          "./src/core/rules.js": "./src/core/rules.js?v=aim125",
-          "./src/core/state.js": "./src/core/state.js?v=aim125",
-          "./src/core/storage.js": "./src/core/storage.js?v=petals134",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=108round",
-          "./src/physics/blobs.js": "./src/physics/blobs.js?v=winter126",
-          "./src/physics/challenges.js": "./src/physics/challenges.js?v=108round",
-          "./src/physics/cross.js": "./src/physics/cross.js?v=108round",
-          "./src/physics/flight.js": "./src/physics/flight.js?v=aim125",
-          "./src/physics/matter.js": "./src/physics/matter.js?v=perf116",
-          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=108round",
-          "./src/physics/pile.js": "./src/physics/pile.js?v=aim125",
-          "./src/physics/water.js": "./src/physics/water.js?v=108round",
-          "./src/physics/world.js": "./src/physics/world.js?v=aim125",
-          "./src/play/boosters.js": "./src/play/boosters.js?v=experience119",
-          "./src/play/endless.js": "./src/play/endless.js?v=daily123",
-          "./src/play/input.js": "./src/play/input.js?v=winter126",
-          "./src/play/merges.js": "./src/play/merges.js?v=petals134",
-          "./src/play/session.js": "./src/play/session.js?v=petals134",
-          "./src/play/shots.js": "./src/play/shots.js?v=winter126",
-          "./src/render/art.js": "./src/render/art.js?v=perf116",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=petals134",
-          "./src/render/drawing.js": "./src/render/drawing.js?v=108round",
-          "./src/render/field.js": "./src/render/field.js?v=110hills",
-          "./src/render/hud.js": "./src/render/hud.js?v=aim125",
-          "./src/render/jungle.js": "./src/render/jungle.js?v=experience119",
-          "./src/render/obstacles.js": "./src/render/obstacles.js?v=108round",
-          "./src/render/palette.js": "./src/render/palette.js?v=108round",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=exclusive130",
-          "./src/render/sparkles.js": "./src/render/sparkles.js?v=petals134",
-          "./src/render/scene.js": "./src/render/scene.js?v=petals134",
-          "./src/ui/home.js": "./src/ui/home.js?v=experience119",
-          "./src/physics/finale.js": "./src/physics/finale.js?v=108round",
-          "./src/render/finale.js": "./src/render/finale.js?v=108round",
-          "./src/physics/hazards.js": "./src/physics/hazards.js?v=108round",
-          "./src/render/hazards.js": "./src/render/hazards.js?v=experience119",
-          "./src/physics/wild.js": "./src/physics/wild.js?v=108round",
-          "./src/render/wild.js": "./src/render/wild.js?v=108round",
-          "./src/sound/music.js": "./src/sound/music.js?v=winter126",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=pair131",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=petals134"
+          "./src/core/attempts.js": "./src/core/attempts.js?v=6cfc6d6939e0",
+          "./src/core/balance.js": "./src/core/balance.js?v=91c53f49abb6",
+          "./src/core/catalog.js": "./src/core/catalog.js?v=4c934c12cc14",
+          "./src/core/chapters.js": "./src/core/chapters.js?v=410d13b0fe9c",
+          "./src/core/cloud.js": "./src/core/cloud.js?v=33e1461f758c",
+          "./src/core/guide.js": "./src/core/guide.js?v=b91ccb3eabde",
+          "./src/core/modes.js": "./src/core/modes.js?v=220d74929cc8",
+          "./src/core/profile/campaign.js": "./src/core/profile/campaign.js?v=a11ce1afdc80",
+          "./src/core/profile/inventory.js": "./src/core/profile/inventory.js?v=240c03c7ff6f",
+          "./src/core/profile/persistence.js": "./src/core/profile/persistence.js?v=88faa9c308f9",
+          "./src/core/profile/preferences.js": "./src/core/profile/preferences.js?v=472b08770420",
+          "./src/core/profile/shop.js": "./src/core/profile/shop.js?v=7a30975a0e51",
+          "./src/core/rules.js": "./src/core/rules.js?v=2f5036ab65ba",
+          "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
+          "./src/core/stars.js": "./src/core/stars.js?v=cc47c569a7db",
+          "./src/core/state.js": "./src/core/state.js?v=86c73a08fb57",
+          "./src/core/storage.js": "./src/core/storage.js?v=ff3494853310",
+          "./src/core/tasks.js": "./src/core/tasks.js?v=86964ff9822f",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=2ab6068f7973",
+          "./src/physics/blobs.js": "./src/physics/blobs.js?v=7368297ea205",
+          "./src/physics/challenges.js": "./src/physics/challenges.js?v=6fdd47013d8c",
+          "./src/physics/cloud.js": "./src/physics/cloud.js?v=28b69b9104b4",
+          "./src/physics/cross.js": "./src/physics/cross.js?v=d0d9ea92986e",
+          "./src/physics/finale.js": "./src/physics/finale.js?v=2246042d7d30",
+          "./src/physics/flight.js": "./src/physics/flight.js?v=9ff63e657585",
+          "./src/physics/hazards.js": "./src/physics/hazards.js?v=87bfdaab7520",
+          "./src/physics/matter.js": "./src/physics/matter.js?v=fa0dab968270",
+          "./src/physics/obstacles.js": "./src/physics/obstacles.js?v=da3f6febfcd9",
+          "./src/physics/pile.js": "./src/physics/pile.js?v=8cecca09b0ae",
+          "./src/physics/space.js": "./src/physics/space.js?v=5072a6e84f21",
+          "./src/physics/water.js": "./src/physics/water.js?v=baf344292b19",
+          "./src/physics/wild.js": "./src/physics/wild.js?v=6d909d6ba38d",
+          "./src/physics/winter.js": "./src/physics/winter.js?v=466712e1e334",
+          "./src/physics/world.js": "./src/physics/world.js?v=1795afae73c4",
+          "./src/play/boosters.js": "./src/play/boosters.js?v=c73fce90f4d5",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=d00497e65ec5",
+          "./src/play/endless.js": "./src/play/endless.js?v=77a481436bb1",
+          "./src/play/input.js": "./src/play/input.js?v=c14f9516e5f5",
+          "./src/play/merges.js": "./src/play/merges.js?v=65aac1b9c497",
+          "./src/play/session.js": "./src/play/session.js?v=45c05a2df0ac",
+          "./src/play/shots.js": "./src/play/shots.js?v=cb8eef4bbf36",
+          "./src/render/art.js": "./src/render/art.js?v=ef7ed6d64e71",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=07d4ded8b829",
+          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=32a0ef14d78d",
+          "./src/render/drawing.js": "./src/render/drawing.js?v=199cea2548b6",
+          "./src/render/faces.js": "./src/render/faces.js?v=496d47b5b59e",
+          "./src/render/field.js": "./src/render/field.js?v=df9dd7e69698",
+          "./src/render/finale.js": "./src/render/finale.js?v=4bb9a208944e",
+          "./src/render/hazards.js": "./src/render/hazards.js?v=76786a5482d9",
+          "./src/render/hud.js": "./src/render/hud.js?v=4cd77deb3eed",
+          "./src/render/jungle.js": "./src/render/jungle.js?v=fed3bcb83936",
+          "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
+          "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=91abf751a719",
+          "./src/render/scene.js": "./src/render/scene.js?v=a44ec777e58a",
+          "./src/render/space.js": "./src/render/space.js?v=3ef9ca7f2357",
+          "./src/render/sparkles.js": "./src/render/sparkles.js?v=9ab7d8eeb7a4",
+          "./src/render/wild.js": "./src/render/wild.js?v=f8d57a4c608f",
+          "./src/render/winter.js": "./src/render/winter.js?v=3bf65e933b01",
+          "./src/render/wow.js": "./src/render/wow.js?v=13b45e2ca51d",
+          "./src/sound/ambience.js": "./src/sound/ambience.js?v=87beae3e3269",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=5c345677c653",
+          "./src/sound/mixer.js": "./src/sound/mixer.js?v=894e63506a39",
+          "./src/sound/music.js": "./src/sound/music.js?v=bdccd0f39189",
+          "./src/sound/samples.js": "./src/sound/samples.js?v=17f10649cebc",
+          "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=8ae3cc2654dd",
+          "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
+          "./src/ui/level-map.js": "./src/ui/level-map.js?v=4ed23dfef9c4",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=939e54e85f89",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=13cec6bd1bbf",
+          "./src/ui/results.js": "./src/ui/results.js?v=5b2d37af1883",
+          "./src/ui/shop.js": "./src/ui/shop.js?v=71f4f7d2b081",
+          "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=48a49b670a7d"
         }
       }
     </script>
-    <link rel="modulepreload" href="src/play/session.js?v=petals134" />
-    <link rel="modulepreload" href="src/render/scene.js?v=petals134" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=petals134" />
-    <script type="module" src="src/game.js?v=perf116"></script>
+    <link rel="modulepreload" href="src/play/session.js?v=45c05a2df0ac" />
+    <link rel="modulepreload" href="src/render/scene.js?v=a44ec777e58a" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=13cec6bd1bbf" />
+    <script type="module" src="src/game.js?v=b09d76d62edb"></script>
   </body>
 </html>
 

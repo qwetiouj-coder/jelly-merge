@@ -1,10 +1,10 @@
 // Run with Node 22+. Real Matter simulation and structured cloning, in-memory
 // browser APIs so the suite never touches a player's actual data.
 import assert from 'node:assert/strict';
-import Matter from '../vendor/matter.min.js';
-const node = { dataset: {openLevels:'all'}, style:{setProperty(){}}, append(){},
-  setAttribute(){}, getContext(){return node}, parentElement:{style:{setProperty(){}}}, addEventListener(){} };
-const values = new Map(), runs = new Map();
+import { setupBrowser } from './helpers/browser.mjs';
+
+const { node, values } = setupBrowser();
+const runs = new Map();
 let abort = false;
 const db = {
   transaction() {
@@ -20,16 +20,13 @@ const db = {
     return tx;
   },
 };
-Object.assign(globalThis, {
-  Matter, innerHeight:800, innerWidth:390, devicePixelRatio:1,
-  document: {documentElement:node, body:node, getElementById:()=>node, createElement:()=>node},
-  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}), addEventListener(){},
-  Image:class {}, Path2D:class {}, matchMedia:()=>({matches:false}),
-  indexedDB:{open(){ const req={result:db}; queueMicrotask(()=>req.onsuccess());return req; }},
-});
-Object.defineProperty(globalThis,'localStorage',{value:{
-  getItem:key=>values.get(key)??null,setItem:(key,v)=>values.set(key,v)
-}});
+globalThis.indexedDB = {
+  open() {
+    const req = { result: db };
+    queueMicrotask(() => req.onsuccess());
+    return req;
+  },
+};
 const cp = await import('../src/play/checkpoint.js');
 const {session:s, screen, time} = await import('../src/core/state.js');
 const {releaseWorld,reset,tick} = await import('../src/play/session.js');

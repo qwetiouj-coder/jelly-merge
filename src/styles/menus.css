@@ -1,0 +1,103 @@
+/* The two lines below the level button stop above the chapter grip. */
+.criteria{top:87.25%;font-size:3.45cqw;line-height:1.24}
+.starRules{display:flex;align-items:center;justify-content:center;gap:3.3cqw;font-size:4cqw;font-weight:700;line-height:1.3;white-space:nowrap}
+.starRules span{display:inline-flex;align-items:center}
+.starRules i{background:var(--gold-star) center/contain no-repeat;width:4.5cqw;height:4.5cqw;filter:drop-shadow(0 .3cqw .22cqw #4c196e)}
+.starRules i+i{margin-left:-.6cqw}
+.starRules i:last-child{margin-right:.9cqw}
+#resultRules{margin-top:1cqw}
+#resultRules .starRules{font-size:3.65cqw;gap:2.6cqw}
+#resultRules i{width:3.9cqw;height:3.9cqw}
+#over section{max-height:92dvh;overflow-y:auto;touch-action:pan-y}
+#over section *{touch-action:pan-y}
+#preferences #statsLevel{width:100%;text-align:center;padding:1.9cqw}
+#levelNumbers{margin:1cqw 0;display:grid;grid-template-columns:1fr auto;text-align:left;font-size:4cqw;line-height:1.4}
+#levelNumbers dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:#ffed9d}
+#levelNumbers :is(dt,dd){border-bottom:1px solid #ffffff20;padding:.35cqw 0}
+#statsPane p{font-size:3.6cqw;color:#e5ddff;line-height:1.25;margin:1cqw 0}
+#statsPane,#statsPane *{touch-action:pan-y}
+#statsPane{max-height:69dvh;overflow-y:auto;padding:0 1cqw 2cqw}
+#preferences #openStats{font-size:4cqw}
+
+/* Current campaign step remains distinct from the orange selection. */
+.nodes button[aria-current="step"]::after{
+  content:"";position:absolute;top:-1.38cqw;left:calc(50% - 1.7cqw);
+  width:3.4cqw;height:2.45cqw;clip-path:polygon(0 0,100% 0,50% 100%);
+  background:#fff5a4;pointer-events:none
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nodes button[aria-current="step"]::after{animation:nextStep 1.8s ease-in-out infinite}
+  #prize:not(:empty) span{animation:medal .32s .15s backwards}
+}
+@keyframes nextStep{50%{translate:0 .45cqw}}
+#over section,#preferences section,#replaceRun section{
+  padding:4.2cqw 5cqw 5cqw;border-radius:6cqw;
+  max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#preferences section :is(h2,p,button,button span),#replaceRun section *{touch-action:pan-y}
+section button{min-height:12.5cqw;height:auto;line-height:1.13}
+section button>span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+section h2{text-wrap:balance}
+#settingsPane label{gap:2cqw}
+#settingsPane input[type=checkbox]{flex-shrink:0}
+#preferences #learnAgain{margin-top:3.65cqw}
+#preferences .modeCard small{text-wrap:balance}
+html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{
+  animation:none!important;transition:none!important
+}
+
+/* Home. Keep both pairs between the draggable jellies and the record. */
+#home #choices{top:50%;left:14%;width:72%;display:grid;gap:4.7cqw}
+#home #choices.saved{top:47.7%;gap:3.3cqw}
+#menu #choices .pill{width:100%;margin:0;display:flex;align-items:center;justify-content:center;height:16cqw}
+#menu #choices.saved .pill{height:14cqw;font-size:4.7cqw}
+#menu #choices.saved #continueRun{flex-direction:column;height:16cqw;line-height:1.08;gap:.45cqw}
+.modePair,.dailyPair{display:flex;justify-content:center;gap:3.1cqw}
+#choices svg{height:74%;width:64%;pointer-events:none;filter:drop-shadow(0 .55cqw 0 var(--ink)) drop-shadow(0 0 .17cqw var(--ink))}
+#choices #infinite svg{height:64%}
+#menu #choices .dailyPair .pill{width:15cqw;height:15cqw;padding:0;border-radius:4cqw;--depth:1cqw}
+#menu #choices .dailyPair .pill:before{width:2cqw;height:1cqw;right:9%}
+#choices #tasks{--light:#ff9bd1;--face:#ff498a;--foot:#e9105c;--edge:#ae0c55;--ink:#821248}
+#choices #achievements{--light:#73ffe2;--face:#08d6b8;--foot:#009fad;--edge:#036781;--ink:#02576c}
+button.ready:after{
+  content:"";position:absolute;right:-1cqw;top:-1cqw;width:3.5cqw;height:3.5cqw;z-index:2;
+  border:.55cqw solid white;border-radius:50%;box-shadow:0 .4cqw .6cqw #5d1555;
+  background:radial-gradient(circle at 30% 23%,#ffd1c9 4%,#ff393b 30%,#ee0034 75%)
+}
+
+/* Level tiles. Preserve each region's route and the special mode pedestals. */
+.nodes button{
+  position:absolute;width:12cqw;height:12cqw;translate:-50% -50%;grid-template:100% / 100%;
+  font:700 5.3cqw/1 Oswald,sans-serif;--pin:#62e8ff;--base:#0784ff;--rim:#1542b1;
+  border:0;background:none;color:white;border-radius:25%;
+}
+.nodes button:disabled{--pin:#9eb4dd;--base:#546791;--rim:#363466;color:#e3e8ff;cursor:default}
+.nodes button.done{--pin:#b1fa4c;--base:#22bf31;--rim:#0b813c}
+#nodes button[data-tool=hammer][data-earned="0"]{--pin:#ff9687;--base:#fa3452;--rim:#ad1348}
+#nodes button[data-tool=magnet][data-earned="0"]{--pin:#c1fc49;--base:#27ce22;--rim:#138529}
+#nodes button[data-tool]:disabled{filter:saturate(.6)}
+.nodes button.sel{--pin:#fff871;--base:#ff9912;--rim:#d35712;filter:drop-shadow(0 .5cqw .45cqw #1e277c99)}
+.nodes button>span:first-of-type,.nodes button>img{
+  position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  padding-bottom:9%;border-radius:inherit;border:.38cqw solid var(--rim);
+  background:radial-gradient(ellipse at 79% 15%,#fffe 0 4%,transparent 6%),
+    radial-gradient(circle at 66% 11%,#fff9 0 1.8%,transparent 3%),
+    linear-gradient(var(--pin),var(--base) 82%);
+  box-shadow:inset 0 .5cqw .15cqw #fffa,inset 0 -.83cqw var(--rim),0 .25cqw .3cqw #0d155e80;
+}
+.nodes button.sel>:is(span:first-of-type,img){outline:.6cqw solid white;outline-offset:.05cqw}
+.nodes button[aria-current="step"]{box-shadow:0 0 0 .62cqw #ffb31e,0 0 1.9cqw .4cqw #ffd841a8}
+.nodes button[aria-current="step"]:not(.sel){outline:.42cqw solid #fff9b2}
+#nodes button>img{width:100%;height:100%;object-fit:contain;padding:7% 9% 13%}
+#nodes button[data-earned="0"] img+span,.nodes button[data-earned="0"] .trio,
+#nodes button:not([data-earned="0"]) img{display:none}
+.nodes button:not([data-earned="0"])>span:first-of-type{padding-bottom:32%}
+.nodes .trio{position:absolute;display:flex;align-items:center;justify-content:space-between;inset:auto 7% calc(7% + 2px);pointer-events:none}
+.trio i{width:32%;aspect-ratio:1;background:var(--gold-star) center/contain no-repeat;filter:drop-shadow(0 1px 0 #7e3812)}
+[data-earned="1"] .trio i:not(:first-child),[data-earned="2"] .trio i:last-child{
+  background:#10224b9e;filter:none;scale:.85;
+  clip-path:polygon(50% 0,65% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,35% 32%)
+}
+#nodes button:last-child:disabled:after{display:none}
+.nodes button:enabled:active{transform:translateY(.5cqw) scale(.96)}

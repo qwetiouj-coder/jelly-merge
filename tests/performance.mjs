@@ -1,19 +1,9 @@
 // node --expose-gc tests/performance.mjs (Node 22+). Synthetic CPU timings
 // for simulation + aiming only. Canvas, sound and device FPS are excluded.
 import assert from 'node:assert/strict';
-import Matter from '../vendor/matter.min.js';
-const node = { dataset: {openLevels:'all'}, style:{setProperty(){}}, append(){},
-  setAttribute(){}, getContext(){return node}, parentElement:{style:{setProperty(){}}}, addEventListener(){} };
-const values = new Map();
-Object.assign(globalThis, {
-  Matter, innerHeight:800, innerWidth:390, devicePixelRatio:1,
-  document: {documentElement:node, body:node, getElementById:()=>node, createElement:()=>node},
-  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}), addEventListener(){},
-  Image:class {}, Path2D:class {}, matchMedia:()=>({matches:false}),
-});
-Object.defineProperty(globalThis,'localStorage',{value:{
-  getItem:key=>values.get(key)??null,setItem:(key,v)=>values.set(key,v)
-}});
+import { setupBrowser } from './helpers/browser.mjs';
+
+setupBrowser();
 const { session:s, screen, time } = await import('../src/core/state.js');
 const { reset, tick } = await import('../src/play/session.js');
 const { addBody, createBlob, pruneRemoved } = await import('../src/physics/blobs.js');

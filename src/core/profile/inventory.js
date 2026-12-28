@@ -1,0 +1,65 @@
+import { session } from '../state.js';
+
+export const tools = [
+  { level: 5, name: 'нож', icon: 'knife' },
+  { level: 7, name: 'молот', icon: 'hammer' },
+  { level: 10, name: 'магнит', icon: 'magnet' },
+];
+
+export function createInventory({ readValue, saveValue, storageKey }, player) {
+  const inventory = readValue('jtools', null, true);
+  const savedTools = inventory?.stock ?? inventory;
+  const receipts = inventory?.stock ? inventory : { day: 0, claims: 0, gifts: 0, medals: 0 };
+  player.stock = savedTools ? [savedTools[0], savedTools[1], savedTools[2] ?? 3] : [3, 3, 3];
+
+  function rewardHistory() {
+    const { day, claims, gifts, medals } = receipts;
+    return { day, claims, gifts, medals, dailyGems: receipts.dailyGems ?? 0, crystalDay: receipts.crystalDay ?? 0 };
+  }
+
+  let inventoryRevision = 0;
+  const stockChanges = () => inventoryRevision;
+  function saveStock() {
+    inventoryRevision++;
+    saveValue('jtools', receipts.stock ? { ...rewardHistory(), stock: player.stock } : player.stock);
+  }
+
+  // The receipt and the awarded tools must land in the same localStorage write.
+  function collectReward(history, amounts) {
+    const stock = player.stock.map((n, i) => n + amounts[i]);
+    if (!saveValue('jtools', { ...history, stock })) return false;
+    Object.assign(receipts, history, { stock });
+    player.stock = stock;
+    inventoryRevision++;
+    return true;
+  }
+
+  function toolCount() {
+    if (session.blitz) return 0;
+    const level = session.mode || player.completed + 1;
+    return tools.filter(tool => tool.level <= level).length;
+  }
+  function grantTool() {
+    const count = toolCount();
+    if (!count) return null;
+    const stock = player.stock.slice(0, count);
+    const least = Math.min(...stock);
+    const choices = stock.map((_, i) => i).filter(i => stock[i] === least);
+    const i = choices[Math.floor(Math.random() * choices.length)];
+    player.stock[i]++;
+    saveStock();
+    return tools[i];
+  }
+
+  // A second open tab can collect a gift while this one is in the game.
+  function refreshStock(key) {
+    if (key !== storageKey('jtools')) return;
+    const updated = readValue('jtools', null);
+    if (!updated?.stock) return;
+    Object.assign(receipts, updated);
+    player.stock = updated.stock;
+    inventoryRevision++;
+  }
+
+  return { rewardHistory, stockChanges, saveStock, collectReward, toolCount, grantTool, refreshStock };
+}

@@ -2,20 +2,10 @@
 // CSV columns: level, seed index, outcome, throws, active seconds, score, best blob, goal, throw interval in ticks.
 // Set SHOT_TICKS=80 to play more slowly. A timeout is inconclusive, never a loss.
 import assert from 'node:assert/strict';
-import Matter from '../vendor/matter.min.js';
-const node = { dataset: {openLevels:'all'}, style:{setProperty(){}}, append(){},
-  setAttribute(){}, getContext(){return node}, parentElement:{style:{setProperty(){}}}, addEventListener(){} };
-node.getContext=()=>new Proxy({}, {get:()=>()=>false});
-const values = new Map();
-Object.assign(globalThis, {
-  Matter, innerHeight:800, innerWidth:390, devicePixelRatio:1,
-  document: {documentElement:node, body:node, getElementById:()=>node, createElement:()=>node},
-  getComputedStyle:()=>({paddingTop:'0',paddingBottom:'0'}), addEventListener(){},
-  Image:class {}, Path2D:class {}, matchMedia:()=>({matches:false}),
-});
-Object.defineProperty(globalThis,'localStorage',{value:{
-  getItem:key=>values.get(key)??null,setItem:(key,v)=>values.set(key,v)
-}});
+import { setupBrowser } from './helpers/browser.mjs';
+
+const { node } = setupBrowser();
+node.getContext = () => new Proxy({}, { get: () => () => false });
 const { session:s, screen, time } = await import('../src/core/state.js');
 const { reset, tick } = await import('../src/play/session.js');
 const { bindInput } = await import('../src/play/input.js');

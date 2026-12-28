@@ -1,0 +1,78 @@
+#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
+#map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
+.goal{position:absolute;top:71.4%;height:4.5%;width:100%;display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:5.7cqw;font-weight:700;text-shadow:0 .6cqw #17316c}
+.goal:before{content:"";width:6.7cqw;height:6.7cqw;background:linear-gradient(#fff9a6,#ffdb43 48%,#ff981b);clip-path:polygon(50% 0,65% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,35% 32%)}
+#menu #start{position:absolute;top:77.8%;left:14%;margin:0}
+#back{position:absolute;top:1.55%;left:3.6%}
+
+.nodes button:disabled:after{content:"";position:absolute;bottom:2%;right:2%;width:29%;height:29%;border-radius:50%;background:#102962 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 8V6a3 3 0 0 1 6 0v2' stroke='%23c9e6ff' stroke-width='1.6' fill='none'/%3E%3Crect x='3' y='7' width='10' height='7' rx='2' fill='%23c9e6ff'/%3E%3C/svg%3E") center/95% no-repeat}
+body{font-weight:400}
+
+#map h3,h2{font-weight:700;line-height:1.13}
+#map p{font-weight:400}
+#water{position:absolute;inset:0}
+/* Keep the active grip on the seam until the departing page clears it. */
+.chapterHandle{
+  position:absolute;left:16%;width:68%;height:14.5cqw;overflow:visible;z-index:2;
+  background:none;border:0;border-radius:0;cursor:grab;
+  transition:top .38s ease,visibility 0s .38s;
+}
+.chapterHandle:active{cursor:grabbing;transform:none}
+.chapterHandle::before{
+  content:"";position:absolute;inset:.9cqw 0 0;
+  background:url(../../assets/chapter-handles.webp?v=2) center top/100% 200% no-repeat;
+  filter:drop-shadow(0 .5cqw .5cqw #10213d55);
+  transform-origin:center top;transition:transform .23s cubic-bezier(.2,1.65,.4,1);
+}
+#chapterUp{top:0;--hint:-5%;--enter:-110%}
+#chapterDown{top:calc(100% - 14.5cqw);--hint:5%;--enter:110%}
+#chapterDown::before{inset:0 0 .9cqw;background-position:center bottom;transform-origin:center bottom}
+.upper #chapterUp{top:100%;visibility:hidden}
+main:not(.upper) #chapterDown{top:-14.5cqw;visibility:hidden}
+main.pulling:not(.upper) #chapterUp{top:var(--pull);transition:none}
+main.pulling.upper #chapterDown{top:calc(var(--pull) - 14.5cqw);transition:none}
+main.pulling .chapterHandle::before{transform:scaleY(var(--stretch));transition:none}
+@media(prefers-reduced-motion:no-preference){
+  main.browsing:not(.upper) #chapterUp,main.upper:not(.skyMap) #chapterDown{
+    animation:gripEnter .57s ease-out;
+  }
+  main.browsing:not(.upper) #chapterUp::before,main.upper:not(.skyMap) #chapterDown::before{
+    animation:gripHint 3.8s .65s ease-in-out infinite;
+  }
+  main.pulling.browsing #map .chapterHandle::before{animation:none}
+}
+@keyframes gripEnter{
+  0%,66%{visibility:hidden;transform:translateY(var(--enter))}
+  67%{visibility:visible;transform:translateY(var(--enter))}
+  92%{transform:translateY(calc(var(--hint) * -.75))}
+  100%{transform:none}
+}
+@keyframes gripHint{0%,72%,100%{translate:0 0}80%{translate:0 var(--hint)}88%{translate:0 calc(var(--hint) * -.5)}}
+@media(prefers-reduced-motion:reduce){.chapterHandle,.chapterHandle::before{transition:none}}
+main.pulling #jungle{visibility:visible;transform:translateY(calc(var(--pull) - 100%));transition:none}
+main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;transition:none}
+#jungle{position:absolute;inset:0;transform:translateY(-100%);visibility:hidden;transition:transform .38s ease,visibility 0s .38s}
+.browsing #water,.browsing #c{transition:transform .38s ease,opacity .28s}
+.upper #water,.upper #c{transform:translateY(100%);opacity:0}
+.upper #jungle{transform:translateY(0);visibility:visible;transition-delay:0s}
+.forest,.chains{position:absolute;top:9.16%;height:89%;width:var(--field-width);left:50%;transform:translateX(-50%);border-radius:7.7cqw;overflow:hidden;pointer-events:none}
+.forest{background:url(../../assets/jungle.svg?v=19) center/100% 100% no-repeat #134b3b;border:2px solid #afffbb}
+.locked .forest,.locked #trail{filter:blur(1cqw) brightness(.64)}
+.chains{display:none}
+.locked .chains{display:grid;place-items:center}
+.chains:before,.chains:after{content:"";position:absolute;width:135%;height:22cqw;background:url(../../assets/chain.webp) center/66cqw 22cqw repeat-x;transform:rotate(24deg)}
+.chains:after{transform:rotate(-24deg)}
+#chapterLock{width:32cqw;z-index:1;border:0;background:none;transform-origin:50% 24%}
+#chapterLock img{display:block;width:100%;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
+#jungle h3,#jungle p{position:relative}
+#jungle p{text-shadow:0 .6cqw 1cqw #093626}
+#map #jungle p{color:#edffd2}
+#jungle h3{color:#fff4af}
+#menu #jungleStart{position:absolute;top:77.8%;left:14%;margin:0}
+#chapterStatus{text-shadow:0 .5cqw 1cqw #05362c}
+.locked #chapterStatus{top:77%;font-size:4.5cqw}
+.locked #chapterStatus:before{display:none}
+#trail{position:absolute;inset:0}
+#route{inset:0;pointer-events:none}
+body:has(main.forestGame){background:radial-gradient(ellipse at 50% 12%,#206955,#0a3936 55%,#051f28)}
+@media(prefers-reduced-motion:reduce){#map #jungle,.browsing #water,.browsing #c{transition:none}}
