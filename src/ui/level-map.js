@@ -193,7 +193,7 @@ export function setChapter(upper, sky = false) {
   const total = availableStars(region);
   $('skyTitle').textContent = region.name;
   $('gateTitle').textContent = 'Собери ' + region.gate + ' звёзд';
-  $('gateHint').textContent = region === galaxy ? 'В основных главах и королевстве' : 'В «Океане» и «Джунглях»';
+  $('gateHint').textContent = region === galaxy ? 'Океан, Джунгли, Зима и Облака' : 'Океан, Джунгли и Сладкая зима';
   $('gateBar').max = region.gate;
   if (sky) portraits.forEach(paint => paint());
   $('sky').inert = !sky;

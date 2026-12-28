@@ -1,4 +1,4 @@
-import { cloudFirst, galaxy, lastLevel } from '../cloud.js';
+import { cloudFirst, galaxy, lastLevel, winter } from '../cloud.js';
 import { rating } from '../stars.js';
 import { chapterFor, chapters, chapterSize, ocean, jungle } from '../chapters.js';
 
@@ -73,7 +73,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   }
   const chapterStars = first => chapterTotal(first, stars);
   const chapterCount = first => chapterTotal(first, cleared);
-  const gateStars = () => chapterStars(ocean.first) + chapterStars(jungle.first);
+  const gateStars = () => chapterStars(ocean.first) + chapterStars(jungle.first) + chapterStars(winter.first);
   const availableStars = region => gateStars() + (region === galaxy ? chapterStars(cloudFirst) : 0);
   const regionOpen = region => testMap || availableStars(region) >= region.gate;
 

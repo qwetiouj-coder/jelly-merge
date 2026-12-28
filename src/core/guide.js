@@ -3,7 +3,7 @@ import { Mode } from './modes.js';
 import { FPS, LOSS_TICKS, STEP, session } from './state.js';
 import { COMBO_WINDOW, ONES_BONUS } from './balance.js';
 import { formatPoints } from './rules.js';
-import { readValue, saveValue, tools } from './storage.js';
+import { readValue, saveValue, toolCount, tools } from './storage.js';
 
 const milestone = formatPoints(STEP);
 const rules = {
@@ -78,7 +78,7 @@ export const toolRules = [
   ['Молот разбивает блобы рядом', 'Коснись места удара'],
   ['Магнит собирает одинаковые числа', 'Коснись блоба, у которого есть пара'],
 ];
-export const unlockTool = mode => tools.findIndex(t => t.level === mode);
+export const unlockTool = mode => tools.findIndex((t, i) => t.level === mode && i < toolCount());
 const key = 'jelly.guide.v1';
 const saved = readValue(key, []);
 const seen = new Set(Array.isArray(saved) ? saved.filter(n => ruleFor(n)) : []);
