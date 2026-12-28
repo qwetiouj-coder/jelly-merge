@@ -29,7 +29,7 @@ function page(name, fromHome = false, requested = null) {
   $('pause').hidden = !!name;
   $('mu').hidden = name === 'home';
   $('skins').hidden = name !== 'home';
-  $('balance').hidden = !name;
+  $('balance').hidden = name !== 'home';
   if (name) {
     refreshBalance();
     releaseWorld();

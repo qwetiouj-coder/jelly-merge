@@ -36,7 +36,6 @@ function scenery() {
     try {
       C.strokeStyle = '#99e7ff99';
       C.lineWidth = 4;
-      C.setLineDash([3, 7]);
       C.beginPath();
       for (const p of places) C.lineTo(...p);
       C.stroke();

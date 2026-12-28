@@ -10,8 +10,6 @@
 }
 .gemMeter img{position:absolute;width:11cqw;left:-2.3cqw;top:-1.6cqw;filter:drop-shadow(0 .55cqw .22cqw #21117cb0)}
 #balance{margin-right:1cqw;white-space:nowrap}
-#chapterUp{left:16%;width:41%}
-#chapterUp:before{background-size:100% 200%}
 #preferences.boutique section{
   isolation:isolate;width:91%;border:1.3cqw solid #3bbdfa;overflow:visible;
   padding:15.8cqw 3.2cqw 3.5cqw;border-radius:7cqw;margin-top:17cqw;
@@ -67,7 +65,7 @@
 #skinsPane h3:before,#skinsPane h3:after{content:"";height:.55cqw;flex:1;border-radius:2cqw;background:linear-gradient(90deg,transparent,#8ff3ff)}
 #skinsPane h3:after{transform:rotate(180deg)}
 .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3.8cqw 2.15cqw}
-.products+h3,#chapterShelf h3{margin-top:7.85cqw}
+#skinsPane .products+h3,#chapterShelf h3{margin-top:5cqw}
 #skinsPane .pack{
   position:relative;margin:0;padding:1cqw .9cqw 1.5cqw;height:36cqw;
   display:flex;align-items:center;justify-content:space-between;flex-direction:column;

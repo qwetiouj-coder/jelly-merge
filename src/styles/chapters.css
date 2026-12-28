@@ -1,4 +1,4 @@
-#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw 1cqw #10213d9c}
+#map h3{margin:23% 0 2%;font-size:8cqw;text-shadow:0 .6cqw #10213d}
 #map p{margin:0;color:#a6f8ff;font-size:4cqw;font-weight:bold}
 .goal{position:absolute;top:71.4%;height:4.5%;width:100%;display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:5.7cqw;font-weight:700;text-shadow:0 .6cqw #17316c}
 .goal:before{content:"";width:6.7cqw;height:6.7cqw;background:linear-gradient(#fff9a6,#ffdb43 48%,#ff981b);clip-path:polygon(50% 0,65% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,35% 32%)}
@@ -9,7 +9,7 @@
 body{font-weight:400}
 
 #map h3,h2{font-weight:700;line-height:1.13}
-#map p{font-weight:400}
+#map p{font-weight:700;text-shadow:0 .45cqw #10213d}
 #water{position:absolute;inset:0}
 /* Keep the active grip on the seam until the departing page clears it. */
 .chapterHandle{
@@ -65,7 +65,7 @@ main.pulling #water,main.pulling #c{transform:translateY(var(--pull));opacity:1;
 #chapterLock{width:32cqw;z-index:1;border:0;background:none;transform-origin:50% 24%}
 #chapterLock img{display:block;width:100%;filter:drop-shadow(0 1.4cqw 1cqw #083a32aa)}
 #jungle h3,#jungle p{position:relative}
-#jungle p{text-shadow:0 .6cqw 1cqw #093626}
+#map #jungle p{text-shadow:0 .45cqw #093626}
 #map #jungle p{color:#edffd2}
 #jungle h3{color:#fff4af}
 #menu #jungleStart{position:absolute;top:77.8%;left:14%;margin:0}

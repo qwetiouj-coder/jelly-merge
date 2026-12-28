@@ -57,7 +57,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #shortcuts{position:absolute;left:3.6%;top:1.55%;display:flex;gap:2cqw}
 #shortcuts button{width:11.5cqw;aspect-ratio:1}
 
-#ranking img{width:72%;pointer-events:none}
 #savedInfo{font:700 3.4cqw/1 Oswald,sans-serif;text-transform:none}
 #replaceRun,#preferences{container-type:inline-size;width:var(--game-width);max-width:100%;margin:auto;border:0;padding:0;overflow:visible;background:none;color:white}
 #replaceRun::backdrop,#preferences::backdrop{background:#080e32b8;backdrop-filter:blur(6px)}
