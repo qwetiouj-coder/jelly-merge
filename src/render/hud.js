@@ -262,7 +262,7 @@ function panel() {
   else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots && session.shots <= 3 && session.nextClear === STEP)
-    label('Бонусная серия · за каждый блоб ×2, ×3, ×4…', 180, 686, 13, '#89ffde');
+    label('Бонусная серия · ×1,5, ×2, ×2,5…', 180, 686, 13, '#89ffde');
   else if (!session.mode && session.shots) {
     const left = Math.max(0, session.nextClear + session.sweepPoints - session.score);
     const earned = session.runGems ? '     Алмазы · +' + session.runGems : '';

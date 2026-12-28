@@ -70,7 +70,8 @@ function advanceSweep() {
   const j = s.queue[s.index++];
   removeBlob(j);
   pruneRemoved();
-  s.award = j.v * (s.index + 1);
+  s.multiplier = 1 + s.index / 2;
+  s.award = j.v * s.multiplier;
   session.sweepPoints += s.award;
   addScore(s.award);
   s.points += s.award;

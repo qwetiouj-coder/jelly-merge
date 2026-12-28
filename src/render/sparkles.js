@@ -272,14 +272,15 @@ function paintBadge(multiplier, age) {
   C.restore();
   C.save();
   C.lineJoin = 'round';
-  C.font = '700 ' + (multiplier < 10 ? 25 : multiplier < 100 ? 20 : 16) + 'px Oswald,sans-serif';
+  const text = '×' + String(multiplier).replace('.', ',');
+  C.font = '700 ' + (text.length <= 2 ? 25 : text.length === 3 ? 20 : text.length === 4 ? 16 : 13) + 'px Oswald,sans-serif';
   C.textBaseline = 'middle';
   C.textAlign = 'center';
   C.strokeStyle = '#fff5a8';
   C.lineWidth = 3;
-  C.strokeText('×' + multiplier, 0, 1);
+  C.strokeText(text, 0, 1);
   C.fillStyle = '#672357';
-  C.fillText('×' + multiplier, 0, 1);
+  C.fillText(text, 0, 1);
   C.restore();
 }
 

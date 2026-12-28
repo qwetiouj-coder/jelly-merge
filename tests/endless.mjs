@@ -19,8 +19,13 @@ for (const n of [1,5,10,20,50]) {
   clearSmall();
   let frames=0,previous=Infinity;
   while(s.sweep && frames<1000){
+    const before = s.sweep.index;
     advanceSweep();
     const sweep=s.sweep;
+    if (sweep && sweep.index > before) {
+      assert.equal(sweep.multiplier, 1 + sweep.index / 2);
+      assert.equal(sweep.award, 2 + sweep.index);
+    }
     if(sweep && sweep.index<n){
       assert.ok(sweep.duration<=previous);
       previous=sweep.duration;
@@ -28,7 +33,7 @@ for (const n of [1,5,10,20,50]) {
     frames++;
   }
   assert.equal(s.sweep,null);
-  assert.equal(s.score,10000+n*(n+3));
+  assert.equal(s.score,10000+n*(n+5)/2);
   assert.equal(s.items.length,0);
   assert.ok(frames<=48*n+1);
   console.log(n,'pops:',((frames-1)/60).toFixed(2),'seconds');
@@ -64,8 +69,8 @@ addScore(19999);
 s.resting=true;
 clearSmall();
 while(s.sweep) advanceSweep();
-assert.equal(s.score,20003);
-assert.equal(s.sweepPoints,4);
+assert.equal(s.score,20002);
+assert.equal(s.sweepPoints,3);
 assert.equal(s.runGems,4);
 assert.equal(diamonds(),initial+12);
 addBody(createBlob(120,500,16384));
