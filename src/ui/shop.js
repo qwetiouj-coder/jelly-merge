@@ -1,5 +1,5 @@
 import { skins, effects, jewels, glitter, isEffect } from '../core/catalog.js';
-import { diamonds, purchase, owns, equip, selectedSkin, selectedEffect, skinUnlocked,
+import { diamonds, purchase, owns, equip, selectedSkin, selectedEffects, skinUnlocked,
   cosmicUnlocked, candyUnlocked, reduced } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 import { cloudFirst } from '../core/cloud.js';
@@ -39,6 +39,7 @@ function blob(id, x, y, radius, value) {
   j.r = radius;
   j.hard = false;
   if (id === 'live') j.portraitMode = cloudFirst;
+  if (id === 'kittens') { j.r *= .91; j.y += radius*.11; }
   draw(j);
 }
 export function drawSkin(canvas, id) {
@@ -69,11 +70,15 @@ export function weeklyPreview() {
   return preview;
 }
 function selected(id) {
-  return (isEffect(id) || id === 'standard' ? selectedEffect() : selectedSkin()) === id;
+  return isEffect(id) || id === 'standard' ? selectedEffects().includes(id) : selectedSkin() === id;
+}
+function effectNote() {
+  const count = selectedEffects().length;
+  return count > 1 ? 'Включено ' + count + ' · Выбор случайный' : 'Можно выбрать несколько эффектов';
 }
 function pick(item) {
   if (!equip(item.id)) return;
-  showShelves('Выбрано · ' + item.name);
+  showShelves(isEffect(item.id) || item.id === 'standard' ? effectNote() : 'Выбрано · ' + item.name);
 }
 function shelf(title, items) {
   const row = node('div','products');
@@ -84,7 +89,8 @@ function shelf(title, items) {
     const tag = node('small');
     if (!price || owns(id)) {
       button.setAttribute('aria-pressed',String(selected(id)));
-      tag.textContent = selected(id) ? 'Выбрано' : 'Выбрать';
+      const toggle = isEffect(id) || id === 'standard';
+      tag.textContent = selected(id) ? (toggle ? '✓ Вкл.' : 'Выбрано') : (toggle ? 'Включить' : 'Выбрать');
     } else {
       tag.className = 'price';
       tag.append(diamondIcon(), String(price));
@@ -96,6 +102,7 @@ function shelf(title, items) {
   $('shelves').append(node('h3','',title),row);
 }
 function showShelves(note = '') {
+  const scroll = $('stockroom').scrollTop;
   offer = null;
   if (frame) cancelAnimationFrame(frame);
   frame = undefined;
@@ -122,7 +129,8 @@ function showShelves(note = '') {
     shelf('Скины',skins);
     shelf('Эффекты',effects);
   }
-  $('shopNote').textContent = note || (wardrobe ? 'Скин и эффект можно сочетать' : 'Нажми на набор для просмотра');
+  $('stockroom').scrollTop = scroll;
+  $('shopNote').textContent = note || (wardrobe ? effectNote() : 'Нажми на набор для просмотра');
 }
 function demo(item) {
   const canvas = $('packDemo'), ctx = canvas.getContext('2d');
@@ -151,7 +159,7 @@ function demo(item) {
           blob(selectedSkin(),320,200,85+15*Math.exp(-age*8)*Math.sin(age*20),8);
           for (let n=0;n<16;n++) {
             const a=n*Math.PI/8, r=(1-Math.exp(-age*6))*(.84+.16*(n%2));
-            const x=320+Math.cos(a)*r*270, y=200+Math.sin(a)*r*178;
+            const x=320+Math.cos(a)*(90+r*175), y=200+Math.sin(a)*(90+r*82);
             motif(item.id,x,y,(n%2?25:32)*Math.min(1,(1-age)*3),n,Math.sin(n+age*4)*.7);
           }
         }
@@ -167,11 +175,9 @@ function showOffer(item) {
   $('packName').textContent = item.name;
   $('packInfo').textContent = item.description;
   const missing = item.price - diamonds();
-  const count = Math.abs(missing).toLocaleString('ru-RU');
-  $('offerHint').replaceChildren(
-    (missing > 0 ? 'Не хватает ' : 'После покупки останется ') + count, diamondIcon()
-  );
-  if (missing > 0) $('offerHint').append(node('div','','За уровень дают 10–20 алмазов. Ещё есть в календаре!'));
+  $('offerHint').hidden = missing <= 0;
+  $('offerHint').replaceChildren();
+  if (missing > 0) $('offerHint').append('Не хватает ' + missing.toLocaleString('ru-RU'), diamondIcon());
   $('order').replaceChildren('Купить за ', diamondIcon(), String(item.price));
   $('order').disabled = missing>0;
   demo(item);

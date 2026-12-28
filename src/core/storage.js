@@ -85,7 +85,7 @@ const settings = readValue('jelly.options', {});
 const volume = n => Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100;
 export const options = {
   ...(isExtraSkin(settings.skin) && {skin: settings.skin}),
-  ...(isEffect(settings.effect) && {effect: settings.effect}),
+  effectIds: Array.isArray(settings.effectIds) ? settings.effectIds : settings.effect ? [settings.effect] : [],
   faces: settings?.faces === true,
   cosmic: settings?.cosmic === true,
   candy: settings?.candy === true,
@@ -153,14 +153,18 @@ export function purchase(id) {
   orders = next;
   return true;
 }
-export function selectedEffect() {
-  return owns(options.effect) ? options.effect : 'standard';
+export function selectedEffects() {
+  const ids = options.effectIds.filter(id => id === 'standard' || (isEffect(id) && owns(id)));
+  return ids.length ? [...new Set(ids)] : ['standard'];
 }
 export function equip(id) {
   if (isEffect(id) || id === 'standard') {
     if (id !== 'standard' && !owns(id)) return false;
-    if (id === 'standard') delete options.effect;
-    else options.effect = id;
+    const ids = selectedEffects();
+    // The automatic default gives way to the first pack. It can be added back explicitly.
+    if (ids.includes(id)) options.effectIds = ids.filter(key => key !== id);
+    else if (ids[0] === 'standard' && !options.effectIds.includes('standard')) options.effectIds = [id];
+    else options.effectIds = [...ids,id];
   } else {
     if (!(id === 'classic' || (id === 'candy' && candyUnlocked()) ||
         (id === 'live' && skinUnlocked()) || (id === 'cosmic' && cosmicUnlocked()) ||

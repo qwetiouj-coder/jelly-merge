@@ -708,7 +708,7 @@ async function run() {
     }
     get('resume').onclick();
     const reload = await import('../src/core/storage.js?options');
-    assert.deepEqual(reload.options, {faces:false, cosmic:false, candy:false, music:35, effects:35, musicLast:35, effectsLast:35, vibration:false, lessEffects:false, quality:1});
+    assert.deepEqual(reload.options, {effectIds:[], faces:false, cosmic:false, candy:false, music:35, effects:35, musicLast:35, effectsLast:35, vibration:false, lessEffects:false, quality:1});
     const { beginUltra } = await import('../src/play/endless.js');
     let normal;
     for (const fast of [false, true]) {
