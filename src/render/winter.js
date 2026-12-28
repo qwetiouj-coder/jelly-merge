@@ -115,9 +115,6 @@ export function flake() {
 
 export function snowyField(top, width, depth) {
   const w = s.winter;
-  jellyImage('winter', L-1.25, top, width, depth);
-  C.fillStyle = grad(top,depth,'#122c7c40','#1a468912','#28347a48');
-  C.fillRect(L-1.25,top,width,depth);
   const t = time.now, gust = w.gust ? 1 : 0;
   if (w.drift || gust) {
     C.save();

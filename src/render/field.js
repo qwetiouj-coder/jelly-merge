@@ -2,12 +2,12 @@ import { snowyField } from './winter.js';
 import { Mode } from '../core/modes.js';
 import { fanLevel, ground, insetAt, ledges, platforms } from '../core/rules.js';
 import { forestTheme, FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
-import { FLOOR, L, LINE, W } from '../core/viewport.js';
+import { FLOOR, L, LINE, W, H, cv, extra, viewWidth } from '../core/viewport.js';
 import { lossBoundary } from '../physics/challenges.js';
 import { hangingVines, jungleObstacles } from './obstacles.js';
 import { lagoon } from './jungle.js';
 import { facet, goldStar, jellyImage, metal, trampoline } from './art.js';
-import { C, box, dot, grad, label, star } from './drawing.js';
+import { C, box, dot, grad, label, star, withContext } from './drawing.js';
 
 const bubbles = Array.from({ length: 17 }, (_, i) => [
   22 + ((i * 137) % 314),
@@ -15,61 +15,82 @@ const bubbles = Array.from({ length: 17 }, (_, i) => [
   1 + (i % 6),
   4 + (i % 9),
 ]);
-function sea() {
-  // The home illustration fills the viewport behind the interactive canvas.
-  if (screen.page === 'home') return;
-  const top = screen.page ? 65 : 81,
-    depth = screen.page === 'map' ? 632 : 666 - top,
-    cloud = !screen.page && session.mode >= Mode.SLEEPY, forest = forestTheme();
-  box(
-    L - 1.25,
-    top,
-    W - 2 * L + 2.5,
-    depth,
-    28,
-    forest
-      ? grad(top, depth, '#328d6c', '#1c6954', '#114539', '#092d29')
+// Keep only the current backdrop. The first draw can precede image decode,
+// so a fallback gradient must never mark this layer as ready.
+let background, cachedTheme, cachedWidth;
+function paintBackdrop(theme, top, depth, width) {
+  const forest = theme === 'rainforest', cloud = !forest && theme !== 'reef';
+  box(L - 1.25, top, width, depth, 28,
+    forest ? grad(top, depth, '#328d6c', '#1c6954', '#114539', '#092d29')
       : grad(top, depth, '#338bc1', '#245ca4', '#243c87', '#191f62'),
-    cloud ? '#fff4ff' : forest ? '#a8e4a0' : '#a3efffbb',
-  );
+    cloud ? '#fff4ff' : forest ? '#a8e4a0' : '#a3efffbb');
   C.save();
   C.clip();
-  if (cloud) {
-    const width = W - 2 * L + 2.5;
-    if (session.winter) {
-      snowyField(top, width, depth);
-      lossLine();
-      C.restore();
-      return;
-    }
-    const space = session.mode >= Mode.ORBIT;
-    jellyImage(space ? 'galaxy' : 'palace', L - 1.25, top, width, depth);
-    C.fillStyle = space ? grad(top, depth, '#120b5477', '#140f440a', '#16094255') : grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298');
+  const ready = jellyImage(theme, L - 1.25, top, width, depth);
+  if (ready || theme !== 'reef') {
+    C.fillStyle = theme === 'winter' ? grad(top,depth,'#122c7c40','#1a468912','#28347a48')
+      : theme === 'galaxy' ? grad(top, depth, '#120b5477', '#140f440a', '#16094255')
+      : theme === 'palace' ? grad(top, depth, '#31207975', '#44379550', '#6c429667', '#3e286298')
+      : forest ? grad(top, depth, '#022c3a91', '#053d3859', '#00212377')
+      : screen.page ? grad(top, depth, '#11296191', '#16267230', '#17286a21', '#19145338')
+      : grad(top, depth, '#10337177', '#10296755', '#131d6544', '#17155470');
     C.fillRect(L - 1.25, top, width, depth);
-    for (let i = 0; i < 16; i++)
+  }
+  C.restore();
+  return ready;
+}
+function backdrop(theme, top, depth, width) {
+  if (screen.page || cv.width * cv.height > 3200000) return paintBackdrop(theme, top, depth, width);
+  background ??= document.createElement('canvas');
+  if (cachedTheme !== theme || cachedWidth !== viewWidth ||
+      background.width !== cv.width || background.height !== cv.height) {
+    if (background.width !== cv.width) background.width = cv.width;
+    if (background.height !== cv.height) background.height = cv.height;
+    const target = background.getContext('2d');
+    if (!target) {
+      cachedTheme = null;
+      return paintBackdrop(theme, top, depth, width);
+    }
+    target.resetTransform();
+    target.clearRect(0, 0, background.width, background.height);
+    target.setTransform(cv.width / viewWidth, 0, 0, cv.height / H, extra * cv.width / viewWidth, 0);
+    withContext(target, () => {
+      cachedTheme = paintBackdrop(theme, top, depth, width) ? theme : null;
+      cachedWidth = viewWidth;
+    });
+  }
+  C.drawImage(background, -extra, 0, viewWidth, H);
+}
+function sea() {
+  if (screen.page && background) {
+    background.width = background.height = 0;
+    background = cachedTheme = null;
+  }
+  if (screen.page === 'home') return;
+  const top = screen.page ? 65 : 81, depth = screen.page === 'map' ? 632 : 666 - top;
+  const width = W - 2 * L + 2.5;
+  const cloud = !screen.page && session.mode >= Mode.SLEEPY, forest = forestTheme();
+  const theme = cloud ? (session.winter ? 'winter' : session.mode >= Mode.ORBIT ? 'galaxy' : 'palace')
+    : forest ? 'rainforest' : 'reef';
+  backdrop(theme, top, depth, width);
+  C.save();
+  C.beginPath();
+  C.roundRect(L - 1.25, top, width, depth, 28);
+  C.clip();
+  if (cloud) {
+    if (session.winter) snowyField(top, width, depth);
+    else for (let i = 0; i < 16; i++)
       star(L + 21 + (i * 197 % (width - 42)), 173 + (i * 73 % 460), 2.6 + 1.7 * Math.sin(i + time.now * 2), '#fff9cbcf');
     lossLine();
     C.restore();
     return;
   }
   if (forest) {
-    const width = W - 2 * L + 2.5;
-    jellyImage('rainforest', L - 1.25, top, width, depth);
-    C.fillStyle = grad(top, depth, '#022c3a91', '#053d3859', '#00212377');
-    C.fillRect(L - 1.25, top, width, depth);
     if (session.mode === Mode.WATER) lagoon();
     if (session.mode === Mode.HOVER) hangingVines();
     if (session.mode !== Mode.TARGET) lossLine();
     C.restore();
     return;
-  }
-  const width = W - 2 * L + 2.5;
-  if (jellyImage('reef', L - 1.25, top, width, depth)) {
-    // Keep the map caption and aiming guide legible against the surface light.
-    C.fillStyle = screen.page
-      ? grad(top, depth, '#11296191', '#16267230', '#17286a21', '#19145338')
-      : grad(top, depth, '#10337177', '#10296755', '#131d6544', '#17155470');
-    C.fillRect(L - 1.25, top, width, depth);
   }
   for (const [x, y, r, s] of bubbles) {
     let a = x + Math.sin(time.now * 0.6 + y) * 6,

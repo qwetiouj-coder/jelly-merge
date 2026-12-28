@@ -1,3 +1,4 @@
+import { syncTiles } from './tiles.js';
 import { motif } from './cosmetics.js';
 import { spaceArt } from './space.js';
 import { facePhase } from './faces.js';
@@ -20,6 +21,7 @@ import { trails, afterglow, drawHeart } from './sparkles.js';
 import { rewards, drawUltra } from './rewards.js';
 
 function scenery() {
+  syncTiles(null);
   // Drop the previous world's meshes when leaving play, even if the
   // next scene never draws a pile (e.g. returning to the level map).
   if (layer) {
@@ -86,6 +88,7 @@ function paintPile() {
 let layer, cachedItems, cachedPhase, quietFrames = 0;
 document.fonts?.addEventListener('loadingdone', () => { cachedItems = null; });
 function drawPile() {
+  syncTiles(session.items);
   const items = session.items;
   // Between two endless bonus pops the pile is frozen. Removing a blob
   // replaces the items array, which invalidates the layer automatically.
