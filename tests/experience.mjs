@@ -29,6 +29,7 @@ replayGuide();
 reset();
 assert.equal(s.learning,true);
 for (const [i,mode] of [5,7,10].entries()) {
+  player.completed=mode-1;
   s.mode=mode;
   reset();
   assert.equal(unlockTool(mode),i);

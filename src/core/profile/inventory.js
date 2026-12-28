@@ -36,7 +36,8 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
 
   function toolCount() {
     if (session.blitz) return 0;
-    const level = session.mode || player.completed + 1;
+    // Only consecutive Ocean progress unlocks tools, even on the open test map.
+    const level = player.completed + 1;
     return tools.filter(tool => tool.level <= level).length;
   }
   function grantTool() {

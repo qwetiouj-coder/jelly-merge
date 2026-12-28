@@ -745,6 +745,7 @@ async function run() {
       pointer('up', x, y);
     };
     for (const id of Object.values(Mode)) {
+      player.completed = Math.min(27, Math.max(0, id - 1));
       s.mode = id;
       screen.page = '';
       reset();
@@ -761,6 +762,7 @@ async function run() {
       assert.ok(get('runStats').hidden, 'compact pause ' + id);
       get('resume').onclick();
     }
+    player.completed = 0;
     play(1);
     tap(320, 365);
     step(100);
@@ -929,7 +931,16 @@ async function run() {
       assert.equal(get('newBest').hidden, score <= old);
       assert.deepEqual(leaderboardEntry(), { board: 'endless', score: Math.max(old, score) });
     }
-    console.log('Passed 162 stars, replay, reward, booster reveals, legacy saves and endless records');
+    for (let mode = 55; mode <= 72; mode++) win(mode, mode === 67 ? starLimits(mode)[0] : 1);
+    assert.equal(campaignStats().total, 215);
+    assert.equal(get('dialog-title').textContent, 'Игра пройдена!');
+    win(67, 1);
+    assert.equal(campaignStats().total, 216);
+    assert.equal(get('dialog-title').textContent, 'Все 216 звёзд!');
+    win(67, 1);
+    assert.equal(get('dialog-title').textContent, 'Уровень пройден!');
+    assert.equal(s.ultra.diamonds, 0);
+    console.log('Passed 216 stars, replay, reward, booster reveals, legacy saves and endless records');
     return;
   }
   if (process.argv.includes('--balance')) {
@@ -1087,6 +1098,7 @@ async function run() {
   }
   if (process.argv.includes('--preview')) {
     assert.ok(get('special').classList.ready);
+    assert.equal(toolCount(), 0);
     page('map');
     assert.equal(available(), 27);
     const { openStartPage } = await import('../src/ui/navigation.js');
@@ -1102,6 +1114,7 @@ async function run() {
     assert.equal(get('special').classList.ready, false);
     assert.ok(get('cloudMode').classList.ready);
     get('closePanel').onclick();
+    assert.equal(toolCount(), 0);
     for (const mode of [27, 38, 27, 2, 1]) {
       play(mode);
       s.score = goal(mode);

@@ -2,13 +2,13 @@ import { diamondIcon, drawSkin } from './shop.js';
 import { syncQuickSettings, recordRun } from './menu.js';
 import { $, main } from '../core/viewport.js';
 import { FPS, input, screen, session } from '../core/state.js';
-import { bestFor, campaignStats, recordKey, tools, reduced } from '../core/storage.js';
+import { bestFor, campaignStats, recordKey, toolCount, tools, reduced } from '../core/storage.js';
 import { jungleFirst, jungleLast, places } from '../core/rules.js';
 import { saveCheckpoint, discardCheckpoint } from '../play/checkpoint.js';
 import { prizeSound, soundScene } from '../sound/effects.js';
 import { showCriteria, duration } from './statistics.js';
 import { recordAttempt, levelName } from '../core/attempts.js';
-import { chapterFor } from '../core/chapters.js';
+import { chapterFor, campaignMaxStars } from '../core/chapters.js';
 import { lastLevel, kingdom, galaxy, winter, locationFor } from '../core/cloud.js';
 import { cancel } from '../play/input.js';
 
@@ -152,8 +152,10 @@ export function finish(result) {
     session.mode === locationFor(session.mode)?.last || session.mode === jungleLast ? 'К карте' :
     session.mode === places.length ? 'Джунгли' : 'Дальше';
   const c = campaignStats();
-  $('dialog-title').textContent = session.ultra.firstWin && c.levels === lastLevel ?
-    (c.next ? 'Игра пройдена!' : 'Все ' + c.total + ' звёзд!') :
+  // A star improvement can complete the collection long after the last first win.
+  $('dialog-title').textContent = c.total === campaignMaxStars && session.ultra.starsGained > 0 ?
+    'Все ' + c.total + ' звёзд!' :
+    session.ultra.firstWin && c.levels === lastLevel ? 'Игра пройдена!' :
     session.mode === winter.last ? 'Сладкая зима пройдена!' :
     session.mode === galaxy.last ? 'Архипелаг пройден!' :
     session.mode === kingdom.last ? 'Королевство пройдено!' :
@@ -184,7 +186,7 @@ function showPrizes(ultra) {
 
 function showUnlocks(ultra) {
   const next = ultra.next;
-  const gift = next && tools.find(t => t.level === next);
+  const gift = next && tools.find((t, i) => t.level === next && i < toolCount());
   if (next) {
     const title = next === jungleFirst ? 'Открыты Джунгли!' :
       'Открыт уровень ' + (next - chapterFor(next).first + 1);

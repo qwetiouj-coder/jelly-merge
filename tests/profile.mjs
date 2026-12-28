@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
 import { chapters, chapterSize, maxStars } from '../src/core/chapters.js';
-import { lastLevel } from '../src/core/cloud.js';
+import { lastLevel, winter, kingdom, galaxy } from '../src/core/cloud.js';
 import { session } from '../src/core/state.js';
 
 const { values, node } = setupBrowser({ preview: false });
@@ -22,6 +22,36 @@ function win(profile, mode) {
   profile.saveVictory();
   return session.ultra;
 }
+
+// Winter is open on a fresh profile. Its stage IDs must not unlock tools.
+const winterFirst = await import('../src/core/storage.js?winterFirst');
+for (const [done, count] of [[0,0],[3,0],[4,1],[5,1],[6,2],[8,2],[9,3]]) {
+  winterFirst.player.completed = done;
+  for (const mode of [0,1,28,kingdom.first,galaxy.first,winter.first]) {
+    session.mode = mode;
+    assert.equal(winterFirst.toolCount(), count);
+  }
+}
+winterFirst.player.completed = 0;
+for (let i = 1; i <= 16; i++) win(winterFirst, i);
+function winterWin(mode, shots) {
+  Object.assign(session, {mode, shots, ultra:{}});
+  winterFirst.saveVictory();
+  return session.ultra;
+}
+winterWin(winter.first, 999);
+assert.equal(winterFirst.gateStars(), 49);
+assert.ok(!winterFirst.regionOpen(kingdom));
+assert.ok(winterWin(winter.first, 90).cloudUnlocked);
+assert.equal(winterFirst.gateStars(), 50);
+for (let i = 17; i <= 25; i++) win(winterFirst, i);
+winterWin(winter.first + 1, 100);
+assert.equal(winterFirst.availableStars(galaxy), 79);
+assert.ok(!winterFirst.regionOpen(galaxy));
+assert.ok(win(winterFirst, winter.first).spaceUnlocked);
+assert.equal(winterFirst.availableStars(galaxy), 80);
+assert.ok(!win(winterFirst, winter.first).spaceUnlocked);
+values.clear();
 
 // An invalid or locked level must not grant even a partial reward.
 for (const id of [-1, 0, 1.5, '1', 5, 28, 55, 61, 68, 73]) {

@@ -109,6 +109,7 @@ export function saveVictory() {
   if (!cleared(mode)) return;
   campaign.recordThrows(mode, shots);
   session.rating = shots ? rating(mode, shots) : 1;
+  ultra.starsGained = stars(mode) - oldStars;
   ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);
   if (gated && regionOpen(kingdom)) ultra.cloudUnlocked = true;
   if (galaxyLocked && regionOpen(galaxy)) ultra.spaceUnlocked = true;
