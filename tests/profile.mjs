@@ -90,3 +90,25 @@ assert.equal(preview.player.winterCompleted, 6);
 assert.ok(preview.candyUnlocked());
 for (const [key, value] of release) assert.equal(values.get(key), value);
 console.log('All campaign gates, rewards, replays and preview isolation passed');
+
+// Upgraded accounts keep their stars and real records. A new profile cannot
+// earn an old triple by reloading after a two-star result.
+node.dataset.openLevels = undefined;
+values.clear();
+values.set('jelly.campaign.v1','7');
+values.set('jelly.throws.v1',JSON.stringify([1,1,1,1,1,1,65]));
+const upgrade = await import('../src/core/storage.js?upgrade');
+assert.equal(upgrade.stars(7),3);
+assert.equal(upgrade.bestThrows(7),65);
+assert.equal(upgrade.diamonds(),140);
+assert.equal(win(upgrade,7).diamonds,0);
+values.clear();
+const fresh = await import('../src/core/storage.js?fresh');
+for (let mode=1;mode<=6;mode++) win(fresh,mode);
+Object.assign(session,{mode:7,shots:65,ultra:{}});
+fresh.saveVictory();
+assert.equal(fresh.stars(7),2);
+const reopened = await import('../src/core/storage.js?reopened');
+assert.equal(reopened.stars(7),2);
+assert.equal(win(reopened,7).diamonds,5);
+assert.equal(reopened.diamonds(),140);

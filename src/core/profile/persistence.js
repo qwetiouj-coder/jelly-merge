@@ -27,6 +27,7 @@ function validValue(key, value) {
       return value && ['day','merges','blob','combo','today'].every(k => validCount(value[k])) &&
         Array.isArray(value.wins) && value.wins.every(n => validCount(n) && n > 0 && n <= lastLevel);
     case 'jelly.throws.v1': return Array.isArray(value) && value.every(n => n === null || (validCount(n) && n > 0));
+    case 'jelly.triples.202612':
     case 'wins': return Array.isArray(value) && value.every(n => validCount(n) && n > 0 && n <= lastLevel);
     case 'jelly.runs.top5': return Array.isArray(value) && value.every(validCount);
     case 'jelly.guide.v1': return Array.isArray(value);
