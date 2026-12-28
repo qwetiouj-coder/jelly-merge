@@ -21,6 +21,15 @@ export const ONES_BONUS = 140;
 export const COMBO_WINDOW = 1.6;
 export const maxCombo = mode => mode === Mode.ENDLESS ? 12 : 8;
 
+// A cascade keeps its earned multiplier. Beyond ×6 a first-contact match
+// advances two steps. The time window stays the same for every merge.
+export function nextCombo(run, elapsed, precise) {
+  if (elapsed >= COMBO_WINDOW) return 1;
+  const high = run.mode === Mode.ENDLESS && !run.blitz && run.combo >= 6;
+  const gain = high ? (precise ? 2 : 0) : 1;
+  return Math.min(maxCombo(run.mode), run.combo + gain);
+}
+
 // Draw without replacement. The preview always commits to the next value.
 // Main and secondary launchers keep independent bags.
 const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];

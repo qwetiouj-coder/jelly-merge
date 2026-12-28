@@ -1,7 +1,7 @@
 import { rollEffect } from '../core/catalog.js';
 import { trackMerge } from '../core/tasks.js';
 import { eatMeals, scatter } from '../physics/cloud.js';
-import { COMBO_WINDOW, ONES_BONUS, maxCombo } from '../core/balance.js';
+import { ONES_BONUS, nextCombo } from '../core/balance.js';
 import { sendPoints } from '../physics/finale.js';
 import { Mode } from '../core/modes.js';
 import { canMerge, randomShape } from '../core/rules.js';
@@ -145,8 +145,7 @@ function doMerges() {
     if (session.faces) n.emoteUntil = time.now + .55;
     if (session.mode === Mode.GRUMPY) scatter(n);
     thaw(n);
-    session.combo = time.now - session.lastMerge < COMBO_WINDOW
-      ? Math.min(maxCombo(session.mode), session.combo + 1) : 1;
+    session.combo = nextCombo(session, time.now - session.lastMerge, precise);
     session.lastMerge = time.now;
     session.mergesMade++;
     trackMerge(v, session.combo);
