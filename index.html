@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="src/styles/special.css?v=3c6318ae0f73" />
     <link rel="stylesheet" href="src/styles/menus.css?v=f6be5a3d1442" />
     <link rel="stylesheet" href="src/styles/results.css?v=7539897861bf" />
-    <link rel="stylesheet" href="src/styles/tasks.css?v=3574284cc87a" />
+    <link rel="stylesheet" href="src/styles/tasks.css?v=c91c4f6bf263" />
     <link rel="stylesheet" href="src/styles/shop.css?v=6163483a08ae" />
   </head>
   <body>
@@ -337,10 +337,11 @@
         "imports": {
           "./src/core/attempts.js": "./src/core/attempts.js?v=ea1abce3d1fd",
           "./src/core/balance.js": "./src/core/balance.js?v=0d8a9dda17f3",
-          "./src/core/catalog.js": "./src/core/catalog.js?v=407ed445df2e",
+          "./src/core/catalog.js": "./src/core/catalog.js?v=f983b60e51e5",
           "./src/core/chapters.js": "./src/core/chapters.js?v=410d13b0fe9c",
           "./src/core/cloud.js": "./src/core/cloud.js?v=292d7b07e01e",
           "./src/core/daily.js": "./src/core/daily.js?v=a21b4d104824",
+          "./src/core/endless-cycle.js": "./src/core/endless-cycle.js?v=2ca2e13ee8fe",
           "./src/core/guide.js": "./src/core/guide.js?v=f944f8088c0c",
           "./src/core/modes.js": "./src/core/modes.js?v=220d74929cc8",
           "./src/core/profile/campaign.js": "./src/core/profile/campaign.js?v=c5eb8ff8f4b3",
@@ -351,7 +352,7 @@
           "./src/core/rules.js": "./src/core/rules.js?v=8b685ec0be51",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
           "./src/core/stars.js": "./src/core/stars.js?v=2f451e83f819",
-          "./src/core/state.js": "./src/core/state.js?v=08d534751c05",
+          "./src/core/state.js": "./src/core/state.js?v=51ee8483dc82",
           "./src/core/storage.js": "./src/core/storage.js?v=eb2274fb9f0a",
           "./src/core/tasks.js": "./src/core/tasks.js?v=5ae5d35a15da",
           "./src/core/viewport.js": "./src/core/viewport.js?v=8eaa90701de8",
@@ -373,14 +374,14 @@
           "./src/play/boosters.js": "./src/play/boosters.js?v=c73fce90f4d5",
           "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=4ad9ac7052c5",
           "./src/play/endless.js": "./src/play/endless.js?v=a0813bf12981",
-          "./src/play/input.js": "./src/play/input.js?v=03d1f67d6963",
+          "./src/play/input.js": "./src/play/input.js?v=f1c563e70264",
           "./src/play/merges.js": "./src/play/merges.js?v=7a769eb14420",
           "./src/play/session.js": "./src/play/session.js?v=bf618a355bcf",
           "./src/play/shots.js": "./src/play/shots.js?v=373a12edfe18",
           "./src/render/art.js": "./src/render/art.js?v=ef7ed6d64e71",
-          "./src/render/blobs.js": "./src/render/blobs.js?v=accd8eed69f5",
-          "./src/render/collections.js": "./src/render/collections.js?v=8bacf9d3d45f",
-          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=0305b0732f8a",
+          "./src/render/blobs.js": "./src/render/blobs.js?v=a9891d48237d",
+          "./src/render/collections.js": "./src/render/collections.js?v=91f38429024c",
+          "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=a5b24344de12",
           "./src/render/drawing.js": "./src/render/drawing.js?v=199cea2548b6",
           "./src/render/faces.js": "./src/render/faces.js?v=e7654abf71ca",
           "./src/render/field.js": "./src/render/field.js?v=4b2cc3e35fff",
@@ -406,18 +407,19 @@
           "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=8ae3cc2654dd",
           "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
           "./src/ui/level-map.js": "./src/ui/level-map.js?v=f570fe64a766",
-          "./src/ui/menu.js": "./src/ui/menu.js?v=778f8cab2235",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=6e374b3303cc",
-          "./src/ui/results.js": "./src/ui/results.js?v=15cfe815d888",
-          "./src/ui/shop.js": "./src/ui/shop.js?v=aa6ebb96fc04",
+          "./src/ui/menu.js": "./src/ui/menu.js?v=d27906a000e7",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=aaa640273df5",
+          "./src/ui/results.js": "./src/ui/results.js?v=04acbc57936f",
+          "./src/ui/shop.js": "./src/ui/shop.js?v=79617fe2fc7f",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=4b89933aa06e"
+          "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=657249a74636"
         }
       }
     </script>
     <link rel="modulepreload" href="src/play/session.js?v=bf618a355bcf" />
     <link rel="modulepreload" href="src/render/scene.js?v=bccfdc18db64" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=6e374b3303cc" />
+    <link rel="modulepreload" href="src/ui/navigation.js?v=aaa640273df5" />
     <script type="module" src="src/game.js?v=787cdeb40849"></script>
   </body>
 </html>

@@ -264,6 +264,63 @@ async function run() {
     canvas['onpointer' + name](e);
     canvas.events['pointer' + name](e);
   }
+  if (process.argv.includes('--cycle')) {
+    const { cycleKey, qualifyEndless } = await import('../src/core/endless-cycle.js');
+    const { readValue, saveValue } = await import('../src/core/storage.js');
+    const { setFlame } = await import('../src/ui/streak.js');
+    for (const [days, tier] of [[0,0],[1,1],[2,1],[3,3],[6,3],[7,7],[13,7],[14,14],[29,14],[30,30],[99,30],[100,100],[1000,100]]) {
+      const badge = setFlame(element(), days);
+      assert.equal(Number(badge.dataset.tier), tier);
+      assert.equal(badge.textContent, String(days));
+      assert.ok(!badge.className.includes('flare'));
+    }
+    assert.ok(setFlame(element(), 100, true).className.includes('flare'));
+    const attempt = () => {
+      pointer('down', 165, 153);
+      pointer('up', 165, 260);
+    };
+    get('infinite').onclick();
+    assert.equal(s.fieldScale, 1.16);
+    for (let i=0; i<9; i++) {
+      attempt();
+      step(36);
+    }
+    assert.equal(s.shots, 9);
+    get('rb').onclick();
+    assert.equal(s.fieldScale, 1.16);
+    assert.equal(readValue(cycleKey, 0), 0);
+    for (let i=0; i<10; i++) {
+      const scale = (116 - i*2) / 100;
+      assert.equal(s.fieldScale, scale);
+      assert.equal(s.current.r, radiusFor(s.current.v));
+      // Exercise the tenth throw through real input on every cycle step.
+      s.shots = 9;
+      if (i===0) {
+        show(false);
+        get('mainMenu').onclick();
+        get('continueRun').onclick();
+        input.guardUntil = 0;
+        assert.equal(s.cycleIndex, i);
+        assert.equal(s.fieldScale, scale);
+      }
+      const replay = {mode:0, shots:10, cycleIndex:i};
+      attempt();
+      assert.equal(s.shots,10);
+      assert.equal(s.cycleIndex,null);
+      assert.equal(s.fieldScale,scale);
+      qualifyEndless(replay,readValue,saveValue);
+      assert.equal(readValue(cycleKey,-1),(i+1)%10);
+      get('rb').onclick();
+    }
+    assert.equal(s.fieldScale,1.16);
+    assert.equal(s.cycleIndex,0);
+    for (const other of [{mode:1},{mode:0,blitz:true},{mode:0,daily:{}},{mode:0,cycleIndex:undefined}]) {
+      qualifyEndless({shots:10,cycleIndex:0,...other},readValue,saveValue);
+      assert.equal(readValue(cycleKey,-1),0);
+    }
+    console.log('Streak stages, early restarts, saved runs, ten sizes and cycle wrap passed');
+    return;
+  }
   if (process.argv.includes('--winter')) {
     const { selectedSkin, candyUnlocked, chapterStars } = await import('../src/core/storage.js');
     get('special').onclick();

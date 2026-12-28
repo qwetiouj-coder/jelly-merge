@@ -1,3 +1,4 @@
+import { setFlame } from './streak.js';
 import { checkpoint } from '../play/checkpoint.js';
 import { challengeFor, dailyPrize } from '../core/daily.js';
 import { weeklyPreview, diamondIcon, refreshBalance } from './shop.js';
@@ -125,9 +126,7 @@ function challenge(board, list) {
   play.id = 'playDaily';
   if (!done) play.append(diamondIcon(),'+'+dailyPrize);
   play.onclick = launchDaily;
-  const fire = node('b', String(streak), 'streakFire');
-  fire.setAttribute('aria-label', 'Серия побед · ' + streak);
-  play.append(fire);
+  play.append(setFlame(node('b'), streak));
   panel.append(play);
   if (view === 'invite') {
     const later = node('button', 'Позже', 'dayLater');

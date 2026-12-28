@@ -1,3 +1,4 @@
+import { setFlame } from './streak.js';
 import { diamondIcon, drawSkin } from './shop.js';
 import { syncQuickSettings, recordRun } from './menu.js';
 import { $, main } from '../core/viewport.js';
@@ -109,6 +110,7 @@ export function show(end) {
   readyAt = end ? performance.now() + 420 : 0;
   $('unlocked').hidden = true;
   $('unlocked').classList.remove('skinReward');
+  $('unlocked').classList.remove('dayResult');
   $('prize').textContent = '';
   $('prize').removeAttribute('aria-label');
   $('advance').hidden = true;
@@ -153,12 +155,14 @@ export function finish(result) {
     const u = session.ultra;
     const note = $('unlocked');
     note.hidden = false;
+    note.classList.add('dayResult');
     note.textContent = 'До бонуса · ' + (session.score-u.points) + ' / ' + session.daily.target;
     if (session.won) {
       $('dialog-title').textContent = 'Уровень дня пройден!';
       note.textContent = u.failed ? 'Награда не сохранена. Проверь память устройства' :
         u.expired ? 'День сменился. Доступно новое испытание' :
         (u.repeat ? 'Награда уже получена · ' : '') + 'Серия побед · ' + u.streak;
+      if (u.streak) note.append(setFlame(document.createElement('b'), u.streak, !!u.diamonds));
       showPrizes(u);
       prizeSound();
     }

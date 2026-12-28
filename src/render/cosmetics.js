@@ -6,11 +6,11 @@ import { time, input } from '../core/state.js';
 // Shared by the actual game, wardrobe, shop and weekly reward. Paint the
 // detailed decorations once per value, then clip to the live jelly hull.
 const tiles = new Map();
-const pink = [
-  ['#fff6fb','#ffd0de','#eb7599'], ['#fff0fd','#f375bb','#bd337c'],
-  ['#fff8f8','#ffa890','#e95278'], ['#fff3ff','#e1a1ec','#9e4eba'],
-  ['#ffeff9','#f45589','#a91952'], ['#fff8fc','#ffd5ea','#ed7fa9'],
-  ['#fff1f4','#ff83a0','#d93452'], ['#fff1fd','#ec7acf','#a93690']
+const blossomsPalette = [
+  ['#fff0f8','#ff88be','#cf286d'], ['#d4fffc','#32d3be','#047f8b'],
+  ['#fffac7','#ffc234','#e47313'], ['#f5e1ff','#ad7aff','#602ab3'],
+  ['#ffe2ce','#ff6556','#c52145'], ['#e1faff','#53b9ff','#2047be'],
+  ['#f4ffc8','#a6dc41','#428025'], ['#ffecf6','#ed49ad','#8c197d']
 ];
 const fur = [
   ['#fff8e6','#ffcc72','#d77836'], ['#f5f6ff','#b9c9ed','#6772b2'],
@@ -26,7 +26,7 @@ const stones = [
 ];
 const colors = ['#ff5a9a','#46caff','#ffba26','#a67bff','#39e0bc','#ff7158','#f4faff'];
 const index = value => Math.max(0, Math.round(Math.log2(value)) - 1) % 8;
-const palettes = {sakura:pink, kittens:fur, jewels:stones};
+const palettes = {sakura:blossomsPalette, kittens:fur, jewels:stones};
 export function skinColors(id, value) {
   if (id === 'bakery') return ['#fff1ae','#ffbe55','#c05b22'];
   return collectionColors(id,value) || palettes[id]?.[index(value)];
@@ -81,16 +81,18 @@ function blossoms(i) {
   C.save();
   if (i%2) C.scale(-1,1);
   C.rotate([-.14,-1.47,.28,-.48,1.34,.32,-1.15,.88][i]);
-  C.lineCap='round'; C.lineWidth=2; C.strokeStyle='#c6427480';
+  C.lineCap='round'; C.lineWidth=2; C.strokeStyle=blossomsPalette[i][2];
   C.beginPath(); C.moveTo(-50,0); C.bezierCurveTo(-36,17,-28,43,9,38); C.stroke();
   for(const [x,y,a] of [[-13,36,1.6],[-37,9,-.35],[17,-36,1.1],[38,-14,.27]]) {
     ellipse(x,y,4.2,9,'#409f8c',a);
     ellipse(x,y-1,4,8.5,'#99efd1',a);
     ellipse(x-1,y-2,1,5,'#f3ffe5',a);
   }
-  sakura(-29,22,18+i%3,.29,true);
+  if (i%2) flower(-29,22,18,'#fffbea',i===1 || i===5 ? 7 : 6);
+  else sakura(-29,22,18+i%3,.29,true);
   sakura(-9,37,9,-.2,false);
-  sakura(28,-26,13+i%4,.54,i%3!==0);
+  if (i%2) flower(28,-26,14,'#ffd7ed',6);
+  else sakura(28,-26,13+i%4,.54,i%3!==0);
   for(const [x,y,a] of [[-32,-16,.8],[31,14,-.6],[19,31,1.15],[-10,-33,-.74]]) {
     ellipse(x,y,3,6,'#fff6f5bb',a+i*.45);
     star(x+5,y+5,3,'#fffdea');
@@ -118,6 +120,8 @@ function sprinkle(x,y,a,color) {
 
 function donut(i, icing) {
   const rim = glazes[i][2];
+  dot(0,0,49,'#9b4122');
+  dot(0,-.8,47,grad(-48,94,'#ffec9b','#ffc258','#df732a'));
   // A continuous, slightly uneven edge leaves the baked dough visible.
   C.beginPath();
   for(let n=0;n<128;n++) {
@@ -128,26 +132,35 @@ function donut(i, icing) {
   C.closePath();
   C.strokeStyle=rim; C.lineWidth=2; C.stroke();
   C.fillStyle=icing; C.fill();
-  const hole=grad(-19,36,rim,'#faab47','#ffcd72');
-  ellipse(0,0,18,17,hole);
-  ellipse(0,1,14.7,13.7,grad(-13,28,'#692237','#a64b28','#d07634'));
-  // Keep the area behind wide numbers free of sprinkles.
-  const sprinkles = [[-9,-35,.42],[6,-32,-.28],[21,-28,.91],[30,20,-.5],
-    [16,28,.91],[0,33,-.18],[-18,28,-1.1],[-29,19,.4],[-31,-17,-.99]];
-  if (i===0) sprinkles.push([-34,1,.28],[34,-10,-.31],[33,7,1.22]);
+  ellipse(0,-4,19,18,grad(-22,36,rim,'#faab47','#ffe595'));
+  ellipse(0,-3,16.5,15.5,grad(-18,31,'#632436','#a64b28','#d07634'));
+  // Punch through the cached pastry alone. The field behind it stays intact.
+  C.save();
+  C.globalCompositeOperation='destination-out';
+  ellipse(0,-2,14,13,'#fff');
+  C.restore();
+  C.beginPath(); C.arc(0,-2,38,3.54,4.52);
+  C.lineWidth=3.1; C.lineCap='round'; C.strokeStyle='#ffffffbc'; C.stroke();
   const sugar=['#fffdf5','#ffdb51','#71324a','#ff4770','#58edf1'];
-  sprinkles.forEach(([x,y,a],n)=>sprinkle(x,y,a,sugar[(n+i)%sugar.length]));
+  for(let n=0;n<18;n++) {
+    const a=n*Math.PI/9 + .09, r=n%2?34:27;
+    if(Math.sin(a)>.58) continue;
+    sprinkle(Math.cos(a)*r,Math.sin(a)*r-2,a+n*1.14,sugar[(n+i)%sugar.length]);
+  }
 }
 
 function eclair(i, icing) {
-  C.rotate(-.23);
-  C.scale(.955,1);
-  C.beginPath(); C.roundRect(-49,-24,98,57,28); C.fillStyle='#be5a25'; C.fill();
-  C.beginPath(); C.roundRect(-49,-28,98,57,28);
-  C.fillStyle=grad(-28,57,'#ffb74c','#fff0ad','#fff9de','#ffd889'); C.fill();
-  C.beginPath(); C.roundRect(-48,-34,96,55,27.5);
-  C.strokeStyle=glazes[i][2]; C.lineWidth=2; C.stroke();
-  C.fillStyle=icing; C.fill();
+  C.rotate(-.32);
+  const layer = (x,y,w,h,r,c) => {
+    C.beginPath(); C.roundRect(x,y,w,h,r); C.fillStyle=c; C.fill();
+  };
+  layer(-49,-29,98,60,29,'#873a21');
+  layer(-47,-27,94,56,28,grad(-27,56,'#ffb34e','#ffdf77','#cf5c1f'));
+  layer(-46,-19,92,40,20,'#fff2bb');
+  for(let x=-32;x<=32;x+=13) ellipse(x,15,8,7,'#fff9de');
+  layer(-47,-29,94,45,22,grad(-29,45,'#ffd574','#ffbb46','#c65920'));
+  layer(-45,-28,90,40,20,glazes[i][2]);
+  layer(-44,-27,88,36,18,icing);
   C.clip();
   C.lineCap='round';
   for(let x=-42;x<=42;x+=17) {
@@ -156,10 +169,14 @@ function eclair(i, icing) {
     C.lineWidth=4.8; C.strokeStyle='#53203533'; C.stroke();
     C.lineWidth=3.4; C.strokeStyle=i===7?'#713331':'#fff1c9'; C.stroke();
   }
-  ellipse(-4,-25,28,2.4,'#ffffff38');
+  ellipse(-4,-21,25,2.4,'#ffffff38');
 }
 
 function cake(i, icing) {
+  C.beginPath(); C.roundRect(-41,-29,82,69,12);
+  C.lineJoin='round'; C.lineWidth=4; C.strokeStyle='#9f4926'; C.stroke();
+  C.fillStyle='#ffcb59'; C.fill();
+  C.save(); C.clip();
   // Sponge and filling follow the same shallow curve under the icing.
   for (const [y,color] of [[15,'#cb612c'],[17,'#fff6d2'],[23,'#e4933a'],[25,'#ffbd50'],[32,'#fff1bb'],[36,'#f19534']]) {
     C.beginPath(); C.moveTo(-54,y-5);
@@ -176,12 +193,22 @@ function cake(i, icing) {
   C.lineTo(-54,7); C.closePath();
   C.lineWidth=2; C.strokeStyle=glazes[i][2]; C.stroke();
   C.fillStyle=icing; C.fill();
-  ellipse(-2,-30,14,4.7,'#72333940');
+  const depth=C.createLinearGradient(-41,0,41,0);
+  depth.addColorStop(0,'#81292955'); depth.addColorStop(.21,'#ffffff11');
+  depth.addColorStop(.69,'#ffffff00'); depth.addColorStop(1,'#75213760');
+  C.fillStyle=depth; C.fillRect(-41,-29,82,69); C.restore();
+  ellipse(0,-24,39,7,glazes[i][0]);
+  ellipse(-2,-27,14,4.7,'#72333940');
+  for(const x of [-26,23]) {
+    ellipse(x,-27,10,5,'#fff6df');
+    ellipse(x+1,-30,6,4,'#ffffff');
+    dot(x+1,-32,2.7,'#ffd164');
+  }
   for(const [x,y,r] of [[-11,-31,5.6],[5,-31,6.5],[-3,-34,7.5]]) dot(x,y,r,'#fff6de');
   dot(0,-37,6.2,grad(-43,12,'#ff9196','#f43053','#b30f43'));
   dot(-2,-39,1.5,'white');
   ellipse(7,-41,5,2.1,'#56af46',-.52);
-  sprinkle(26,-23,.62,'#fff6c1');
+  sprinkle(26,-13,.62,'#fff6c1');
   sprinkle(-33,-9,-.9,'#ffdd61');
   sprinkle(37,-6,-.4,'#fffdf7');
 }
@@ -225,6 +252,13 @@ function markings(i) {
     ellipse(side*43,4,8,2.4,edge,-.2*side);
     ellipse(side*42,13,7,2.3,edge,.15*side);
   }
+}
+const pastries = ['donut','eclair','cake'];
+// These skins supply their own complete silhouette rather than a surface decal.
+export function silhouette(id, value) {
+  if (id === 'bakery') return pastries[index(value)%3];
+  if (id === 'sport' && collectionIndex(id,value) === 6) return 'rugby';
+  return null;
 }
 const patterns = {sakura:blossoms, bakery:pastry, jewels:gem, kittens:markings,...collectionPatterns};
 export function pattern(id, value, left, top, w, h) {

@@ -1,13 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 112">
  <defs>
-  <linearGradient id="fire" x2="0" y2="1">
-   <stop stop-color="#ffce39"/><stop offset=".48" stop-color="#ff7418"/><stop offset="1" stop-color="#eb213a"/>
+  <linearGradient id="ash" x2="0" y2="1"><stop stop-color="#ced3fa"/><stop offset="1" stop-color="#7478ae"/></linearGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff873"/><stop offset="1" stop-color="#ffac09"/></linearGradient>
+  <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#ffcc24"/><stop offset="1" stop-color="#ff4c05"/></linearGradient>
+  <linearGradient id="ruby" x2="0" y2="1"><stop stop-color="#ff6a31"/><stop offset="1" stop-color="#df003f"/></linearGradient>
+  <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#5effff"/><stop offset=".5" stop-color="#0abbff"/><stop offset="1" stop-color="#2947f0"/></linearGradient>
+  <linearGradient id="magic" x2="0" y2="1"><stop stop-color="#ff9bfd"/><stop offset=".45" stop-color="#b441ff"/><stop offset="1" stop-color="#5904cc"/></linearGradient>
+  <linearGradient id="legend" x1="0" y1=".38" x2="1" y2=".62">
+   <stop stop-color="#ff2262"/><stop offset=".18" stop-color="#ff8000"/><stop offset=".33" stop-color="#ffef30"/>
+   <stop offset=".5" stop-color="#21e37c"/><stop offset=".66" stop-color="#13cfff"/>
+   <stop offset=".83" stop-color="#5944ff"/><stop offset="1" stop-color="#ef45fc"/>
   </linearGradient>
-  <radialGradient id="heart" cy=".65" r=".7">
-   <stop stop-color="#fffddd"/><stop offset=".66" stop-color="#ffed57"/><stop offset="1" stop-color="#ffad16"/>
-  </radialGradient>
+  <path id="fire" stroke="white" stroke-width="4" stroke-linejoin="round" d="M47 109C14 109-7 78 12 41Q14 37 16 42Q19 50 24 51C21 29 49 24 43 6Q43 1 49 4Q74 19 70 44Q78 40 77 30Q77 26 81 30C108 71 87 109 47 109Z"/>
+  <g id="core">
+   <path d="M48 99C21 99 11 79 24 59Q27 65 32 65C32 48 52 42 51 24Q65 39 61 59Q68 57 71 49C86 79 74 99 48 99Z"/>
+   <path fill="none" stroke="#fff" opacity=".8" stroke-width="5" stroke-linecap="round" d="M32 40Q34 35 42 28M13 62L13 69"/>
+  </g>
+  <path id="star" d="M16 4L20 14L30 18L20 22L16 32L12 22L2 18L12 14Z" stroke="white" stroke-width="2"/>
  </defs>
- <path fill="url(#fire)" stroke="#fff4c9" stroke-width="4" stroke-linejoin="round" d="M47 109C14 109-7 78 12 41Q14 37 16 42Q19 50 24 51C21 29 49 24 43 6Q43 1 49 4Q74 19 70 44Q78 40 77 30Q77 26 81 30C108 71 87 109 47 109Z"/>
- <path fill="url(#heart)" d="M48 102C21 102 11 79 24 59Q27 65 32 65C32 48 52 42 51 24Q65 39 61 59Q68 57 71 49C86 79 74 102 48 102Z"/>
- <path fill="none" stroke="#fff7ab" stroke-width="5" stroke-linecap="round" d="M32 40Q34 35 42 28M13 62L13 69"/>
+ <g transform="translate(6 9) scale(.875)"><use href="#fire" fill="url(#ash)"/><use href="#core" fill="#eff3ff"/></g>
+ <g transform="translate(101 8) scale(.9)"><use href="#fire" fill="url(#sun)"/><use href="#core" fill="#fff9ba"/></g>
+ <g transform="translate(192)"><use href="#fire" fill="url(#amber)"/><use href="#core" fill="#fff181"/></g>
+ <g transform="translate(288)"><use href="#fire" fill="url(#ruby)"/><use href="#core" fill="#ffda67"/><use href="#star" fill="#ffda30"/></g>
+ <g transform="translate(384)"><use href="#fire" fill="url(#ice)"/><use href="#core" fill="#ccfcff"/><use href="#star" fill="#73faff"/></g>
+ <g transform="translate(480)"><use href="#fire" fill="url(#magic)"/><use href="#core" fill="#ffdfff"/><use href="#star" fill="#ff96ff"/><use href="#star" transform="translate(71 1) scale(.7)" fill="#ffed60"/></g>
+ <g transform="translate(576)"><use href="#fire" fill="url(#legend)"/><use href="#core" fill="#fff"/><use href="#star" fill="#ffdc17"/><use href="#star" transform="translate(71 1) scale(.7)" fill="#65ffff"/></g>
 </svg>

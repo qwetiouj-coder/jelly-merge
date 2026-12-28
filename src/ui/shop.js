@@ -146,11 +146,12 @@ function demo(item) {
     ctx.clearRect(0,0,640,400);
     withContext(ctx, () => {
       if (!isEffect(item.id)) {
-        const count = collectionLength(item.id);
+        const count = ['bakery','sakura'].includes(item.id) ? 8 : collectionLength(item.id);
         if (count) {
           for (let i=0;i<count;i++) {
             const row = Math.floor(i/4), columns = Math.min(4,count-row*4);
-            blob(item.id,320+160*(i%4-(columns-1)/2),68+132*row,58,2**(i+1));
+            const y = count === 8 ? 110+180*row : 68+132*row;
+            blob(item.id,320+160*(i%4-(columns-1)/2),y,count === 8 ? 71 : 58,2**(i+1));
           }
           return;
         }

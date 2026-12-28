@@ -1,5 +1,5 @@
 import { paintTile, outlinedNumber } from './tiles.js';
-import { ears, kitten, pattern, skinColors } from './cosmetics.js';
+import { ears, kitten, pattern, silhouette, skinColors } from './cosmetics.js';
 import { reduced } from '../core/storage.js';
 import { candyEdge, sweet, cane, present } from './winter.js';
 import { planetFor, planetTexture, saturn } from './space.js';
@@ -309,8 +309,10 @@ function draw(j, k = 1) {
   // Fit and smooth every frame, including frames that reuse the same pixels.
   const alive = (cat || j.portraitMode || outfit === 'live') && !j.masked && !j.ice && k === 1 && Math.min(w, b) >= 25;
   const str = j.masked ? '?' : String(j.v);
-  const collectionLabel = coat && ['emoji','sport','harvest'].includes(outfit);
-  const cy = y + b * (collectionLabel ? .27 : alive ? .174 : .038);
+  const shape = coat && silhouette(outfit, j.v);
+  const collectionLabel = coat && !shape && ['emoji','sport','harvest'].includes(outfit);
+  const cy = y + b * (shape === 'donut' ? .275 : shape === 'eclair' ? -.036 :
+    shape === 'rugby' ? .055 : collectionLabel ? .26 : alive ? .174 : .038);
   let m, sx, sy;
   if (!j.rain && !j.wild && !j.gray) {
     m = metrics.get(str);
@@ -326,8 +328,9 @@ function draw(j, k = 1) {
     sx = Math.min((w * 0.74) / m.width, (Math.sqrt(w * b) * 0.54) / 40);
     sy = Math.min((b * 0.54) / 40, sx * 1.14);
     sx = Math.min(sx, sy * 1.16);
-    if (alive || collectionLabel) {
-      const scale = collectionLabel ? .66 : .78;
+    if (shape || alive || collectionLabel || (coat && outfit === 'sakura')) {
+      const scale = shape === 'donut' ? .56 : shape === 'rugby' ? .59 : shape ? .71 :
+        collectionLabel ? .66 : alive ? .78 : .84;
       sx *= scale;
       sy *= scale;
     }
@@ -377,48 +380,58 @@ function draw(j, k = 1) {
     if (cat) ears(h,x,y,w,b,coat);
     if (planet && j.v === 256) saturn(x, y, w, b, false);
     if (j.rain) C.globalAlpha *= 0.48;
-    path(h);
-    C.fillStyle = j.wild
-      ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
-      : coat ? grad(top, b, ...coat) : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
-    C.fill();
-    C.strokeStyle = coat ? coat[2] : candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
-    C.lineWidth = 2;
-    C.stroke();
-    C.clip();
-    if (coat) pattern(outfit, j.v, left, top, w, b);
-    if (candy) sweet(j.v, left, top, w, b);
-    if (planet) planetTexture(j.v, left, top, w, b);
-    if (j.hard && !candy) {
-      C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
-      C.lineWidth = 9 * k;
-      C.stroke();
-    }
-    C.strokeStyle = '#ffffff65';
-    C.lineWidth = 4;
-    C.stroke();
-    if (planet && j.v === 256) {
-      C.restore();
-      C.save();
-      saturn(x, y, w, b, true);
+    if (shape) {
+      pattern(outfit, j.v, left, top, w, b);
+      if (j.hard) {
+        path(h);
+        C.strokeStyle = '#b7ebff';
+        C.lineWidth = 3 * k;
+        C.stroke();
+      }
+    } else {
       path(h);
+      C.fillStyle = j.wild
+        ? grad(top, b, '#ff838a', '#ffca45', '#eeff71', '#66ffbe', '#53d2ff', '#bb79ff', '#ff75bc')
+        : coat ? grad(top, b, ...coat) : planet ? planet[1] : cosmic ? grad(top, b, P.lo, P.base, '#5531ac', '#231456') : grad(top, b, P.lo, P.base, P.base, P.hi);
+      C.fill();
+      C.strokeStyle = coat ? coat[2] : candy ? candyEdge(j.v) : planet ? planet[1] : P.hi;
+      C.lineWidth = 2;
+      C.stroke();
       C.clip();
-    }
-    if (!planet) {
-      C.beginPath();
-      C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
-      C.fillStyle = '#fffe';
-      C.fill();
-      dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
-      C.beginPath();
-      C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
-      C.fillStyle = '#ffffff59';
-      C.fill();
-      if (cosmic && w > 26) {
-        star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
-        star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
-        dot(x + w * .17, y + b * .32, w * .02, '#fff');
-        dot(x - w * .15, y - b * .29, w * .014, '#fff');
+      if (coat) pattern(outfit, j.v, left, top, w, b);
+      if (candy) sweet(j.v, left, top, w, b);
+      if (planet) planetTexture(j.v, left, top, w, b);
+      if (j.hard && !candy) {
+        C.strokeStyle = j.gold ? '#ffc832' : '#32547d';
+        C.lineWidth = 9 * k;
+        C.stroke();
+      }
+      C.strokeStyle = '#ffffff65';
+      C.lineWidth = 4;
+      C.stroke();
+      if (planet && j.v === 256) {
+        C.restore();
+        C.save();
+        saturn(x, y, w, b, true);
+        path(h);
+        C.clip();
+      }
+      if (!planet) {
+        C.beginPath();
+        C.ellipse(x - w * 0.208, y - b * 0.307, w * 0.105, b * 0.046, -0.46, 0, 7);
+        C.fillStyle = '#fffe';
+        C.fill();
+        dot(x - w * 0.039, y - b * 0.36, w * 0.025, '#ffffffe0');
+        C.beginPath();
+        C.ellipse(x + w * 0.21, y + b * 0.31, w * 0.12, b * 0.035, -0.55, 0, 7);
+        C.fillStyle = '#ffffff59';
+        C.fill();
+        if (cosmic && w > 26) {
+          star(x + w * .29, y - b * .21, w * .085, '#fff9a3');
+          star(x - w * .29, y + b * .22, w * .058, '#c6ffff');
+          dot(x + w * .17, y + b * .32, w * .02, '#fff');
+          dot(x - w * .15, y - b * .29, w * .014, '#fff');
+        }
       }
     }
     if (j.rain) {

@@ -1,3 +1,5 @@
+import { qualifyEndless } from '../core/endless-cycle.js';
+import { readValue, saveValue } from '../core/storage.js';
 import { aimPair, winterTurn } from '../physics/winter.js';
 import { hole, relocatePortals } from '../physics/space.js';
 import { guideThrow } from '../core/guide.js';
@@ -167,6 +169,7 @@ function bindInput() {
     const partner = session.twin && launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
+    if (session.cycleIndex != null) qualifyEndless(session, readValue, saveValue);
     if (session.portal && session.shots % 3 === 0) relocatePortals(session.portal);
     if (session.winter) winterTurn(launched, partner);
     if (session.mode === Mode.BLACK_HOLE && session.shots % hole.period === 0) session.vortex = hole.duration;
