@@ -88,6 +88,7 @@ Object.assign(globalThis, {
   Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
   // The recurring midnight refresh should not keep the Node process alive.
   setTimeout: ((timer) => (...args) => timer(...args).unref())(setTimeout),
+  setInterval: ((timer) => (...args) => timer(...args).unref())(setInterval),
   matchMedia: () => ({ matches: false }),
   Image: class {
     set src(url) {

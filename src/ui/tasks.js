@@ -125,7 +125,16 @@ function challenge(board, list) {
   play.id = 'playDaily';
   if (!done) play.append(diamondIcon(),'+'+dailyPrize);
   play.onclick = launchDaily;
+  const fire = node('b', String(streak), 'streakFire');
+  fire.setAttribute('aria-label', 'Серия побед · ' + streak);
+  play.append(fire);
   panel.append(play);
+  if (view === 'invite') {
+    const later = node('button', 'Позже', 'dayLater');
+    later.onclick = () => $('preferences').close();
+    list.append(panel, later);
+    return;
+  }
   const summary = node('div','','daySummary');
   summary.append(node('b','Серия · '+streak), node('b','Рекорд · '+best), node('b','Побед · '+wins));
   list.append(panel,summary);
@@ -146,11 +155,11 @@ function tickClock() {
   $('taskClock').textContent = 'До обновления  ' + Math.floor(minutes / 60) + ' ч ' + (minutes % 60) + ' мин';
 }
 function paint(message = '') {
-  const trial = view === 'challenge';
+  const trial = view === 'challenge' || view === 'invite';
   const board = taskBoard(), medals = view === 'medals', rewards = view === 'week';
   flagTasks(board);
   $('preferences').dataset.view = view;
-  $('panelTitle').textContent = medals ? 'Достижения' : trial ? 'Уровень дня' : rewards ? 'Награды дня' : 'Квесты дня';
+  $('panelTitle').textContent = medals ? 'Достижения' : view === 'invite' ? 'Сыграем?' : trial ? 'Уровень дня' : rewards ? 'Награды дня' : 'Квесты дня';
   $('dailyTab').setAttribute('aria-pressed', String(rewards));
   $('questTab').setAttribute('aria-pressed', String(view === 'quests'));
   $('challengeTab').setAttribute('aria-pressed',String(trial));
@@ -170,6 +179,7 @@ function paint(message = '') {
   }
   list.scrollTop = scroll;
   $('taskNote').textContent = message || (medals ? 'Каждую награду можно забрать один раз' :
+    view === 'invite' ? (board.series.streak ? 'Серия побед · ' + board.series.streak + ' — продолжи сегодня!' : 'Победи сегодня и начни серию!') :
     trial ? 'Пропуск дня обнуляет серию. Рекорд остаётся' :
     rewards ? 'Пропуск дня не сбрасывает прогресс' :
     board.daily.at(-1).claimed ? 'Набор получен. Новые квесты в полночь' :
@@ -185,7 +195,7 @@ export function openTasks(medals = false, playDaily) {
   $('dailyTab').onclick = () => select('week');
   $('questTab').onclick = () => select('quests');
   $('challengeTab').onclick = () => select('challenge');
-  select(medals === 'challenge' ? 'challenge' : medals ? 'medals' : 'week');
+  select(medals === 'invite' ? 'invite' : medals === 'challenge' ? 'challenge' : medals ? 'medals' : 'week');
   clearInterval(clock);
   if (view !== 'medals') {
     clock = setInterval(tickClock, 10000);
@@ -193,6 +203,9 @@ export function openTasks(medals = false, playDaily) {
   }
 }
 export function refreshTasks() {
-  if ($('preferences').open && !$('tasksPane').hidden) paint();
+  if ($('preferences').open && !$('tasksPane').hidden) {
+    if (view === 'invite' && taskBoard().series.done) $('preferences').close();
+    else paint();
+  }
   else flagTasks();
 }

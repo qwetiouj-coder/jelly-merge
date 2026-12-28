@@ -10,7 +10,7 @@ import { silenceGame, soundScene } from '../sound/effects.js';
 import { jungleLast, places } from '../core/rules.js';
 import { discardCheckpoint, restoreCheckpoint, checkpoint, boardWidth } from '../play/checkpoint.js';
 import { forestTheme, input, screen, session } from '../core/state.js';
-import { testMap, unlocked } from '../core/storage.js';
+import { readValue, saveValue, testMap, unlocked } from '../core/storage.js';
 import { $, main } from '../core/viewport.js';
 import { cancel } from '../play/input.js';
 import { releaseWorld, reset } from '../play/session.js';
@@ -51,7 +51,15 @@ function setGameTheme() {
 function restart(blitz = session.blitz, daily = null) {
   silenceGame();
   boardWidth(daily ? 0 : undefined);
-  reset(blitz,daily);
+  // Only deliberate starts advance the cycle. Checkpoint rebuilds keep their saved scale.
+  let scale = 1;
+  if (!session.mode && !blitz && !daily) {
+    const saved = readValue('jelly.endless.cycle', 0);
+    const index = Number.isInteger(saved) && saved >= 0 && saved < 10 ? saved : 0;
+    scale = (116 - index * 2) / 100;
+    saveValue('jelly.endless.cycle', (index + 1) % 10);
+  }
+  reset(blitz, daily, scale);
   discardCheckpoint();
   setGameTheme();
   soundScene();

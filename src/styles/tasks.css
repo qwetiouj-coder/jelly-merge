@@ -102,3 +102,16 @@
 .dayTrack span{display:grid;place-items:center;width:8.6cqw;aspect-ratio:1;border-radius:50%;background:#fff;color:#704ba2;box-shadow:0 .6cqw #b39ad8}
 .dayTrack .won{background:#a2ee56;color:#135c36;box-shadow:0 .6cqw #4cab48}
 .dayInfo{display:block;font:600 3.8cqw Oswald;margin:3cqw auto 4cqw}
+
+#dailyMode,#playDaily{position:relative;overflow:visible}
+.streakFire{
+  position:absolute;z-index:2;pointer-events:none;left:-1cqw;top:-2cqw;
+  display:grid;place-items:center;box-sizing:border-box;width:12cqw;height:14cqw;padding-top:3.5cqw;
+  background:url(../../assets/ui/streak.svg) center/contain no-repeat;filter:drop-shadow(0 .6cqw .4cqw #64204b88);
+  color:#942108;font:1000 4.5cqw/1 Nunito;text-shadow:0 .35cqw #fff9b7;-webkit-text-stroke:0
+}
+#dailyMode .streakFire{left:0;top:-.8cqw}
+#tasksPane #playDaily .streakFire{left:-5cqw;top:-4cqw}
+#preferences[data-view=invite] :is(.taskTabs,#wallet){display:none}
+[data-view=invite] #taskList{margin-top:3cqw}
+#tasksPane button.dayLater{width:63%;margin:4cqw auto 0}
