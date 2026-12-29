@@ -38,6 +38,7 @@ function createSession(level) {
     gemRun: null,
     runGems: 0,
     gemNoticeUntil: 0,
+    gemGain: 0,
     combo: 0,
     lastMerge: -9,
     shots: 0,

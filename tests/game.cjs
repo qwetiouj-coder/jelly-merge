@@ -1003,16 +1003,37 @@ async function run() {
       if (old && score > old) assert.equal(get('recordGain').textContent, '+' + (score-old) + ' к прошлому рекорду');
       assert.deepEqual(leaderboardEntry(), { board: 'endless', score: Math.max(old, score) });
     }
-    for (let mode = 55; mode <= 72; mode++) win(mode, mode === 67 ? starLimits(mode)[0] : 1);
+    const { taskBoard } = await import('../src/core/tasks.js');
+    assert.equal(taskBoard().campaignComplete, false);
+    for (let mode = 55; mode <= 72; mode++) {
+      assert.ok(!get('campaignFinal').open);
+      win(mode, mode === 67 ? starLimits(mode)[0] : 1);
+    }
+    assert.ok(taskBoard().campaignComplete);
+    assert.ok(get('campaignFinal').open);
+    assert.ok(!get('campaignFinal').classList.contains('perfect'));
+    assert.equal(get('finalStars').textContent, '215 / 216');
+    assert.equal(get('finalChapters').children.length, 5);
+    get('finalBack').onclick();
     assert.equal(campaignStats().total, 215);
     assert.equal(get('dialog-title').textContent, 'Игра пройдена!');
     win(67, 1);
     assert.equal(campaignStats().total, 216);
     assert.equal(get('dialog-title').textContent, 'Все 216 звёзд!');
+    assert.ok(get('campaignFinal').open);
+    assert.ok(get('campaignFinal').classList.contains('perfect'));
+    assert.equal(get('finalStars').textContent, '216 / 216');
+    get('finalBack').onclick();
     win(67, 1);
     assert.equal(get('dialog-title').textContent, 'Уровень пройден!');
     assert.equal(s.ultra.diamonds, 0);
-    console.log('Passed 216 stars, replay, reward, booster reveals, legacy saves and endless records');
+    assert.ok(!get('campaignFinal').open);
+    const { showFinale } = await import('../src/ui/finale.js');
+    const beforeRecap = new Map(storage);
+    showFinale(undefined, true);
+    assert.equal(get('finalBack').textContent, 'К достижениям');
+    assert.deepEqual(storage, beforeRecap);
+    console.log('Passed campaign finale, 216 stars, replay, reward, booster reveals, legacy saves and endless records');
     return;
   }
   if (process.argv.includes('--balance')) {

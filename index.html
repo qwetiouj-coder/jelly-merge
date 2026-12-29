@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="src/styles/controls.css?v=68586e8a753a" />
     <link rel="stylesheet" href="src/styles/special.css?v=3c6318ae0f73" />
     <link rel="stylesheet" href="src/styles/menus.css?v=f6be5a3d1442" />
-    <link rel="stylesheet" href="src/styles/results.css?v=c64c7b2999cd" />
+    <link rel="stylesheet" href="src/styles/results.css?v=765d27059540" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=c91c4f6bf263" />
-    <link rel="stylesheet" href="src/styles/shop.css?v=6163483a08ae" />
+    <link rel="stylesheet" href="src/styles/shop.css?v=b36905fdad89" />
   </head>
   <body>
     <main>
@@ -218,6 +218,23 @@
         </section>
       </div>
     </div>
+    <dialog id="campaignFinal" aria-labelledby="finalHeading">
+      <section>
+        <div class="victoryCup" aria-hidden="true">
+          <i></i><img src="assets/cup.webp" alt=""><i></i>
+          <img class="finalCrown" src="assets/crown.webp" alt="">
+        </div>
+        <h2 id="finalHeading"></h2>
+        <div class="finalTotals">
+          <div>Уровни<b id="finalLevels"></b></div>
+          <div>Звёзды<b id="finalStars"></b></div>
+          <div>Сумма рекордов<b id="finalScore"></b></div>
+        </div>
+        <ul id="finalChapters" aria-label="Звёзды по главам"></ul>
+        <p id="finalNote"></p>
+        <button id="finalBack" class="primary" autofocus></button>
+      </section>
+    </dialog>
     <dialog id="replaceRun" aria-labelledby="replaceTitle">
       <section>
         <h2 id="replaceTitle">Новая партия?</h2>
@@ -294,6 +311,11 @@
             </div>
           </div>
           <div id="shopNote" role="status"></div>
+          <div id="purchaseReveal" aria-hidden="true" hidden>
+            <div class="packGlow" id="purchaseArt"></div>
+            <b id="purchaseName"></b>
+            <span id="purchaseStatus"></span>
+          </div>
           <div id="tryOn" hidden>
             <h3 id="packName"></h3>
             <canvas id="packDemo" width="640" height="400" aria-hidden="true"></canvas>
@@ -362,9 +384,9 @@
           "./src/core/rules.js": "./src/core/rules.js?v=8b685ec0be51",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
           "./src/core/stars.js": "./src/core/stars.js?v=2f451e83f819",
-          "./src/core/state.js": "./src/core/state.js?v=94d5cc9e8e55",
-          "./src/core/storage.js": "./src/core/storage.js?v=b029d3d0495a",
-          "./src/core/tasks.js": "./src/core/tasks.js?v=5ae5d35a15da",
+          "./src/core/state.js": "./src/core/state.js?v=ff9dbc41508b",
+          "./src/core/storage.js": "./src/core/storage.js?v=a5d34345694a",
+          "./src/core/tasks.js": "./src/core/tasks.js?v=1bad4564ae94",
           "./src/core/viewport.js": "./src/core/viewport.js?v=8eaa90701de8",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=59d147c55bbc",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=3e27f069049e",
@@ -388,7 +410,7 @@
           "./src/play/merges.js": "./src/play/merges.js?v=7a769eb14420",
           "./src/play/session.js": "./src/play/session.js?v=bf618a355bcf",
           "./src/play/shots.js": "./src/play/shots.js?v=373a12edfe18",
-          "./src/render/art.js": "./src/render/art.js?v=ef7ed6d64e71",
+          "./src/render/art.js": "./src/render/art.js?v=c16e7dd6b71c",
           "./src/render/blobs.js": "./src/render/blobs.js?v=54dafb71d950",
           "./src/render/collections.js": "./src/render/collections.js?v=7c774d0d3d3a",
           "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=ba3474db490a",
@@ -397,7 +419,7 @@
           "./src/render/field.js": "./src/render/field.js?v=4b2cc3e35fff",
           "./src/render/finale.js": "./src/render/finale.js?v=4bb9a208944e",
           "./src/render/hazards.js": "./src/render/hazards.js?v=76786a5482d9",
-          "./src/render/hud.js": "./src/render/hud.js?v=30d0723c69e5",
+          "./src/render/hud.js": "./src/render/hud.js?v=bd977a5329ad",
           "./src/render/jungle.js": "./src/render/jungle.js?v=fed3bcb83936",
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
@@ -415,15 +437,16 @@
           "./src/sound/music.js": "./src/sound/music.js?v=bdccd0f39189",
           "./src/sound/samples.js": "./src/sound/samples.js?v=17f10649cebc",
           "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=8ae3cc2654dd",
+          "./src/ui/finale.js": "./src/ui/finale.js?v=2f9a623d4c4b",
           "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
           "./src/ui/level-map.js": "./src/ui/level-map.js?v=5d26cc8873e9",
           "./src/ui/menu.js": "./src/ui/menu.js?v=d27906a000e7",
           "./src/ui/navigation.js": "./src/ui/navigation.js?v=aaa640273df5",
-          "./src/ui/results.js": "./src/ui/results.js?v=c032550a3883",
-          "./src/ui/shop.js": "./src/ui/shop.js?v=79617fe2fc7f",
+          "./src/ui/results.js": "./src/ui/results.js?v=7800571835a8",
+          "./src/ui/shop.js": "./src/ui/shop.js?v=7e6d3dfab2f5",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=657249a74636"
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=ed71604b45a7"
         }
       }
     </script>
