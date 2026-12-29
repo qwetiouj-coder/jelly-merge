@@ -57,13 +57,17 @@ export function startMusic(ctx, master) {
   musicScene();
 }
 
+// A short sweep cue must not release the music under a longer spoken line.
+let duckUntil = 0;
 export function duckMusic(seconds) {
   if (!track) return;
   const t = context.currentTime;
+  if (seconds > 0 && t + seconds <= duckUntil) return;
+  duckUntil = t + seconds;
   const gain = duck.gain;
   gain.cancelScheduledValues(t);
   if (seconds > 0) gain.setTargetAtTime(.57, t, .026);
-  gain.setTargetAtTime(1, t + seconds, seconds ? .16 : .04);
+  gain.setTargetAtTime(1, duckUntil, seconds ? .16 : .04);
 }
 
 export function musicScene() {

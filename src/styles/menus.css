@@ -74,9 +74,9 @@ button.ready:after{
 }
 .nodes button:disabled{--pin:#9eb4dd;--base:#546791;--rim:#363466;color:#e3e8ff;cursor:default}
 .nodes button.done{--pin:#b1fa4c;--base:#22bf31;--rim:#0b813c}
-#nodes button[data-tool=hammer][data-earned="0"]{--pin:#ff9687;--base:#fa3452;--rim:#ad1348}
-#nodes button[data-tool=magnet][data-earned="0"]{--pin:#c1fc49;--base:#27ce22;--rim:#138529}
-#nodes button[data-tool]:disabled{filter:saturate(.6)}
+:is(#nodes,#jungleNodes) button[data-tool=hammer][data-earned="0"]{--pin:#ff9687;--base:#fa3452;--rim:#ad1348}
+:is(#nodes,#jungleNodes) button[data-tool=magnet][data-earned="0"]{--pin:#c1fc49;--base:#27ce22;--rim:#138529}
+:is(#nodes,#jungleNodes) button[data-tool]:disabled{filter:saturate(.6)}
 .nodes button.sel{--pin:#fff871;--base:#ff9912;--rim:#d35712;filter:drop-shadow(0 .5cqw .45cqw #1e277c99)}
 .nodes button>span:first-of-type,.nodes button>img{
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
@@ -90,9 +90,9 @@ button.ready:after{
 .nodes button.sel>:is(span:first-of-type,img){outline:.6cqw solid white;outline-offset:.05cqw}
 .nodes button[aria-current="step"]{box-shadow:0 0 0 .62cqw #ffb31e,0 0 1.9cqw .4cqw #ffd841a8}
 .nodes button[aria-current="step"]:not(.sel){outline:.42cqw solid #fff9b2}
-#nodes button>img{width:100%;height:100%;object-fit:contain;padding:7% 9% 13%}
-#nodes button[data-earned="0"] img+span,.nodes button[data-earned="0"] .trio,
-#nodes button:not([data-earned="0"]) img{display:none}
+:is(#nodes,#jungleNodes) button>img{width:100%;height:100%;object-fit:contain;padding:7% 9% 13%}
+:is(#nodes,#jungleNodes) button[data-earned="0"] img+span,.nodes button[data-earned="0"] .trio,
+:is(#nodes,#jungleNodes) button:not([data-earned="0"]) img{display:none}
 .nodes button:not([data-earned="0"])>span:first-of-type{padding-bottom:32%}
 .nodes .trio{position:absolute;display:flex;align-items:center;justify-content:space-between;inset:auto 7% calc(7% + 2px);pointer-events:none}
 .trio i{width:32%;aspect-ratio:1;background:var(--gold-star) center/contain no-repeat;filter:drop-shadow(0 1px 0 #7e3812)}

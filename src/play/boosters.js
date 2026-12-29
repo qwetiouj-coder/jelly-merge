@@ -45,7 +45,7 @@ export function selectTool(e) {
   if (moved || Math.hypot(x - toolCenter(i), y - 108) >= 24) return;
   tap();
   session.toolHintUntil = 0;
-  if (!player.stock[i]) toolHint('Бустеры закончились. Пройди новый уровень');
+  if (!player.stock[i]) toolHint('Бустеры закончились. Выполни квесты дня');
   input.tool = input.tool === i || !player.stock[i] ? -1 : i;
 }
 function finishTool(e) {

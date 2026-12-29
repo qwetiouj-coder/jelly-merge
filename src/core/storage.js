@@ -2,7 +2,7 @@
 import { galaxy, kingdom, lastLevel } from './cloud.js';
 import { session, STEP, time } from './state.js';
 import { rating } from './stars.js';
-import { chapterFor, jungle, maxStars } from './chapters.js';
+import { chapterFor, jungle } from './chapters.js';
 import { createPersistence } from './profile/persistence.js';
 import { createPreferences } from './profile/preferences.js';
 import { createInventory, tools } from './profile/inventory.js';
@@ -100,12 +100,11 @@ export function saveVictory() {
   const chapter = chapterFor(mode);
   const { first, region } = chapter;
   const gated = !regionOpen(kingdom), galaxyLocked = !regionOpen(galaxy);
-  const before = chapterStars(first);
   const oldStars = stars(mode);
   const firstWin = !cleared(mode);
   if (firstWin) {
     ultra.firstWin = true;
-    const gift = grantTool();
+    const gift = !region && grantTool(mode - first + 1);
     if (gift) ultra.gifts = { [gift.icon]: 1 };
     if (mode !== jungle.last && mode !== region?.last && !cleared(mode + 1)) ultra.next = mode + 1;
   }
@@ -126,11 +125,4 @@ export function saveVictory() {
   if (ultra.next === jungle.first) saveValue('jelly.reveal.' + jungle.first, true);
   if (ultra.cloudUnlocked) saveValue('jelly.reveal.' + kingdom.first, true);
   if (ultra.spaceUnlocked) saveValue('jelly.reveal.' + galaxy.first, true);
-  const max = maxStars(chapter);
-  if (before < max && chapterStars(first) === max) {
-    player.stock = player.stock.map(n => n + 1);
-    saveStock();
-    ultra.gifts ??= {};
-    for (const {icon} of tools) ultra.gifts[icon] = (ultra.gifts[icon] || 0) + 1;
-  }
 }
