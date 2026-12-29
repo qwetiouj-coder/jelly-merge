@@ -33,15 +33,19 @@ function smoothSkin(j) {
   }
 }
 
-function hull(P) {
+// Shared scratch space for a single synchronous draw. It contains only
+// numbers, never live physics objects or references to a saved game.
+// Snapshots used for hit testing, resting piles and afterglows still own
+// their output vertices.
+const pointLists = [], lower = [], upper = [], drawPoints = [], drawHull = [];
+function hull(P, lo = [], up = []) {
+  lo.length = up.length = 0;
   P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [];
   for (const p of P) {
     while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
     lo.push(p);
   }
-  const up = [];
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i];
     while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
@@ -49,7 +53,8 @@ function hull(P) {
   }
   up.pop();
   lo.pop();
-  return lo.concat(up);
+  for (const p of up) lo.push(p);
+  return lo;
 }
 // The hull of identical particle polygons is the Minkowski sum of the
 // centers' hull and one polygon. Merge their CCW edges from the leftmost
@@ -61,13 +66,23 @@ function ring(n) {
   });
 }
 const octagon = ring(8), dodecagon = ring(12);
-function expandedHull(points, radius, rim) {
-  const centers = hull(points.map(({ x, y }) => [x, y]));
-  const n = centers.length, m = rim.length, result = [];
+function expandedHull(points, radius, rim, temporary) {
+  const sortedPoints = pointLists[points.length] ??= Array.from({ length: points.length }, () => [0, 0]);
+  for (let k = 0; k < points.length; k++) {
+    const p = sortedPoints[k];
+    p[0] = points[k].x;
+    p[1] = points[k].y;
+  }
+  const centers = hull(sortedPoints, lower, upper);
+  const n = centers.length, m = rim.length, result = temporary ? drawHull : [];
+  result.length = 0;
   let i = 0, j = 0;
   while (i < n || j < m) {
     const p = centers[i % n], r = rim[j % m];
-    result.push([p[0] + r[0] * radius, p[1] + r[1] * radius]);
+    const point = temporary ? (drawPoints[result.length] ??= [0, 0]) : [0, 0];
+    point[0] = p[0] + r[0] * radius;
+    point[1] = p[1] + r[1] * radius;
+    result.push(point);
     if (i === n) { j++; continue; }
     if (j === m) { i++; continue; }
     const q = centers[(i + 1) % n], s = rim[(j + 1) % m];
@@ -77,7 +92,7 @@ function expandedHull(points, radius, rim) {
   }
   return result;
 }
-function outline(j, k = 1, pad = 1.5) {
+function outline(j, k = 1, pad = 1.5, temporary = false) {
   if (j.hard)
     return Array.from({ length: 48 }, (_, i) => [
       j.x + j.r * k * Math.cos((i * Math.PI) / 24),
@@ -102,10 +117,10 @@ function outline(j, k = 1, pad = 1.5) {
         }
       });
     } else {
-      h = expandedHull(points, rr, dodecagon);
+      h = expandedHull(points, rr, dodecagon, temporary);
     }
   } else if (j.hub) {
-    h = expandedHull(j.skin || j.parts.map((p) => p.position), j.parts[0].circleRadius, octagon);
+    h = expandedHull(j.skin || j.parts.map((p) => p.position), j.parts[0].circleRadius, octagon, temporary);
     cx = j.x;
     cy = j.y;
   } else {
@@ -119,7 +134,7 @@ function outline(j, k = 1, pad = 1.5) {
       h.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]);
     }
   }
-  // All branches above own their hull. Expand it in place instead of
+  // Each branch supplies writable points. Expand in place instead of
   // allocating a second array and a new pair for every vertex every frame.
   for (const point of h) {
     const dx = (point[0] - cx) * j.sc, dy = (point[1] - cy) * j.sc;
@@ -342,7 +357,7 @@ function draw(j, k = 1) {
   const base =
       j.hub && session.resting && j.sc === 1
         ? (j.displayOutline ??= outline(j, 1, 1.2))
-        : outline(j, k, k === 1 ? 1.2 : 0),
+        : outline(j, k, k === 1 ? 1.2 : 0, true),
     h = !j.hard && (j.poke || j.pull) ? deform(j, base) : base,
     P = j.masked
       ? { lo: '#485175', base: '#121426', hi: '#040717', tx: '#fff' }

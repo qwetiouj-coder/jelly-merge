@@ -409,17 +409,17 @@ function trajectory(pj, guide) {
   for (const j of session.items) ceiling = Math.min(ceiling, j.y - j.r);
   const firstPossibleHit = ceiling - pj.r;
   let lastX = pj.x, lastY = pj.y, dist = 0, visible = false;
+  // Dots are 13 units apart. Keep the impact marker on its own path.
+  const radius = input.aim ? 2.45 : 1.9;
+  C.beginPath();
   for (const [x, y] of guide) {
     if (y >= firstPossibleHit && hitsPile(x, y, pj.r)) break;
     const step = Math.hypot(x - lastX, y - lastY);
     while (dist + step >= 13) {
       const k = (13 - dist) / step;
-      dot(
-        lastX + (x - lastX) * k,
-        lastY + (y - lastY) * k,
-        input.aim ? 2.45 : 1.9,
-        input.aim ? '#ffffffea' : '#e2ffff8c',
-      );
+      const px = lastX + (x - lastX) * k, py = lastY + (y - lastY) * k;
+      C.moveTo(px + radius, py);
+      C.arc(px, py, radius, 0, 2 * Math.PI);
       dist -= 13;
     }
     dist += step;
@@ -428,6 +428,8 @@ function trajectory(pj, guide) {
     visible = true;
   }
   if (visible) {
+    C.fillStyle = input.aim ? '#ffffffea' : '#e2ffff8c';
+    C.fill();
     dot(lastX, lastY, 6, '#ffffff30');
     C.strokeStyle = '#ffffffaa';
     C.lineWidth = 1.5;

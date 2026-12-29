@@ -66,9 +66,10 @@ init = """async () => {
   await document.fonts.ready;
   return [cv.width,cv.height];
 }"""
-cases = [[skin,0,60,True] for skin in ('standard','sakura','bakery','jewels','kittens')]
+cases = [['standard',0,20,False],['standard',0,40,False]]
+cases += [[skin,0,60,True] for skin in ('standard','sakura','bakery','jewels','kittens')]
 cases += [['cloud',55,35,False],['vortex',66,35,False],['toffee',70,35,False],
-          ['kittens',0,100,False]]
+          ['kittens',0,100,False],['standard',0,100,False]]
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or shutil.which('chromium'),args=['--disable-gpu'])
