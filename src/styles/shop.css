@@ -111,3 +111,58 @@
 #order:disabled{filter:saturate(.25);cursor:default}
 
 #skinsPane .pack[data-pack=harvest] b{font-size:3.25cqw;text-wrap:balance}
+
+/* The receipt sits over the shelves only after the order is committed. */
+#purchaseReveal{
+  position:absolute;z-index:2;inset:15cqw 2.8cqw 3cqw;overflow:hidden;border-radius:4cqw;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:radial-gradient(circle at 50% 40%,#9261ef,#4826a9ec 41%,#200a64ee 78%);
+  color:white;cursor:pointer;animation:packReveal 1.75s both
+}
+#purchaseReveal .packGlow{position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:48cqw}
+.packGlow:before{
+  content:"";position:absolute;width:118cqw;aspect-ratio:1;z-index:-1;
+  background:radial-gradient(#fff9aa,#ffb22b3a 33%,transparent 55%),repeating-conic-gradient(#fff19699 0 9deg,transparent 9deg 23deg);
+  mask-image:radial-gradient(#000 14%,transparent 67%);animation:trophyRays 2.1s ease-out both
+}
+.packGlow i{position:absolute;width:6.5cqw;aspect-ratio:1;background:var(--gold-star) center/contain no-repeat;rotate:var(--angle);animation:gateStar .98s .2s ease-out both}
+#purchaseReveal canvas{
+  position:static;pointer-events:none;width:54cqw;height:auto;filter:drop-shadow(0 1.5cqw .8cqw #35125d77);
+  animation:cupJump .67s .08s backwards
+}
+#purchaseName{
+  position:relative;color:#fff4ab;font:1000 7cqw/1.2 Nunito;letter-spacing:-.25cqw;
+  paint-order:stroke fill;-webkit-text-stroke:1.55cqw #491579;text-shadow:0 1cqw #491579;
+  animation:recordIn .4s .22s backwards
+}
+#purchaseStatus{
+  position:relative;margin-top:3cqw;padding:1.5cqw 4cqw;border-radius:6cqw;
+  color:#184a49;background:linear-gradient(#e0ff88,#70efac);
+  box-shadow:inset 0 .45cqw #fff9,0 .8cqw #16999c;font:1000 4cqw Nunito;
+  animation:reveal .38s .39s backwards
+}
+@keyframes packReveal{from,to{opacity:0}10%,84%{opacity:1}}
+html[data-motion=reduced] #purchaseReveal{display:none}
+
+/* Gems in the native dialog share the wallet's coordinates. */
+.gemFlight{position:absolute;z-index:8;pointer-events:none}
+.gemFlight img{position:absolute;top:-3.8cqw;left:-3.8cqw;width:7.6cqw;height:7.6cqw;filter:drop-shadow(0 .6cqw .35cqw #31088655)}
+.gemPrize{position:relative;--arrival:.35s}
+.recordRun .gemPrize{--arrival:.84s}
+.gemPrize i{
+  position:absolute;pointer-events:none;left:1cqw;top:1cqw;width:7cqw;aspect-ratio:1;
+  background:url(../../assets/diamond.webp) center/contain no-repeat;
+  animation:gemGather .55s var(--arrival) ease-in both
+}
+.gemPrize i:nth-of-type(1){--x:-22cqw;--y:-6cqw}
+.gemPrize i:nth-of-type(2){--x:10cqw;--y:-10cqw;animation-delay:calc(var(--arrival) + .05s)}
+.gemPrize i:nth-of-type(3){--x:-15cqw;--y:6cqw;animation-delay:calc(var(--arrival) + .1s)}
+.gemPrize i:nth-of-type(4){--x:-9cqw;--y:-12cqw;animation-delay:calc(var(--arrival) + .15s)}
+.gemPrize img{animation:gemPop .4s calc(var(--arrival) + .45s) backwards}
+@keyframes gemGather{
+  from{transform:translate(var(--x),var(--y)) scale(.25);opacity:0}
+  36%{opacity:1}85%{opacity:1;transform:scale(1) rotate(25deg)}
+  to{opacity:0;transform:scale(.3)}
+}
+@keyframes gemPop{45%{transform:scale(1.34) rotate(-8deg);filter:brightness(1.3)}}
+html[data-motion=reduced] :is(.gemPrize i,.gemFlight){display:none}

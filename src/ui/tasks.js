@@ -1,9 +1,10 @@
+import { showFinale } from './finale.js';
 import { setFlame } from './streak.js';
 import { checkpoint } from '../play/checkpoint.js';
 import { challengeFor, dailyPrize } from '../core/daily.js';
 import { weeklyPreview, diamondIcon, refreshBalance } from './shop.js';
 import { taskBoard, claimTask } from '../core/tasks.js';
-import { tools, player, diamonds } from '../core/storage.js';
+import { tools, player, diamonds, reduced } from '../core/storage.js';
 import { $ } from '../core/viewport.js';
 import { prizeSound } from '../sound/effects.js';
 
@@ -40,10 +41,46 @@ export function flagTasks(board = taskBoard()) {
   flag('challengeTab', 'Уровень дня', !board.series.done);
 }
 
+// Both endpoints are measured in the dialog, outside the scrolling list.
+// The claim button itself is removed when paint() rebuilds the calendar.
+function collectGems(source) {
+  const panel = $('preferences');
+  const wallet = $('wallet').querySelector('.gemStock');
+  const to = wallet.querySelector('img').getBoundingClientRect();
+  const bounds = panel.getBoundingClientRect();
+  const x = to.left + to.width/2, y = to.top + to.height/2;
+  const dx = source.left + source.width/2 - x, dy = source.top + source.height/2 - y;
+  const flight = node('div', '', 'gemFlight');
+  flight.setAttribute('aria-hidden','true');
+  flight.style.left = (x-bounds.left)+'px';
+  flight.style.top = (y-bounds.top)+'px';
+  panel.append(flight);
+  function cleanup() {
+    panel.removeEventListener('close', cleanup);
+    flight.remove();
+  }
+  panel.addEventListener('close', cleanup);
+  for (let i = 0; i < 6; i++) {
+    const gem = diamondIcon();
+    flight.append(gem);
+    const spread = (i%2 ? 1 : -1) * (18 + 5*i);
+    const anim = gem.animate([
+      {transform:'translate('+dx+'px,'+dy+'px) scale(.3)',opacity:0},
+      {transform:'translate('+(dx*.88+spread)+'px,'+(dy*.85-24)+'px) scale(1.16)',opacity:1,offset:.29},
+      {transform:'translate(0,0) scale(.7)',opacity:1,offset:.91},
+      {transform:'translate(0,0) scale(.4)',opacity:0},
+    ],{duration:610,delay:i*48,easing:'ease-in-out',fill:'both'});
+    if (i===5) anim.onfinish = cleanup;
+  }
+  wallet.animate([{scale:'1'},{scale:'1.18',color:'#0796cb'},{scale:'1'}],
+    {duration:420, delay:480});
+}
+
 function claim(board, task) {
   const button = node('button', 'Забрать', 'primary');
   button.setAttribute('aria-label', 'Забрать · ' + task.title);
   button.onclick = () => {
+    const source = !reduced.matches && button.getBoundingClientRect();
     const ok = claimTask(board.day, task.permanent, task.bit);
     if (ok) {
       refreshBalance();
@@ -54,6 +91,7 @@ function claim(board, task) {
       reward ? '+' + reward.gems + ' алмазов' + (reward.amounts.some(Boolean) ? ' и три бустера' : '') :
       task.gems ? '+' + task.gems + ' алмазов' : 'Получено · ' + task.title;
     paint(ok ? message : 'Проверь дату и доступ к хранилищу');
+    if (ok && source && (reward?.gems || task.gems)) collectGems(source);
   };
   return button;
 }
@@ -171,7 +209,14 @@ function paint(message = '') {
   list.replaceChildren();
   if (trial) challenge(board,list);
   else if (rewards) week(board, list);
-  else if (medals) board.medals.forEach(task => card(board, task, list));
+  else if (medals) {
+    if (board.campaignComplete) {
+      const recap = node('button', 'Итоги кампании', 'recap');
+      recap.onclick = () => showFinale(undefined, true);
+      list.append(recap);
+    }
+    board.medals.forEach(task => card(board, task, list));
+  }
   else {
     card(board, board.daily.at(-1), list, true);
     for (const task of board.daily.slice(0, -1)) card(board, task, list);

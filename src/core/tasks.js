@@ -1,3 +1,4 @@
+import { lastLevel } from './cloud.js';
 import { ocean, jungle, chapterSize, campaignMaxStars } from './chapters.js';
 import { bestFor, campaignStats, candyUnlocked, chapterCount, collectReward, cosmicUnlocked,
   readValue, rewardHistory, saveValue, skinUnlocked } from './storage.js';
@@ -90,7 +91,7 @@ export function taskBoard() {
     row('Без границ','100 000 в бесконечном режиме',none,bestFor(0)>=100000,256,true,50),
     ...streakMedals,
   ];
-  return {day,history,index,gift,week,daily,medals,series,streakMedals,available:[gift,...daily,...medals].some(r=>r.ready)};
+  return {day,history,index,gift,week,daily,medals,series,streakMedals,campaignComplete:stats.levels===lastLevel,available:[gift,...daily,...medals].some(r=>r.ready)};
 }
 export function claimTask(day,permanent,bit) {
   const board=taskBoard();

@@ -5,6 +5,7 @@ import { C, box, dot, grad, star } from './drawing.js';
 // Vector artwork in logical canvas coordinates.
 const sources = {
   crown: 'assets/crown.webp',
+  diamond: 'assets/diamond.webp',
   reef: 'assets/pearl-reef.webp',
   iceSprout: 'assets/ice-sprout.webp',
   jungle: 'assets/jungle-objects.webp?v=1',

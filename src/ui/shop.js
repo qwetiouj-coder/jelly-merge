@@ -102,7 +102,33 @@ function shelf(title, items) {
   }
   $('shelves').append(node('h3','',title),row);
 }
+function hidePurchase() {
+  $('purchaseReveal').hidden = true;
+  $('purchaseArt').replaceChildren();
+}
+
+function showPurchase(item) {
+  const message = isEffect(item.id) ? 'Эффект включён' : 'Скин выбран';
+  showShelves((reduced.matches ? message : 'Куплено') + ' · ' + item.name);
+  const pack = $('shelves').querySelector('[data-pack="' + item.id + '"]');
+  pack.focus({preventScroll:true});
+  if (reduced.matches) return;
+  const art = $('purchaseArt');
+  art.append(thumbnail(item.id));
+  for (let i=0; i<10; i++) {
+    const spark = node('i');
+    spark.style.setProperty('--angle', (i*36+12)+'deg');
+    spark.style.setProperty('--radius', (i%2 ? 31 : 37)+'cqw');
+    art.append(spark);
+  }
+  $('purchaseName').textContent = item.name;
+  $('purchaseStatus').textContent = '✓ ' + message;
+  $('purchaseReveal').hidden = false;
+  $('shopBalance').animate([{scale:'1'},{scale:'1.2',color:'#9b2eb8'},{scale:'1'}],{duration:480});
+}
+
 function showShelves(note = '') {
+  hidePurchase();
   const scroll = $('stockroom').scrollTop;
   offer = null;
   if (frame) cancelAnimationFrame(frame);
@@ -179,6 +205,7 @@ function demo(item) {
   paint(start);
 }
 function showOffer(item) {
+  hidePurchase();
   offer = item;
   $('stockroom').hidden = $('shopNote').hidden = $('shopTabs').hidden = true;
   $('tryOn').hidden = false;
@@ -207,15 +234,23 @@ export function bindShop() {
   $('ownedTab').onclick = () => openShop(true);
   $('shopClose').onclick = () => $('preferences').close();
   $('shopBack').onclick = () => showShelves();
+  const reveal = $('purchaseReveal');
+  reveal.onclick = hidePurchase;
+  reveal.addEventListener('animationend', e => {
+    if (e.animationName === 'packReveal') hidePurchase();
+  });
+  $('preferences').addEventListener('close', hidePurchase);
   $('order').onclick = () => {
     const item = offer;
-    if (!item || !purchase(item.id)) {
+    if (!item) return;
+    if (!purchase(item.id)) {
+      $('offerHint').hidden = false;
       $('offerHint').textContent = 'Покупка не выполнена. Проверь баланс и сохранение.';
       return;
     }
     equip(item.id);
     prizeSound();
-    showShelves('Куплено и выбрано · ' + item.name);
+    showPurchase(item);
   };
   for (const [id,name] of bonusSkins) $(id+'Skin').onclick = () => pick({id,name});
   $('preferences').addEventListener('cancel',e => {

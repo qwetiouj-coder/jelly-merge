@@ -55,6 +55,8 @@ export function addScore(points) {
     const before = Math.floor(previous / STEP), after = Math.floor(score / STEP);
     const gain = after > before ? shop.creditEndless(session.gemRun, before, after) : 0;
     if (gain) {
+      // Combine payouts from a single cascade without touching the wallet twice.
+      session.gemGain = gain + (session.gemNoticeUntil - time.now > 2.4 ? session.gemGain : 0);
       session.runGems += gain;
       session.gemNoticeUntil = time.now + 3;
     }

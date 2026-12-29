@@ -211,6 +211,26 @@ function recordCup(age) {
   C.restore();
 }
 
+// Reserve the right end of the footer so a sweep never covers the payout.
+function gemNotice() {
+  const age = 3 - (session.gemNoticeUntil - time.now);
+  const k = reduced.matches ? 1 : 1 - .5*Math.exp(-8*age)*Math.cos(16*age);
+  C.save();
+  C.translate(308,686);
+  C.scale(k,k);
+  box(-39,-15,78,30,15,grad(-15,30,'#465bd8','#31207c'),'#85eeff');
+  if (!jellyImage('diamond',-42,-18,36,36)) dot(-24,0,9,'#41e9ff');
+  label('+' + session.gemGain, 12, 0, 17, '#e1ffff', 'center', 700, 42);
+  if (!reduced.matches && age < .9) {
+    for (let i=0; i<5; i++) {
+      const t = Math.max(0, Math.min(1, (age-i*.06)/.6));
+      const a = i * Math.PI/2.5;
+      star(-24 + 19*Math.cos(a), 16*Math.sin(a), 5*Math.sin(Math.PI*t), '#fffb98');
+    }
+  }
+  C.restore();
+}
+
 function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
@@ -291,10 +311,13 @@ function panel() {
   else if (session.sweep?.index) {
     const { points, award, lastPop } = session.sweep;
     const total = points - award + countUp(award, time.now - lastPop, Math.min(.36, (session.sweep.duration ?? .8) * .55));
-    label('За серию  +' + total, 180, 686, 18, '#89ffde');
-  } else if (!session.mode && time.now < session.gemNoticeUntil)
-    label('Алмазов за партию · +' + session.runGems, 180, 686, 15, '#89ffde');
-  else if (!session.mode && time.now < session.noticeUntil)
+    const gems = session.gemGain && time.now < session.gemNoticeUntil;
+    label('За серию  +' + total, gems ? 146 : 180, 686, 18, '#89ffde', 'center', 700, 209);
+    if (gems) gemNotice();
+  } else if (!session.mode && session.gemGain && time.now < session.gemNoticeUntil) {
+    label('Алмазов за партию · ' + session.runGems, 144, 686, 15, '#89ffde', 'center', 700, 219);
+    gemNotice();
+  } else if (!session.mode && time.now < session.noticeUntil)
     label(session.notice, 180, 686, session.sweep ? 18 : 15, '#89ffde');
   else if (!session.mode && session.shots && session.shots <= 3 && session.nextClear === STEP)
     label('Бонусная серия · ×1,5, ×2, ×2,5…', 180, 686, 13, '#89ffde');

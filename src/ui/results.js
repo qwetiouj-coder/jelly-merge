@@ -1,3 +1,4 @@
+import { showFinale } from './finale.js';
 import { setFlame } from './streak.js';
 import { diamondIcon, drawSkin } from './shop.js';
 import { syncQuickSettings, recordRun } from './menu.js';
@@ -44,6 +45,7 @@ export function bindResults() {
 }
 
 export function closeDialog() {
+  if ($('campaignFinal').open) $('campaignFinal').close();
   main.inert = false;
   $('over').style.display = 'none';
 }
@@ -200,21 +202,32 @@ export function finish(result) {
     session.mode === places.length ? 'Джунгли' : 'Дальше';
   const c = campaignStats();
   // A star improvement can complete the collection long after the last first win.
-  $('dialog-title').textContent = c.total === campaignMaxStars && session.ultra.starsGained > 0 ?
+  const allStars = c.total === campaignMaxStars && session.ultra.starsGained > 0;
+  const allLevels = session.ultra.firstWin && c.levels === lastLevel;
+  $('dialog-title').textContent = allStars ?
     'Все ' + c.total + ' звёзд!' :
-    session.ultra.firstWin && c.levels === lastLevel ? 'Игра пройдена!' :
+    allLevels ? 'Игра пройдена!' :
     session.mode === winter.last ? 'Сладкая зима пройдена!' :
     session.mode === galaxy.last ? 'Архипелаг пройден!' :
     session.mode === kingdom.last ? 'Королевство пройдено!' :
     session.mode === jungleLast ? 'Джунгли пройдены!' : 'Уровень пройден!';
   $('advance').focus({ preventScroll: true });
+  if (allLevels || allStars) showFinale(c);
   return session.ultra.next;
 }
 
 function showPrizes(ultra) {
   if (ultra.diamonds) {
     const badge = document.createElement('span');
+    badge.className = 'gemPrize';
     badge.append(diamondIcon(), '+' + ultra.diamonds);
+    if (!reduced.matches) {
+      for (let i=0; i<4; i++) {
+        const gem = document.createElement('i');
+        gem.setAttribute('aria-hidden', 'true');
+        badge.append(gem);
+      }
+    }
     $('prize').append(badge);
   }
   if (ultra.gifts || ultra.diamonds) $('prize').setAttribute('aria-label', 'Награда за уровень');

@@ -50,15 +50,22 @@ for (const n of thresholds) {
 }
 reset();
 addScore(9999);
+assert.equal(s.gemGain,0);
 assert.equal(diamonds(),initial);
 addScore(1);
+assert.equal(s.gemGain,2);
 assert.equal(diamonds(),initial+2);
 addScore(25999);
+assert.equal(s.gemGain,6);
+const noticeUntil=s.gemNoticeUntil;
+time.now+=4;
 assert.equal(diamonds(),initial+6);
 s.score=9999; // fall back to an older checkpoint from this run
 addScore(26000);
+assert.equal(s.gemNoticeUntil,noticeUntil);
 assert.equal(diamonds(),initial+6);
 addScore(4001);
+assert.equal(s.gemGain,2);
 assert.equal(diamonds(),initial+8);
 assert.deepEqual(player.stock,stock);
 reset();

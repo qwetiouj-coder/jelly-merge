@@ -145,3 +145,82 @@
 @keyframes cupJump{from{transform:scale(.2) rotate(-23deg)}45%{transform:translateY(-13%) scale(1.15) rotate(9deg)}74%{transform:rotate(-5deg)}}
 @keyframes trophyRays{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:rotate(0)}}
 @keyframes cupGlint{from{transform:scale(0) rotate(-90deg)}65%{transform:scale(1.55)}}
+
+/* The final trophy is independent of the last level's result or the medal list. */
+body:has(#campaignFinal[open]) #over{display:none!important}
+#campaignFinal{
+  width:var(--game-width);max-width:100%;max-height:100dvh;container-type:inline-size;
+  background:none;color:white;border:0;margin:auto;padding:0;overscroll-behavior:contain
+}
+#campaignFinal,#campaignFinal *{touch-action:pan-y}
+#campaignFinal::backdrop{
+  background:radial-gradient(ellipse at 50% 23%,#824cdfaa,#1c0745eb 85%),url(../../assets/jelly-hills.webp) center/cover
+}
+#campaignFinal section{
+  isolation:isolate;width:92%;margin:4cqw auto 6cqw;padding:4cqw 4cqw 5cqw;
+  border:1.1cqw solid transparent;border-radius:7cqw;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 10%,#a370ff,#5135ab 40%,#321675 95%) padding-box,
+    linear-gradient(#fff8bd,#ffb91e 52%,#fff5b4 86%,#ffb514) border-box;
+  box-shadow:inset 0 0 0 .6cqw #fff6,0 1.4cqw #ba5c1a,0 2cqw #36116c
+}
+#campaignFinal.perfect section{
+  background:radial-gradient(ellipse at 50% 3%,#ffcd49,#a8453e 26%,#602574 54%,#290b57) padding-box,
+    linear-gradient(#fffdeb,#ffb816 48%,#fffcdd 82%,#ffb915) border-box
+}
+.victoryCup{position:relative;display:flex;justify-content:center;align-items:center;height:34cqw;gap:2cqw}
+.victoryCup:before{
+  content:"";position:absolute;z-index:-1;width:104cqw;aspect-ratio:1;
+  background:radial-gradient(circle,#fffbbb,#ffbc3044 28%,transparent 54%),
+    repeating-conic-gradient(#fff9be99 0 8deg,transparent 9deg 20deg);
+  mask-image:radial-gradient(#000 12%,transparent 67%)
+}
+.victoryCup img{width:34cqw;filter:drop-shadow(0 1.2cqw .65cqw #410b6780)}
+.victoryCup i{width:13cqw;aspect-ratio:1;background:var(--gold-star) center/contain no-repeat;rotate:-18deg}
+.victoryCup i:last-of-type{rotate:18deg}
+.victoryCup .finalCrown{display:none;position:absolute;top:-2cqw;width:16cqw;rotate:7deg}
+.perfect .victoryCup .finalCrown{display:block}
+.perfect .victoryCup img:first-of-type{width:29cqw;translate:0 4cqw}
+#campaignFinal h2{
+  position:relative;margin:0 auto 4cqw;display:block;font:1000 7.3cqw/1 Nunito;
+  letter-spacing:-.24cqw;paint-order:stroke fill;-webkit-text-stroke:1.5cqw #4a177d;
+  color:#fff8ba;text-shadow:0 1cqw #4a177d
+}
+#campaignFinal h2:before,#campaignFinal h2:after{display:none}
+.finalTotals{
+  display:grid;grid-template-columns:1fr 1fr 1.42fr;background:#240a5577;
+  border-radius:3.3cqw;box-shadow:inset 0 .7cqw .7cqw #1908444d,0 .4cqw #fffa;
+  padding:2.5cqw 0;font:700 3.65cqw/1.3 Oswald;color:#decfff
+}
+.finalTotals div+div{border-left:.4cqw solid #fff3}
+.finalTotals b{display:block;color:white;font-size:5.25cqw}
+#finalStars{color:#ffe66e}
+#finalChapters{list-style:none;padding:0;margin:4cqw auto 1cqw;display:grid;gap:1.7cqw}
+#finalChapters li{
+  display:flex;align-items:center;gap:2cqw;overflow:hidden;position:relative;
+  border-radius:2.8cqw;height:10.4cqw;padding-right:2.5cqw;
+  background:linear-gradient(100deg,#daebff,#fff 60%);color:#392360;
+  box-shadow:0 .7cqw #ac88df;font:1000 4.1cqw/1 Nunito;text-shadow:none
+}
+#finalChapters li:before{content:"";height:100%;flex:0 0 13.6cqw;background:var(--art) no-repeat;clip-path:polygon(0 0,100% 0,80% 100%,0 100%)}
+#finalChapters [data-area=completed]{--art:url(../../assets/pearl-reef.webp) left bottom/175%}
+#finalChapters [data-area=jungleCompleted]{--art:url(../../assets/rainforest.webp?v=19) left top/180%}
+#finalChapters [data-area=cloud]{--art:url(../../assets/cloud-kingdom.webp) center/90% #87e2ff}
+#finalChapters [data-area=space]{--art:url(../../assets/galaxy.webp) left top/160%}
+#finalChapters [data-area=winter]{--art:url(../../assets/snowman.webp) 36% 15%/58% no-repeat,url(../../assets/winter.webp?v=106) center bottom/cover}
+#finalChapters b{margin-left:auto;white-space:nowrap;font:700 4.35cqw/1.4 Oswald;padding-left:6.8cqw;background:var(--gold-star) left center/6cqw auto no-repeat}
+#finalChapters .complete{background:linear-gradient(110deg,#ffdf81,#fff4c4 58%,#fff9e7);box-shadow:0 .7cqw #e89338}
+#finalNote{margin:3.5cqw 0 0;font-size:4.2cqw;color:#ffefb0}
+#campaignFinal #finalBack{height:13cqw;font-size:4.8cqw}
+#tasksPane #taskList .recap{margin-bottom:3cqw;font-size:4.6cqw}
+@media(prefers-reduced-motion:no-preference){
+  #campaignFinal[open] section{animation:panelIn .25s ease-out}
+  .victoryCup img,.victoryCup i{animation:cupJump .68s .12s backwards}
+  .victoryCup:before{animation:trophyRays 3.1s ease-out backwards}
+  .victoryCup .finalCrown{animation:cupJump .6s .6s backwards}
+  #campaignFinal h2{animation:recordIn .5s .24s backwards}
+  #finalChapters li{animation:reveal .36s .4s backwards}
+  #finalChapters li:nth-child(2){animation-delay:.48s}
+  #finalChapters li:nth-child(3){animation-delay:.56s}
+  #finalChapters li:nth-child(4){animation-delay:.64s}
+  #finalChapters li:nth-child(5){animation-delay:.72s}
+}
