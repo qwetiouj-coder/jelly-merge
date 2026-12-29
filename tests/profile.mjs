@@ -25,11 +25,11 @@ function win(profile, mode) {
 
 // Winter is open on a fresh profile. Its stage IDs must not unlock tools.
 const winterFirst = await import('../src/core/storage.js?winterFirst');
-for (const [done, count] of [[0,0],[3,0],[4,1],[5,1],[6,2],[8,2],[9,3]]) {
+for (const [done, count] of [[0,0],[3,0],[4,1],[5,1],[6,2],[7,2],[8,3],[9,3]]) {
   winterFirst.player.completed = done;
   for (const mode of [0,1,28,kingdom.first,galaxy.first,winter.first]) {
     session.mode = mode;
-    assert.equal(winterFirst.toolCount(), count);
+    assert.equal(winterFirst.toolCount(), mode === 0 ? 0 : count);
   }
 }
 winterFirst.player.completed = 0;
@@ -68,6 +68,8 @@ for (const chapter of chapters) {
     if (id < chapter.last) assert.ok(!main.unlocked(id + 1));
     const first = win(main, id);
     assert.equal(first.firstWin, true);
+    const reward = id <= 54 && ({5:'knife',7:'hammer',9:'magnet',15:'knife',17:'hammer',19:'magnet'})[id-chapter.first+1];
+    assert.deepEqual(first.gifts, reward ? {[reward]:1} : undefined, 'level ' + id);
     assert.equal(first.diamonds, 20);
     const stock = [...main.player.stock];
     const replay = win(main, id);
@@ -79,6 +81,9 @@ for (const chapter of chapters) {
 }
 assert.equal(main.campaignStats().total, lastLevel * 3);
 assert.equal(main.diamonds(), lastLevel * 20);
+assert.deepEqual(main.player.stock,[7,7,7]);
+session.mode = 0;
+assert.equal(main.toolCount(),0);
 const release = new Map(values);
 node.dataset.openLevels = 'all';
 const preview = await import('../src/core/storage.js?preview');

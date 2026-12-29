@@ -1,6 +1,7 @@
-import { autoSave } from './play/checkpoint.js';
+import { connectYandex } from './platform/yandex.js';
+import { autoSave, pendingCheckpoint, saveCheckpoint } from './play/checkpoint.js';
 import { FPS, input, screen, session, time } from './core/state.js';
-import { bindInput } from './play/input.js';
+import { bindInput, cancel } from './play/input.js';
 import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
 import { rewards } from './render/rewards.js';
@@ -9,7 +10,21 @@ import { bindNavigation, finish, openStartPage } from './ui/navigation.js';
 import { bindHome, homeInteracting } from './ui/home.js';
 
 import { bindSparkles } from './render/sparkles.js';
-import { bindSound } from './sound/effects.js';
+import { bindSound, soundScene } from './sound/effects.js';
+
+const platform = connectYandex(globalThis.YaGames, () => {
+  screen.platformPaused = true;
+  document.body.inert = true;
+  cancel();
+  soundScene();
+  if (!screen.page && !session.paused && !session.dead && !session.finishing) saveCheckpoint(true);
+}, () => {
+  document.body.inert = false;
+  screen.platformPaused = false;
+  prev = performance.now();
+  acc = 0;
+  soundScene();
+});
 
 const stepMs = 1000 / FPS;
 let lastMenu = null, menuFrame = 0;
@@ -18,7 +33,8 @@ let prev = 0,
   acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  if (document.hidden) {
+  platform.gameplay(!screen.page && !session.paused && !session.dead && !session.finishing && !document.hidden);
+  if (document.hidden || screen.platformPaused) {
     prev = now;
     acc = 0;
     lastMenu = null;
@@ -84,3 +100,6 @@ bindInput();
 bindHome();
 openStartPage();
 requestAnimationFrame(loop);
+// The menu is interactive once the saved run has been read and the first frame painted.
+if (globalThis.YaGames) Promise.resolve(pendingCheckpoint()).then(() =>
+  requestAnimationFrame(() => requestAnimationFrame(() => platform.ready())));

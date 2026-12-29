@@ -91,7 +91,7 @@ function returnToModes() {
 }
 
 function pauseIfPlaying() {
-  if (!screen.page && !session.paused && !session.dead) show(false);
+  if (!screen.platformPaused && !screen.page && !session.paused && !session.dead) show(false);
 }
 
 export function finish(result) {

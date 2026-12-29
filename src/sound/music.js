@@ -73,7 +73,7 @@ export function duckMusic(seconds) {
 export function musicScene() {
   if (!track) return;
   const t = context.currentTime;
-  if (document.hidden || player.muted || !options.music || (!screen.page && session.paused)) {
+  if (screen.platformPaused || document.hidden || player.muted || !options.music || (!screen.page && session.paused)) {
     track.pause();
     level.gain.cancelScheduledValues(t);
     level.gain.setValueAtTime(0, t);

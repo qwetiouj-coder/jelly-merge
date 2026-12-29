@@ -1,3 +1,4 @@
+import { Mode } from '../modes.js';
 import { session } from '../state.js';
 
 export const tools = [
@@ -41,7 +42,7 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
   }
 
   function toolCount() {
-    if (session.blitz || session.daily) return 0;
+    if (session.mode === Mode.ENDLESS || session.blitz || session.daily) return 0;
     // Only consecutive Ocean progress unlocks tools, even on the open test map.
     const level = player.completed + 1;
     return tools.filter(tool => tool.level <= level).length;

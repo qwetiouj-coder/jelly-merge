@@ -5,11 +5,16 @@ import { setupBrowser } from './helpers/browser.mjs';
 
 const { node, values } = setupBrowser();
 const runs = new Map();
+const runCount = () => ['preview','preview.backup'].filter(key=>runs.has(key)).length;
 let abort = false;
 const db = {
   transaction() {
     const tx = { objectStore: () => ({
-      get(key) { return { result: structuredClone(runs.get(key)) }; },
+      get(key) {
+        const request = { result: structuredClone(runs.get(key)) };
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
       delete(key) { runs.delete(key); },
       put(data,key) {
         if (abort) return queueMicrotask(() => tx.onabort());
@@ -60,27 +65,27 @@ function state(){
 for(let mode=0;mode<=lastLevel;mode++){
   start(mode);
   shot();
-  for(let i=0;i<36;i++) tick();
+  if (mode !== 0) for(let i=0;i<36;i++) tick();
   if (mode === 7) s.boostersUsed = 1;
   const expected=state();
   cp.autoSave(performance.now());
-  assert.equal(runs.size,1,'first throw '+mode);
+  assert.equal(runCount(),1,'first throw '+mode);
   await load();
   assert.ok(cp.restoreCheckpoint(),'restore '+mode);
   assert.deepEqual(state(),expected,'world '+mode);
-  assert.equal(runs.size,1);
+  assert.equal(runCount(),1);
   for(let i=0;i<6;i++) tick();
   cp.saveCheckpoint();
   releaseWorld();
   assert.equal(s.engine,null);
-  assert.equal(runs.size,2,'pause '+mode);
+  assert.equal(runCount(),2,'pause '+mode);
   await load();
   assert.ok(cp.restoreCheckpoint(),'second restore '+mode);
   tick();
 }
 console.log('Resume passed for endless and',lastLevel,'levels');
 // Legacy single-slot snapshots have no revision.
-const old = [...runs.values()][0];
+const old = [...runs.values()].find(row=>row.state);
 delete old.revision;
 delete old.state.playTicks;
 delete old.state.boostersUsed;
@@ -97,15 +102,15 @@ for(let i=0;i<37;i++) tick();
 cp.autoSave(performance.now());
 s.score=30;
 cp.autoSave(performance.now()+1000);
-assert.equal(runs.size,1);
+assert.equal(runCount(),1);
 cp.autoSave(performance.now()+13000);
-assert.equal(runs.size,2);
+assert.equal(runCount(),2);
 await load();
 assert.equal(cp.checkpoint().score,30);
 assert.ok(cp.restoreCheckpoint());
 await load();
 assert.equal(cp.checkpoint().score,30);
-const newest = [...runs.values()].sort((a,b)=>b.revision-a.revision)[0];
+const newest = [...runs.values()].filter(row=>row.state).sort((a,b)=>b.revision-a.revision)[0];
 newest.state.items=[null];
 await load();
 assert.equal(cp.checkpoint().score,0);
@@ -124,7 +129,7 @@ assert.equal(cp.checkpoint().score,50);
 abort=false;
 s.finishing=true;
 cp.autoSave(performance.now());
-assert.equal(runs.size,0);
+assert.equal(runCount(),0);
 storage.completeLevel(1);
 values.set('jelly.preview.wins','{');
 assert.deepEqual(storage.readValue('wins',[]),[1]);

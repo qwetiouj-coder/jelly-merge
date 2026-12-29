@@ -28,6 +28,7 @@ function element() {
     children: [],
     style: { setProperty: noop },
     dataset: {},
+    prepend(...children) { this.children.unshift(...children); },
     append(...children) {
       this.children.push(...children);
     },
@@ -960,7 +961,7 @@ async function run() {
         assert.equal(badge.children[0].src, 'assets/knife.webp');
         assert.equal(badge.children[1], '+1');
       }
-      assert.equal(get('toolReveal').hidden, ![5,7,10].includes(mode + 1));
+      assert.equal(get('toolReveal').hidden, ![5,7,9].includes(mode + 1));
     }
     assert.equal(campaignStats().total, 160);
     assert.equal(get('details').open, false);
@@ -971,11 +972,11 @@ async function run() {
     assert.deepEqual(get('nodes').children.slice(0, 3).map(b => b.dataset.earned), ['3','1','3']);
     const before = total();
     win(2, 45);
-    assert.equal(total(), before + 3);
+    assert.equal(total(), before);
     assert.equal(campaignStats().total, 162);
     assert.equal(get('dialog-title').textContent, 'Уровень пройден!');
     win(2, 85);
-    assert.equal(total(), before + 3);
+    assert.equal(total(), before);
     assert.equal(bestThrows(2), 45);
     assert.equal(stars(2), 3);
     assert.equal(s.rating, 1);
@@ -1047,10 +1048,10 @@ async function run() {
     assert.deepEqual([9, 18, 32, 53].map(goal), [19500, 17500, 2048, 2048]);
     const sorted = values => values.slice().sort((a, b) => a - b);
     const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
-    const endlessBag = sorted([...starter, 8]);
+    const endlessBag = [2,2,4,4,4,8,8,8,16,16,32];
     for (const [mode, score, expected] of [
       [2, 0, starter], [14, 0, [2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 32]],
-      [0, 49999, endlessBag], ...[50000, 100000, 1000000].map(n => [0, n, [2,2,2,2,4,4,4,4,4,8,8,8,8,8,16,16,16,16,32,32]]),
+      [0, 49999, endlessBag], ...[50000, 100000, 1000000].map(n => [0, n, [2,2,2,2,4,4,4,4,4,8,8,8,8,8,16,16,16,16,16,32]]),
     ]) {
       const state = { mode, score, bag: [] };
       assert.deepEqual(sorted(expected.map(() => drawValue(state))), expected);
@@ -1093,7 +1094,7 @@ async function run() {
       reset();
       addScore(goal(10));
       finishSequence();
-      assert.deepEqual(player.stock, [4, 2, 3]);
+      assert.deepEqual(player.stock, [4, 1, 3]);
     }
     screen.page = '';
     s.mode = 0;
@@ -1220,12 +1221,12 @@ async function run() {
     assert.equal(get('jungleProgress').textContent, 'Пройдено 1 из 27');
     assert.equal(get('nodes').children[26].className, 'done');
     assert.equal(get('nodes').children[26].dataset.earned, '1');
-    for (const n of [1, 5, 7, 10, 27]) assert.ok(get('nodes').children[n - 1].innerHTML.includes('<span>' + n + '</span>'));
+    for (const n of [1, 5, 7, 9, 27]) assert.ok(get('nodes').children[n - 1].innerHTML.includes('<span>' + n + '</span>'));
     assert.ok(get('oceanStars').children[0].className === 'starRules');
     get('nodes').children[0].onclick();
     assert.match(get('oceanStars').children[1], /^Рекорд /);
     assert.equal(get('nodes').children[2].dataset.earned, '0');
-    assert.deepEqual([4,6,9].map(i => get('nodes').children[i].dataset.tool), ['knife','hammer','magnet']);
+    assert.deepEqual([4,6,8].map(i => get('nodes').children[i].dataset.tool), ['knife','hammer','magnet']);
     assert.equal(get('jungleNodes').children[10].className, 'done');
     const again = await import('../src/core/storage.js?previewReload');
     assert.equal(again.player.completed, 2);
@@ -1344,7 +1345,7 @@ async function run() {
         assert.ok(a.gone);
         if (!id) assert.equal(s.items.filter(j => j.v === 4).length, 2);
         if (id === 1) assert.deepEqual(s.items, [b]);
-        if (id === 2) assert.ok(b.gone === (mode !== Mode.DIVIDER) && s.score === 16 && !s.magnet);
+        if (id === 2) assert.ok(b.gone === (mode !== Mode.DIVIDER) && s.score === (mode === Mode.ONES ? 156 : 16) && !s.magnet);
         step(10);
         check();
         actions++;
@@ -1393,7 +1394,7 @@ async function run() {
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
     assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
-    assert.equal(actions, 143);
+    assert.equal(actions, 50 + 48 + 46); // Levels 5, 7 and 9 through 54.
     console.log('Passed 54 win/loss pairs, pause, restart, transitions and ' + actions + ' booster uses');
     return;
   }
@@ -1468,12 +1469,12 @@ async function run() {
   for (const level of [1, ...Array.from({ length: 27 }, (_, i) => i + 1)]) {
     play(level);
     s.score = goal(level);
-    assert.equal(toolCount(), [5, 7, 10].filter(n => n <= level).length);
+    assert.equal(toolCount(), [5, 7, 9].filter(n => n <= level).length);
     const stock = total();
     finishSequence();
     assert.ok(s.won);
     finish('win');
-    assert.equal(total(), stock + Number(level >= 5));
+    assert.equal(total(), stock + Number([5,7,9,15,17,19].includes(level)));
     assert.equal(storage.get('jelly.campaign.v1'), String(level));
     if (level < 27) {
       page('map');
@@ -2257,7 +2258,8 @@ async function run() {
     updateGuide();
     assert.notEqual(s.guide, previous);
     assert.ok(s.guide[0][0] < s.current.x);
-    for (let i = 0; i < 10; i++) updateGuide();
+    // The time budget may yield every 8 substeps, up to 950 on the Moon.
+    for (let i = 0; i < 120 && (s.forecast || s.twinForecast); i++) updateGuide();
     assert.equal(s.forecast, null);
     assert.equal(s.twinForecast, null);
     assert.deepEqual(s.guide, predict(s.current));

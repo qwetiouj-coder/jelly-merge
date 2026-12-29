@@ -1,3 +1,4 @@
+import { screen } from '../core/state.js';
 import { player, options } from '../core/storage.js';
 import { makeSample } from './samples.js';
 
@@ -72,7 +73,7 @@ export function audible() {
 }
 
 export function enabled() {
-  return ctx && !player.muted && !document.hidden && ctx.state !== 'closed';
+  return ctx && !screen.platformPaused && !player.muted && !document.hidden && ctx.state !== 'closed';
 }
 
 // Cancel queued notes as well as audible ones. A short fade avoids clicks.
