@@ -12,7 +12,8 @@ import { createShop, levelGems } from './profile/shop.js';
 // Only the preview HTML opts in. URL parameters cannot unlock the release.
 export const testMap = document.documentElement.dataset.openLevels === 'all';
 const store = createPersistence(testMap);
-export const { readValue, saveValue } = store;
+export const runDB = await store.openRuns();
+export const { readValue, saveValue, flushProfile } = store;
 const preferences = createPreferences(store);
 export const { options, saveOptions, reduced, syncMotion } = preferences;
 
