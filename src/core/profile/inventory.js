@@ -3,8 +3,11 @@ import { session } from '../state.js';
 export const tools = [
   { level: 5, name: 'нож', icon: 'knife' },
   { level: 7, name: 'молот', icon: 'hammer' },
-  { level: 10, name: 'магнит', icon: 'magnet' },
+  { level: 9, name: 'магнит', icon: 'magnet' },
 ];
+
+// Both main maps use local level numbers. Unlocks only occur in Ocean.
+export const levelTool = level => tools.find(t => level === t.level || level === t.level + 10);
 
 export function createInventory({ readValue, saveValue, storageKey }, player) {
   const inventory = readValue('jtools', null, true);
@@ -43,16 +46,12 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
     const level = player.completed + 1;
     return tools.filter(tool => tool.level <= level).length;
   }
-  function grantTool() {
-    const count = toolCount();
-    if (!count) return null;
-    const stock = player.stock.slice(0, count);
-    const least = Math.min(...stock);
-    const choices = stock.map((_, i) => i).filter(i => stock[i] === least);
-    const i = choices[Math.floor(Math.random() * choices.length)];
-    player.stock[i]++;
+  function grantTool(level) {
+    const tool = levelTool(level);
+    if (!tool) return;
+    player.stock[tools.indexOf(tool)]++;
     saveStock();
-    return tools[i];
+    return tool;
   }
 
   // A second open tab can collect a gift while this one is in the game.

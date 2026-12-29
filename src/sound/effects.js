@@ -64,7 +64,7 @@ export function silenceGame(keepSpeech = false) {
   if (!keepSpeech) speechUntil = 0;
   nextHit = nextMerge = nextBounce = nextBell = nextArrival = 0;
   lastAccent = -1;
-  duckMusic(0);
+  if (!keepSpeech || !speaking()) duckMusic(0);
 }
 
 function accent(name, volume, rate = 1, delay = 0) {

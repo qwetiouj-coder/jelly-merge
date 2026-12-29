@@ -43,18 +43,17 @@ main.skyMap #c{transition:none}
 }
 @media(prefers-reduced-motion:reduce){#map #sky{transition:none}}
 #preferences .modeCard{
- display:flex;gap:3.2cqw;align-items:center;justify-content:flex-start;padding:1.75cqw 3cqw;
- height:23cqw;text-transform:none;text-align:left;
+ display:flex;gap:2cqw;align-items:center;justify-content:flex-start;padding:1cqw 2.5cqw;
+ min-height:28cqw;margin-top:2.8cqw;text-transform:none;text-align:left;
  font:700 5.6cqw/1.12 Oswald;color:white;-webkit-text-stroke:0;text-shadow:0 .4cqw #301652;
  background:linear-gradient(165deg,#9252dc,#5d2f9f);border:.45cqw solid #bb8df5;
  box-shadow:inset 0 .45cqw #ffffff38,0 1.1cqw #461676;
 }
 #preferences .modeCard span{white-space:normal;paint-order:normal;text-shadow:inherit}
 #preferences .modeCard small{display:block;color:#ffeb9c;font-size:3.85cqw;line-height:1.24;margin-top:.85cqw}
-#preferences .modeCard{height:36cqw;padding:2cqw 2.5cqw;gap:2cqw}
 #preferences #cloudMode{background:linear-gradient(155deg,#5493ef,#6745bd 70%);border-color:#a2e8ff}
 #preferences #spaceMode{background:linear-gradient(145deg,#5b4bdc,#381979);border-color:#bb9eff}
-#preferences .modeCard :is(img,svg){width:24cqw;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw #461674aa)}
+#preferences .modeCard :is(img,svg){width:21cqw;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw #461674aa)}
 #preferences .modeCard svg{height:22cqw}
 .modeCard.sealed small:first-of-type:before{content:"";display:inline-block;width:4cqw;height:4cqw;background:var(--gold-star) center/contain no-repeat;vertical-align:-.5cqw;margin-right:.65cqw}
 #preferences .modeCard small:last-child{color:#fff;font-size:3.65cqw}
@@ -71,7 +70,6 @@ body:has(main.winterGame),body:has(main.winterMap){background:linear-gradient(#2
 .winterMap .skyArt{border-color:#e4ffff;background:linear-gradient(#0c357454,transparent 42%,#20468b55 78%,#182e77ba),url(../../assets/winter.webp?v=106) center/100% 100% no-repeat}
 .winterMap #skyNodes button:before{background:radial-gradient(ellipse,#c3efff88 42%,white 56%,#9eeaff 64%,transparent 70%)}
 #preferences #winterMode{background:linear-gradient(150deg,#309eb8,#3359bb);border-color:#b6f5ff}
-#preferences #specialPane{max-height:62dvh;overflow-y:auto;touch-action:pan-y}
+#preferences #specialPane{max-height:66dvh;padding-bottom:1.5cqw;overflow-y:auto;touch-action:pan-y}
 #preferences :is(#specialPane,#skinsPane) *{touch-action:pan-y}
-#preferences #specialPane .modeCard{height:32cqw}
 #specialPane .modeCard.ready:after{top:.9cqw;right:1cqw}

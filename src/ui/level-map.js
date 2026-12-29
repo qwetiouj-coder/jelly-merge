@@ -1,10 +1,11 @@
+import { levelTool } from '../core/profile/inventory.js';
 import { showCriteria } from './statistics.js';
 import { bindGestures, cancelDrag, onSky } from './chapter-gestures.js';
 import { startNew } from './menu.js';
 import { chapterFor, maxStars } from '../core/chapters.js';
 import {
   readValue, saveValue, unlocked, nextLevel, availableStars, regionOpen, bestThrows, chapterStars, stars,
-  bestFor, chapterCount, cleared, player, tools, reduced,
+  bestFor, chapterCount, cleared, player, reduced,
 } from '../core/storage.js';
 import { $, main } from '../core/viewport.js';
 import { screen, session } from '../core/state.js';
@@ -48,7 +49,8 @@ function updateNodes(container, selected, title) {
     else node.removeAttribute('aria-current');
     const status = node.disabled ? ', закрыт' : done ? ', пройден' : '';
     const hint = current ? ', следующий непройденный уровень' : count ? ', звёзд ' + count + ' из 3' : '';
-    node.setAttribute('aria-label', title(i) + status + hint);
+    const reward = !done && !chapter.region && levelTool(i + 1);
+    node.setAttribute('aria-label', title(i) + (reward ? ', награда — ' + reward.name : '') + status + hint);
   });
 }
 
@@ -117,10 +119,7 @@ function choose(n) {
   ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;
   $('progress').textContent = 'Пройдено ' + chapterCount(1) + ' из ' + places.length;
   criteria(n);
-  updateNodes('nodes', n, i => {
-    const tool = tools.find(t => t.level === i + 1);
-    return 'Уровень ' + (i + 1) + (tool ? ', ' + tool.name : '');
-  });
+  updateNodes('nodes', n, i => 'Уровень ' + (i + 1));
 }
 
 function createLevelPair([x, y], i) {
@@ -133,9 +132,16 @@ function createLevelPair([x, y], i) {
   $('nodes').append(b);
   const node = b.cloneNode(true);
   if (i === places.length - 1) b.innerHTML = '<img src="assets/key.webp" alt="">' + b.innerHTML;
-  const tool = tools.find(t => t.level === i + 1);
-  if (tool) b.dataset.tool = tool.icon;
-  if (tool) b.innerHTML = '<img class="unlockTool" src="assets/' + tool.icon + '.webp" alt="' + tool.name + '">' + b.innerHTML;
+  const tool = levelTool(i + 1);
+  if (tool) {
+    for (const tile of [b, node]) {
+      tile.dataset.tool = tool.icon;
+      const image = document.createElement('img');
+      image.src = 'assets/' + tool.icon + '.webp';
+      image.alt = tool.name;
+      tile.prepend(image);
+    }
+  }
   appendStars(b);
   appendStars(node);
   node.disabled = !unlocked(jungleFirst + i);
