@@ -80,6 +80,7 @@ button.ready:after{
 .nodes button.sel{--pin:#fff871;--base:#ff9912;--rim:#d35712;filter:drop-shadow(0 .5cqw .45cqw #1e277c99)}
 .nodes button>span:first-of-type,.nodes button>img{
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  text-shadow:0 .32cqw .22cqw #301a6080;
   padding-bottom:9%;border-radius:inherit;border:.38cqw solid var(--rim);
   background:radial-gradient(ellipse at 79% 15%,#fffe 0 4%,transparent 6%),
     radial-gradient(circle at 66% 11%,#fff9 0 1.8%,transparent 3%),

@@ -231,6 +231,57 @@ function gemNotice() {
   C.restore();
 }
 
+function sweepIcon(x, y) {
+  C.save();
+  C.translate(x, y);
+  star(-6, -5, 3.6, '#fff9aa');
+  star(7, 4, 2.6, '#fff');
+  C.rotate(.73);
+  C.lineCap = 'round';
+  C.beginPath();
+  C.moveTo(0, -10);
+  C.lineTo(0, 0);
+  C.lineWidth = 4;
+  C.strokeStyle = '#993c20';
+  C.stroke();
+  C.lineWidth = 2.5;
+  C.strokeStyle = '#ffad4a';
+  C.stroke();
+  C.beginPath();
+  C.moveTo(-3, -1);
+  C.quadraticCurveTo(-4, 4, -8, 7);
+  C.quadraticCurveTo(-2, 11, 6, 8);
+  C.lineTo(3, -1);
+  C.closePath();
+  C.fillStyle = grad(0, 9, '#fff798', '#ffac14');
+  C.fill();
+  C.lineWidth = 1;
+  C.strokeStyle = '#cf6920';
+  C.stroke();
+  C.beginPath();
+  C.moveTo(-3, 8);
+  C.lineTo(-1, 4);
+  C.moveTo(2, 9);
+  C.lineTo(2, 5);
+  C.stroke();
+  box(-3.6, -2, 7.2, 3.5, 1.5, '#5eeaff', '#2276ac');
+  C.restore();
+}
+
+function endlessCounters(left, gems) {
+  const remaining = String(left), earned = '+' + gems;
+  C.font = '700 14px Oswald,system-ui';
+  const width = C.measureText(remaining).width;
+  const start = 180 - (16 + width + (gems ? 44 + C.measureText(earned).width : 0)) / 2;
+  sweepIcon(start + 6, 686);
+  label(remaining, start + 19, 686, 14, '#fff', 'left');
+  if (gems) {
+    const x = start + 37 + width;
+    if (!jellyImage('diamond', x, 675, 22, 22)) dot(x + 11, 686, 6, '#41e9ff');
+    label(earned, x + 24, 686, 14, '#fff', 'left');
+  }
+}
+
 function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
@@ -325,8 +376,7 @@ function panel() {
     label('С ×6 попадай сразу в пару · ×8 → ×10 → ×12', 180, 686, 13, '#89ffde', 'center', 700, 330);
   else if (!session.mode && session.shots) {
     const left = Math.max(0, session.nextClear + session.sweepPoints - session.score);
-    const earned = session.runGems ? '     Алмазы · +' + session.runGems : '';
-    label('До очистки · ' + left + earned, 180, 686, 13);
+    endlessCounters(left, session.runGems);
   }
   else if (session.learning && !session.shots && unlockTool(session.mode) >= 0)
     label(ruleFor(session.mode)[0], 180, 686, 13, '#ffed90');
