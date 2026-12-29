@@ -38,6 +38,9 @@
 }
 #preferences.daily:is([data-view=week],[data-view=quests]) #taskNote{height:5.2cqw}
 #preferences.daily[data-view=quests] #taskList{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:2.4cqw;padding:1cqw 0 1.6cqw}
+.quest:not(.bonus){border:1px solid #c8afe9}
+.quest .taskNumber{color:#0873dc;font-family:Nunito,sans-serif;font-weight:1000;white-space:nowrap}
+.quest.bonus .taskNumber{color:#a9faff}
 [data-view=quests] .quest{margin:0}
 
 .week img{width:14cqw;height:14cqw}

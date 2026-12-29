@@ -16,6 +16,13 @@ function node(tag, text = '', name = '') {
   if (name) el.className = name;
   return el;
 }
+function taskText(tag, text) {
+  const el = node(tag);
+  for (const part of text.split(/([+×]?\d+(?:[ \u00a0\u202f]\d{3})*)/)) {
+    if (part) el.append(/\d/.test(part) ? node('span', part, 'taskNumber') : part);
+  }
+  return el;
+}
 function icons(amounts, stock = false, compact = false) {
   const line = node('span', '', 'loot');
   amounts.forEach((amount, i) => {
@@ -24,7 +31,7 @@ function icons(amounts, stock = false, compact = false) {
     icon.src = 'assets/' + tools[i].icon + '.webp';
     icon.alt = tools[i].name;
     line.append(icon);
-    if (!compact) line.append((stock ? '' : '×') + amount);
+    if (!compact) line.append(stock ? String(amount) : node('span', '×' + amount, 'taskNumber'));
   });
   return line;
 }
@@ -126,21 +133,21 @@ function week(board, list) {
 function card(board, task, list, bonus = false) {
   const row = node('div', '', 'quest' + (bonus ? ' bonus' : '') + (task.claimed ? ' taken' : ''));
   const info = node('div');
-  info.append(node('b', task.title));
-  if (task.permanent) info.append(node('small', task.detail));
+  info.append(taskText('b', task.title));
+  if (task.permanent) info.append(taskText('small', task.detail));
   else {
     const meter = node('progress');
     meter.max = task.target;
     meter.value = Math.min(task.value, task.target);
     meter.setAttribute('aria-label', task.title);
     const line = node('div', '', 'meter');
-    line.append(meter, node('span', meter.value + ' / ' + task.target));
+    line.append(meter, taskText('span', meter.value + ' / ' + task.target));
     info.append(line);
   }
   const side = node('div', '', 'questSide');
   if (task.gems) {
     const reward = node('span', '', 'loot');
-    reward.append(diamondIcon(), '+' + task.gems);
+    reward.append(diamondIcon(), node('span', '+' + task.gems, 'taskNumber'));
     side.append(reward);
   } else side.append(icons(task.amounts, false, bonus));
   if (task.ready) side.append(claim(board, task));
