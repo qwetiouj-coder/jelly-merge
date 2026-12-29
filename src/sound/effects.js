@@ -46,7 +46,7 @@ export function sweepSound(index, finale = false) {
 }
 
 function unlock() {
-  if (player.muted || document.hidden) return;
+  if (screen.platformPaused || player.muted || document.hidden) return;
   if (!ctx) {
     if (!openMixer()) return;
     cheers.forEach(loadEffect);
