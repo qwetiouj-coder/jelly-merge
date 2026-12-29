@@ -49,6 +49,7 @@ function createSession(level) {
     mergesMade: 0,
     peakCombo: 0,
     previousBest: 0,
+    recordAt: null,
     finalTicks: 0,
     outOfMoves: false,
     rainDelay: 0,

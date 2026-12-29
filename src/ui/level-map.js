@@ -3,7 +3,7 @@ import { bindGestures, cancelDrag, onSky } from './chapter-gestures.js';
 import { startNew } from './menu.js';
 import { chapterFor, maxStars } from '../core/chapters.js';
 import {
-  unlocked, nextLevel, availableStars, regionOpen, bestThrows, chapterStars, stars,
+  readValue, saveValue, unlocked, nextLevel, availableStars, regionOpen, bestThrows, chapterStars, stars,
   bestFor, chapterCount, cleared, player, tools, reduced,
 } from '../core/storage.js';
 import { $, main } from '../core/viewport.js';
@@ -147,24 +147,41 @@ let pendingUnlock = 0;
 export function queueReveal(id) {
   pendingUnlock = id;
 }
+const openingAnimations = [];
+function stopOpening() {
+  $('chapterReveal').classList.remove('opening');
+  for (const effect of openingAnimations) effect.cancel();
+  openingAnimations.length = 0;
+}
 function revealLevel(upper, sky) {
-  if (!pendingUnlock || (pendingUnlock >= jungleFirst) !== upper || (pendingUnlock >= cloudFirst) !== sky) return;
-  if (sky && locationFor(pendingUnlock) !== region) return;
-  const id = pendingUnlock;
-  pendingUnlock = 0;
+  const first = sky ? region.first : upper ? jungleFirst : 1;
+  const key = 'jelly.reveal.' + first;
+  const saved = upper && unlocked(first) && readValue(key, false) === true;
+  if (saved) saveValue(key, false);
+  const opening = saved || (upper && first === pendingUnlock);
+  const id = opening ? first : pendingUnlock;
+  if (!id || chapterFor(id).first !== first) return;
+  if (id === pendingUnlock) pendingUnlock = 0;
   if (reduced.matches || cleared(id)) return;
-  const node = $(sky ? 'skyNodes' : upper ? 'jungleNodes' : 'nodes').children[id - chapterFor(id).first];
-  node.animate([
+  const nodes = $(sky ? 'skyNodes' : upper ? 'jungleNodes' : 'nodes').children;
+  if (opening) {
+    $('gateName').textContent = chapterFor(id).name;
+    $('chapterReveal').classList.add('opening');
+    openingAnimations.push($(sky ? 'skyProgress' : 'jungleProgress').animate(
+      [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 380, delay: 1310, fill: 'backwards' }));
+    // A brief wave follows the route from the key to the next few stops.
+    for (let i=1; i<Math.min(nodes.length,7); i++) {
+      openingAnimations.push(nodes[i].animate(
+        [{scale:'1'}, {scale:'1.1', offset:.42}, {scale:'1'}],
+        {duration:280, delay:2150+i*48, easing:'ease-out'}));
+    }
+  }
+  openingAnimations.push(nodes[id-first].animate([
     { transform: 'scale(.65)', opacity: .4 },
     { transform: 'scale(1.2)', filter: 'brightness(1.5)', offset: .55 },
     { transform: 'scale(1)', opacity: 1 },
-  ], { duration: 540, delay: upper ? 360 : 0, easing: 'ease-out' });
-  if (id === jungleFirst) {
-    $('jungle').classList.add('breaking');
-    $('jungleProgress').animate(
-      [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 520, delay: 350, fill: 'backwards' });
-  }
+  ], { duration: 540, delay: opening ? 1980 : upper ? 360 : 0, easing: 'ease-out' }));
 }
 
 export function openMap(fromHome, requested) {
@@ -178,12 +195,14 @@ export function openMap(fromHome, requested) {
 }
 
 export function leaveMap() {
+  stopOpening();
   cancelDrag();
   main.classList.remove('upper', 'browsing', 'skyMap', 'spaceMap', 'winterMap');
 }
 
 export function setChapter(upper, sky = false) {
   upper ||= sky;
+  stopOpening();
   prepareArt(sky ? (region === winter ? 'winter' : region === galaxy ? 'galaxy' : 'palace')
     : upper ? 'rainforest' : 'reef');
   main.classList.toggle('skyMap', sky);
@@ -241,9 +260,16 @@ export function bindMap(play, returnToModes, goHome) {
   clouds.forEach(createPortrait);
   places.forEach(createLevelPair);
   bindGestures(setChapter, returnToModes);
-  $('jungle').addEventListener('animationend', e => {
-    if (e.animationName === 'breakChain') $('jungle').classList.remove('breaking');
+  const reveal = $('chapterReveal');
+  reveal.addEventListener('animationend', e => {
+    if (e.animationName === 'openGate') reveal.classList.remove('opening');
   });
+  for (let i=0; i<14; i++) {
+    const spark = document.createElement('i');
+    spark.style.setProperty('--angle', (i * 360/14) + 'deg');
+    spark.style.setProperty('--radius', (32+i%4*4) + 'cqw');
+    reveal.append(spark);
+  }
   $('back').onclick = () => {
     if (onSky()) return returnToModes();
     if (main.classList.contains('upper')) setChapter(false);

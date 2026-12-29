@@ -56,20 +56,41 @@ export function exitTarget() {
   return session.won && last ? 'home' : 'map';
 }
 
+// Deterministic decorations never consume the next throw's randomness.
+function recordCelebration(end) {
+  const { score, previousBest } = session;
+  const improved = end && score > previousBest;
+  const celebrate = improved && (previousBest > 0 || !session.mode);
+  $('over').classList.toggle('recordRun', celebrate);
+  $('newBest').hidden = !improved;
+  $('recordGain').textContent = improved && previousBest > 0
+    ? '+' + (score - previousBest).toLocaleString('ru-RU') + ' к прошлому рекорду' : '';
+  const shower = $('recordShower');
+  if (!celebrate || reduced.matches || shower.children.length) return;
+  for (let i = 0; i < 32; i++) {
+    const bit = document.createElement('i');
+    bit.style.setProperty('--x', (i*37 % 100) + '%');
+    bit.style.setProperty('--drift', (i*19 % 23 - 11) + 'vw');
+    bit.style.setProperty('--wait', (.28 + i%9 * .068) + 's');
+    bit.style.setProperty('--fall', (1.45 + i%7 * .14) + 's');
+    shower.append(bit);
+  }
+}
+
 function stats(end) {
-  const { mode, shots, mergesMade, peakCombo, bestBlob, rating, score, previousBest } = session;
+  const { mode, shots, mergesMade, peakCombo, bestBlob, rating, score } = session;
   $('runName').textContent = session.daily ? 'Уровень дня · ' + session.daily.name : session.blitz ? 'Блиц' : mode ? levelName(mode) : 'Бесконечный режим';
   $('quickSettings').hidden = end;
   $('resultBody').hidden = !end;
   $('details').open = false;
   $('runStats').hidden = !end;
   $('toolReveal').hidden = true;
+  recordCelebration(end);
   if (!end) return syncQuickSettings();
   $('medals').hidden = !mode || !!session.daily;
   const earned = session.won ? rating : 0;
   $('medals').dataset.count = earned;
   $('medals').setAttribute('aria-label', 'Звёзд за партию ' + earned + ' из 3');
-  $('newBest').hidden = score <= previousBest;
   const text = $('runStats');
   const rules = $('resultRules');
   rules.hidden = !mode || !!session.daily;
@@ -127,6 +148,7 @@ export function show(end) {
   if (end) {
     discardCheckpoint();
     if (!session.mode && !session.blitz) recordRun(session.score);
+    if (!session.won && $('over').classList.contains('recordRun')) prizeSound();
   } else saveCheckpoint();
   resultScore(end);
   $('record').textContent = bestFor(recordKey()).toLocaleString('ru-RU');
