@@ -81,13 +81,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
  #menu button:not(.chapterHandle),nav button,section button{transition:transform .11s ease,filter .16s ease}
  #menu #shortcuts button:active,section button:active,nav button:active,#menu .pill:active{transform:translateY(.5cqw) scale(.96);filter:brightness(.93)}
  #replaceRun[open] section,#preferences[open] section,#over section,#home:not([hidden]),#map:not([hidden]){animation:panelIn .21s ease-out}
- #jungle.breaking .chains{display:grid;place-items:center;pointer-events:none;animation:openLock 1.15s forwards}
- #jungle.breaking #chapterLock{pointer-events:none;animation:openLock 1s .16s forwards}
- #jungle.breaking .chains:before,#jungle.breaking .chains:after{animation:breakChain .63s .44s both}
- #jungle.breaking .chains:after{--chain-side:-1}
 }
-@keyframes openLock{0%,55%{opacity:1}to{opacity:0;visibility:hidden}}
-@keyframes breakChain{from{translate:0 0}to{translate:calc(var(--chain-side,1)*125%) 15%}}
 @keyframes panelIn{from{opacity:0;transform:translateY(2.4cqw)}to{opacity:1;transform:translateY(0)}}
 
 /* The title is part of the panel, without a separate button face. */

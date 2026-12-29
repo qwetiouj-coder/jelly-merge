@@ -60,6 +60,11 @@ export function addScore(points) {
     }
   }
   if (score > bestFor(mode)) {
+    // The persistent best advances on every merge. Celebrate only the
+    // crossing of the record that was in force at the start of this run.
+    if (!session.mode && !session.finishing && session.previousBest > 0 &&
+        previous <= session.previousBest && score > session.previousBest)
+      session.recordAt = time.now;
     scores.set(mode, score);
     saveValue(scoreKey(mode), score);
   }
@@ -114,6 +119,10 @@ export function saveVictory() {
   ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);
   if (gated && regionOpen(kingdom)) ultra.cloudUnlocked = true;
   if (galaxyLocked && regionOpen(galaxy)) ultra.spaceUnlocked = true;
+  // A star gate may open on a replay, several maps away from its entrance.
+  if (ultra.next === jungle.first) saveValue('jelly.reveal.' + jungle.first, true);
+  if (ultra.cloudUnlocked) saveValue('jelly.reveal.' + kingdom.first, true);
+  if (ultra.spaceUnlocked) saveValue('jelly.reveal.' + galaxy.first, true);
   const max = maxStars(chapter);
   if (before < max && chapterStars(first) === max) {
     player.stock = player.stock.map(n => n + 1);

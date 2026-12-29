@@ -9,7 +9,7 @@ import { bestFor, player, toolCount, recordKey, reduced } from '../core/storage.
 import { lossBoundary } from '../physics/challenges.js';
 import { bubbleTool, cup, jellyBar, jellyImage } from './art.js';
 import { draw } from './blobs.js';
-import { C, box, dot, grad, label } from './drawing.js';
+import { C, box, dot, grad, label, star } from './drawing.js';
 import { countUp, scoreLabel } from './sparkles.js';
 import { jungleHint } from './wild.js';
 
@@ -183,14 +183,44 @@ function tutorial() {
   C.restore();
 }
 
+function recordCup(age) {
+  C.save();
+  C.translate(130, 31);
+  if (age >= 0 && age < 2) {
+    const strength = Math.min(1, age*7, (2-age)*3);
+    C.save();
+    C.globalAlpha = strength;
+    const glow = C.createRadialGradient(0,0,2,0,0,24);
+    glow.addColorStop(0,'#ffb300');
+    glow.addColorStop(1,'#ffdd3100');
+    dot(0,0,24,glow);
+    if (!reduced.matches) {
+      for (let i=0; i<7; i++) {
+        const a = i*2.4 + age*.7, d = 16 + 4*Math.sin(i+age*6);
+        star(Math.cos(a)*d, Math.sin(a)*d, 3.4+1.6*Math.cos(age*9+i), '#fff9a6');
+      }
+    }
+    C.restore();
+    if (!reduced.matches) {
+      const k = 1+.28*Math.sin(Math.min(1,age/.55)*Math.PI);
+      C.rotate(.22*Math.sin(16*age)*Math.exp(-2*age));
+      C.scale(k,k);
+    }
+  }
+  if (!jellyImage('cup', -16, -16, 32, 32)) cup(0, 0);
+  C.restore();
+}
+
 function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
   label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
-  if (!jellyImage('cup', 114, 15, 32, 32)) cup(130, 31);
-  label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : 'РЕКОРД', 152, 20, 10, '#abe3ff', 'left');
+  const age = session.recordAt == null || session.finishing ? Infinity : time.now - session.recordAt;
+  recordCup(age);
+  label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
+    152, 20, 10, age < 2 ? '#ffeb73' : '#abe3ff', 'left', 700, 88);
   label(
     session.daily ? session.daily.target : collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(recordKey()),
     151,

@@ -103,3 +103,45 @@
 #prize:has(span:nth-of-type(4)) img{width:7.4cqw;height:7.4cqw}
 #prize:has(span:nth-of-type(4)) span{font-size:4.1cqw}
 #over .dialog-frame{max-height:97dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-block:4cqw}
+
+/* The cup and confetti are decorative. Keep the actions available immediately. */
+#newBest .trophy,#recordShower{display:none}
+#recordGain{display:block;color:#894519;font:700 3.8cqw/1.35 Oswald;letter-spacing:0}
+#over.recordRun section{--top:#fff071;--bottom:#ff9e13;--fold:#b74908}
+.recordRun #newBest{
+  display:flex;align-items:center;justify-content:center;gap:3.3cqw;position:relative;
+  border:.54cqw solid #f4a32b;border-radius:4cqw;padding:1.6cqw 1cqw;margin:2.4cqw auto;
+  background:linear-gradient(165deg,#fffbd4,#ffe291 85%);color:#ab4109;
+  box-shadow:inset 0 .65cqw white,0 .75cqw #d17427,0 1.5cqw 1.7cqw #a44c1422;
+  font:1000 5.4cqw/1.25 Nunito;text-shadow:0 .4cqw #fff9ce
+}
+.recordRun #newBest .trophy{isolation:isolate;display:grid;place-items:center;position:relative;width:15cqw;height:14cqw;flex:none}
+.trophy img{width:100%;filter:drop-shadow(0 .55cqw .22cqw #9a460455)}
+.trophy:before,.trophy:after{content:'';position:absolute;pointer-events:none}
+.trophy:before{
+  width:24cqw;aspect-ratio:1;z-index:-1;
+  background:repeating-conic-gradient(#fff 0deg 12deg,transparent 13deg 30deg);
+  mask-image:radial-gradient(#000 32%,transparent 71%)
+}
+.trophy:after{width:5cqw;aspect-ratio:1;background:white;top:3%;right:8%;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.recordRun #record{color:#bc500f}
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion=full] .recordRun #recordShower{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #recordShower i{position:absolute;top:-4vh;left:var(--x);width:clamp(5px,1.9vw,11px);aspect-ratio:.6;
+    background:#ffe255;border-radius:20%;animation:recordRain var(--fall) var(--wait) ease-in both}
+  #recordShower i:nth-child(3n){background:#5fffe6}
+  #recordShower i:nth-child(4n){background:#ff66b6}
+  #recordShower i:nth-child(5n){background:var(--gold-star) center/contain no-repeat;width:clamp(12px,4vw,25px);aspect-ratio:1}
+  .recordRun #newBest{animation:recordIn .48s .39s backwards}
+  .recordRun .trophy img{animation:cupJump .68s .48s backwards}
+  .recordRun .trophy:before{animation:trophyRays 2.4s .42s ease-out backwards}
+  .recordRun .trophy:after{animation:cupGlint .64s .88s backwards}
+  .recordRun #recordGain{animation:reveal .38s .75s backwards}
+  .recordRun #unlocked,.recordRun #unlocked:before{animation-delay:.98s}
+}
+@keyframes recordRain{to{transform:translate(var(--drift),110dvh) rotate(650deg) rotateY(500deg)}}
+@keyframes recordIn{from{opacity:0;transform:scale(.7)}65%{transform:scale(1.05)}}
+@keyframes cupJump{from{transform:scale(.2) rotate(-23deg)}45%{transform:translateY(-13%) scale(1.15) rotate(9deg)}74%{transform:rotate(-5deg)}}
+@keyframes trophyRays{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:rotate(0)}}
+@keyframes cupGlint{from{transform:scale(0) rotate(-90deg)}65%{transform:scale(1.55)}}

@@ -14,6 +14,7 @@ const rewards = (() => {
     img.src = 'assets/rewards/' + name + '.webp';
     return img;
   });
+  const artHeights = [209, 177, 160, 196];
   const precisionArt = new Image();
   precisionArt.src = 'assets/rewards/precision.webp';
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
@@ -49,12 +50,12 @@ const rewards = (() => {
   }
   // Alternate every three and four eligible merges. The mini cheer has
   // its own counter and never consumes a regular reward.
-  function celebrate(x, y, r, rank, chain = 1) {
+  function celebrate(x, y, r, rank, chain = 1, award = null) {
     if (++qualifying < threshold) return false;
     qualifying = 0;
     threshold = 7 - threshold;
     pendingWow = null;
-    enqueue({ x, y, r, rank, chain });
+    enqueue({ x, y, r, rank, chain, award });
     return true;
   }
   function enqueue(event) {
@@ -66,7 +67,9 @@ const rewards = (() => {
     const event = waiting.shift();
     const { x, y, r, rank } = event;
     banner = wow = null;
-    const baseY = y < 325 ? 424 : 269;
+    // Reserve room for the full-size title, multiplier and score, including
+    // queued rewards that start after a newer throw has already landed.
+    const baseY = (precision?.y ?? popup?.y ?? y-r) < 400 ? 465 : 258;
     cheer(rank);
     if (rank === 4) {
       wow = { start: time.now, baseY };
@@ -85,18 +88,38 @@ const rewards = (() => {
       } catch {}
   }
   function merge(x, y, r, v, chain, award = v * chain, precise = false, onBonus = null) {
-    if (precise) precision = {x, y:y-r-60, start:time.now};
+    if (precise) {
+      // Fix the anchor once. A chain, delayed voice or disappearing title
+      // must never move a precision label that is already on screen.
+      const place = precision ?? anchor(x, y-r-62);
+      precision = { ...place, start:time.now };
+    }
     const rank = Math.min(3, Math.max(chain - 2, Math.log2(v) - 8));
     const mini = chain === 3 && ++triples % 2 === 0;
-    const main = rank >= 0 && celebrate(x, y, r, rank, chain);
+    const main = rank >= 0 && celebrate(x, y, r, rank, chain, award);
     // Resolve WOW at tick end so a regular reward on any physics
     // substep wins before we play audio or award a winter gift.
     if (main) onBonus?.();
     else if (mini && !waiting.length && time.now >= freeAt && !speaking())
       pendingWow = { x, y, r, rank: 4, onBonus };
-    // A chain owns a single label. The actual score has already been
-    // credited for every merge, including simultaneous contacts.
-    popup = { x, y: y - r, value: award, start: time.now, banner: main && banner?.start === time.now && banner.chain === chain ? banner : null };
+    // A queued banner owns its original score. Later merges only replace
+    // the local popup, never the number under an older multiplier.
+    // Keep the exact hit and its own award together through a cascade.
+    if (!precise && precision) return;
+    if (main) popup = null;
+    else {
+      const place = precise ? precision : anchor(x, y-r-54);
+      popup = {x:place.x, y:place.y+41, value:award, start:time.now, precise};
+    }
+  }
+
+  function anchor(x, y) {
+    const title = banner || wow;
+    const upper = title ? title.baseY > 400 : y < 400;
+    return {
+      x: clamp(x, L+89, W-L-89),
+      y: upper ? clamp(y, 242, 337) : clamp(y, 458, 569),
+    };
   }
 
   function points(value, age, y, size) {
@@ -113,23 +136,23 @@ const rewards = (() => {
     C.lineWidth = size * 0.16;
     C.strokeStyle = '#351854';
     const text = '+' + number;
-    C.strokeText(text, 0, 0);
+    const maxWidth = size <= 24 ? 138 : W - 2*L - 72;
+    C.strokeText(text, 0, 0, maxWidth);
     C.fillStyle = grad(-size * 0.4, size * 0.9, '#ffffff', '#fffabd', '#ffbc38');
-    C.fillText(text, 0, 0);
+    C.fillText(text, 0, 0, maxWidth);
     C.restore();
   }
 
   function floatingPoints() {
     const age = time.now - popup.start;
-    const rise = reduced.matches ? 0 : 39 * age;
-    let y = Math.max(153, popup.y - 12 - rise);
-    if (wow && popup.y > wow.baseY - 44) y = Math.max(y, wow.baseY + 56);
+    const delay = popup.precise && !reduced.matches ? .10 : 0;
+    if (age < delay) return;
+    const rise = reduced.matches || popup.precise ? 0 : 14 * Math.min(1, age/.65);
     C.save();
-    C.translate(clamp(popup.x, L + 48, W - L - 48), y);
-    C.globalAlpha = clamp((0.88 - age) / 0.23, 0, 1);
-    points(popup.value, age, 0, 24);
+    C.translate(popup.x, popup.y - rise);
+    C.globalAlpha = clamp((.88 - age) / .23, 0, 1);
+    points(popup.value, age - delay, 0, 24);
     C.restore();
-    return y;
   }
   function star(x, y, r, color) {
     C.save();
@@ -309,7 +332,7 @@ const rewards = (() => {
     } else playNext();
     if (wow && time.now - wow.start >= .72) wow = null;
     if (popup && (hideBanner || time.now - popup.start >= 0.88)) popup = null;
-    if (precision && (hideBanner || time.now - precision.start >= .75)) precision = null;
+    if (precision && (hideBanner || time.now - precision.start >= .94)) precision = null;
     if (banner && (hideBanner || time.now - banner.start >= 1.24)) banner = null;
   }
 
@@ -338,25 +361,17 @@ const rewards = (() => {
     }
     bursts.length = count;
     C.restore();
-    const pointsY = popup && !popup.banner ? floatingPoints() : null;
+    if (hideBanner) return;
+    if (banner) fiesta(time.now - banner.start, banner.baseY, banner.rank);
+    if (popup) floatingPoints();
     if (wow) drawWow(W / 2, wow.baseY, time.now - wow.start, reduced.matches, star);
     if (precision) {
       const t = time.now - precision.start;
-      const x = clamp(precision.x, L + 87, W - L - 87);
-      const scale = reduced.matches ? 1 : 1 - .65 * Math.exp(-14*t) * Math.cos(24*t);
-      const width = 142 * scale;
-      let y = Math.max(156, precision.y - (reduced.matches ? 0 : t * 36));
-      const title = wow || banner;
-      if (title && y > title.baseY - 85 && y < title.baseY + (wow ? 65 : 165))
-        y = title.baseY - 85;
-      if (pointsY !== null && Math.abs(pointsY - y) < 42) {
-        y = pointsY < 197 ? pointsY + 43 : pointsY - 43;
-        if (title && y > title.baseY - 80 && y < title.baseY + (wow ? 65 : 165))
-          y = title.baseY - 85;
-      }
+      const scale = reduced.matches ? 1 : 1 - .34 * Math.exp(-15*t) * Math.cos(20*t);
+      const width = 158 * scale;
       C.save();
-      C.translate(x, y);
-      C.globalAlpha = clamp((.75 - t) / .19, 0, 1);
+      C.translate(precision.x, precision.y);
+      C.globalAlpha = clamp((.94 - t) / .22, 0, 1);
       if (precisionArt.naturalWidth) {
         const height = width * precisionArt.naturalHeight / precisionArt.naturalWidth;
         C.drawImage(precisionArt, -width / 2, -height / 2, width, height);
@@ -373,18 +388,20 @@ const rewards = (() => {
       }
       C.restore();
     }
-    if (!banner || hideBanner) return;
+    if (!banner) return;
     const { rank, start, baseY, chain } = banner,
       u = time.now - start,
       img = art[rank];
-    fiesta(u, baseY, rank);
+
     const fade = clamp((1.24 - u) / 0.32, 0, 1);
     const scale = reduced.matches ? 1 : 1 - Math.exp(-10 * u) * Math.cos(23 * u) * .84;
-    const w = Math.min(281, (174 + rank * 30) * banner.growth) * scale,
-      h = img.naturalWidth ? (w * img.naturalHeight) / img.naturalWidth : 48 * scale;
+    const width = Math.min(281, (174 + rank * 30) * banner.growth);
+    // Use the original aspect ratios even while the images are decoding.
+    const height = width * artHeights[rank] / 660;
+    const w = Math.min(W - 2*L - 16, width * scale), h = height * w/width;
     C.save();
     C.globalAlpha = fade * Math.min(1, u * 14);
-    C.translate(180, baseY - (reduced.matches ? 0 : 22 * u));
+    C.translate(W/2, baseY);
     if (img.naturalWidth) C.drawImage(img, -w / 2, -h / 2, w, h);
     else {
       const title = ['GREAT!', 'PERFECT!', 'AWESOME!', 'LEGENDARY!'][rank];
@@ -393,16 +410,16 @@ const rewards = (() => {
       C.textBaseline = 'middle';
       C.strokeStyle = '#35205f';
       C.lineWidth = 6;
-      C.strokeText(title, 0, 0);
+      C.strokeText(title, 0, 0, W - 2*L - 20);
       C.fillStyle = colors[rank];
-      C.fillText(title, 0, 0);
+      C.fillText(title, 0, 0, W - 2*L - 20);
     }
-    if (chain > 1) badge(chain, h / 2 + 35, u);
-    if (popup?.banner === banner) {
-      const age = time.now - popup.start;
-      C.globalAlpha *= clamp((0.88 - age) / 0.23, 0, 1);
-      points(popup.value, age, h / 2 + (chain > 1 ? 98 : 35), 34);
-    }
+    // Stagger the three beats but reserve their final positions up front.
+    const badgeAge = reduced.matches ? u : u - .11;
+    if (chain > 1 && badgeAge >= 0) badge(chain, height/2 + 38, badgeAge, .87);
+    const age = u - (reduced.matches ? 0 : chain > 1 ? .23 : .12);
+    if (banner.award != null && age >= 0)
+      points(banner.award, age, height/2 + (chain > 1 ? 103 : 35), 34);
     C.restore();
   }
   return {
@@ -414,7 +431,7 @@ const rewards = (() => {
     field,
     advance,
     overlay,
-    active: () => !!pendingWow || speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
+    active: () => !!precision || !!pendingWow || speaking() || waiting.length > 0 || !!wow || (!!banner && time.now - banner.start < 1.12),
   };
 })();
 

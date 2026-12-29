@@ -7,11 +7,11 @@
     <link rel="preload" href="assets/Oswald-Bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/Nunito-Black.woff" as="font" type="font/woff" crossorigin />
     <link rel="stylesheet" href="src/styles/base.css?v=bc60ed7e0c34" />
-    <link rel="stylesheet" href="src/styles/chapters.css?v=d2128df29c9d" />
-    <link rel="stylesheet" href="src/styles/controls.css?v=d3c92011ad2f" />
+    <link rel="stylesheet" href="src/styles/chapters.css?v=e03622d082da" />
+    <link rel="stylesheet" href="src/styles/controls.css?v=68586e8a753a" />
     <link rel="stylesheet" href="src/styles/special.css?v=3c6318ae0f73" />
     <link rel="stylesheet" href="src/styles/menus.css?v=f6be5a3d1442" />
-    <link rel="stylesheet" href="src/styles/results.css?v=7539897861bf" />
+    <link rel="stylesheet" href="src/styles/results.css?v=c64c7b2999cd" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=c91c4f6bf263" />
     <link rel="stylesheet" href="src/styles/shop.css?v=6163483a08ae" />
   </head>
@@ -124,6 +124,12 @@
             <button id="skyStart" class="pill mint"><span></span></button>
             <div class="criteria" id="skyStars"></div>
           </div>
+          <div id="chapterReveal" class="chains" aria-hidden="true">
+            <div class="keyLight"></div>
+            <img class="gateLock" src="assets/lock.webp" alt="">
+            <img class="gateKey" src="assets/key.webp" alt="">
+            <div class="gateTitle"><span>Открыта глава</span><strong id="gateName"></strong></div>
+          </div>
           <button id="chapterUp" class="chapterHandle" aria-label="Джунгли — потяни лианы вниз"></button>
           <button id="chapterDown" class="chapterHandle" aria-label="Океан — потяни коралл вверх"></button>
           <button id="back" aria-label="Назад в меню">
@@ -157,6 +163,7 @@
       </nav>
     </main>
     <div id="over" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div id="recordShower" aria-hidden="true"></div>
       <div class="dialog-frame">
         <section class="jellyPanel">
           <h2 id="dialog-title"></h2>
@@ -183,7 +190,10 @@
           </div>
           <div id="resultBody">
             <div id="medals" hidden><i></i><i></i><i></i></div>
-            <div id="newBest" hidden>Новый рекорд!</div>
+            <div id="newBest" hidden>
+              <span class="trophy" aria-hidden="true"><img src="assets/cup.webp" alt=""></span>
+              <span>Новый рекорд!<small id="recordGain"></small></span>
+            </div>
             <div id="totals">
               <div><img src="assets/cup.webp" alt="">Счёт<b id="fs"></b></div>
               <div><img src="assets/crown.webp" alt="">Рекорд<b id="record"></b></div>
@@ -352,8 +362,8 @@
           "./src/core/rules.js": "./src/core/rules.js?v=8b685ec0be51",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
           "./src/core/stars.js": "./src/core/stars.js?v=2f451e83f819",
-          "./src/core/state.js": "./src/core/state.js?v=51ee8483dc82",
-          "./src/core/storage.js": "./src/core/storage.js?v=eb2274fb9f0a",
+          "./src/core/state.js": "./src/core/state.js?v=94d5cc9e8e55",
+          "./src/core/storage.js": "./src/core/storage.js?v=b029d3d0495a",
           "./src/core/tasks.js": "./src/core/tasks.js?v=5ae5d35a15da",
           "./src/core/viewport.js": "./src/core/viewport.js?v=8eaa90701de8",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=59d147c55bbc",
@@ -387,11 +397,11 @@
           "./src/render/field.js": "./src/render/field.js?v=4b2cc3e35fff",
           "./src/render/finale.js": "./src/render/finale.js?v=4bb9a208944e",
           "./src/render/hazards.js": "./src/render/hazards.js?v=76786a5482d9",
-          "./src/render/hud.js": "./src/render/hud.js?v=a55ec8427500",
+          "./src/render/hud.js": "./src/render/hud.js?v=30d0723c69e5",
           "./src/render/jungle.js": "./src/render/jungle.js?v=fed3bcb83936",
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=8c363485a892",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=da59d08ff8ca",
           "./src/render/scene.js": "./src/render/scene.js?v=bccfdc18db64",
           "./src/render/space.js": "./src/render/space.js?v=a2f26ba0b3a7",
           "./src/render/sparkles.js": "./src/render/sparkles.js?v=fa1478f67283",
@@ -406,10 +416,10 @@
           "./src/sound/samples.js": "./src/sound/samples.js?v=17f10649cebc",
           "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=8ae3cc2654dd",
           "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
-          "./src/ui/level-map.js": "./src/ui/level-map.js?v=f570fe64a766",
+          "./src/ui/level-map.js": "./src/ui/level-map.js?v=5d26cc8873e9",
           "./src/ui/menu.js": "./src/ui/menu.js?v=d27906a000e7",
           "./src/ui/navigation.js": "./src/ui/navigation.js?v=aaa640273df5",
-          "./src/ui/results.js": "./src/ui/results.js?v=04acbc57936f",
+          "./src/ui/results.js": "./src/ui/results.js?v=c032550a3883",
           "./src/ui/shop.js": "./src/ui/shop.js?v=79617fe2fc7f",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",

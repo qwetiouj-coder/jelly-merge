@@ -927,6 +927,11 @@ async function run() {
     get('advance').onclick();
     assert.ok(get('jungleNodes').children[0].animation);
     assert.ok(get('jungleProgress').animation);
+    assert.ok(get('chapterReveal').classList.contains('opening'));
+    assert.equal(get('gateName').textContent, 'Джунгли');
+    get('back').onclick();
+    get('chapterUp').onclick();
+    assert.ok(!get('chapterReveal').classList.contains('opening'), 'chapter opens once');
     console.log('Passed 73 introductions, first throws, low aim, tool protection, result guard and chapter reveal');
     return;
   }
@@ -984,9 +989,18 @@ async function run() {
     for (const score of [700, 700, 600, 800]) {
       play(0);
       const old = bestFor(0);
-      addScore(score);
+      assert.equal(s.recordAt, null);
+      addScore(score - 1);
+      const crossing = s.recordAt;
+      if (old && score - 1 > old) assert.equal(crossing, time.now);
+      else assert.equal(crossing, null);
+      time.now += .2;
+      addScore(1);
+      assert.equal(s.recordAt, crossing, 'later points do not replay the record');
       finish('loss');
       assert.equal(get('newBest').hidden, score <= old);
+      assert.equal(get('over').classList.contains('recordRun'), score > old);
+      if (old && score > old) assert.equal(get('recordGain').textContent, '+' + (score-old) + ' к прошлому рекорду');
       assert.deepEqual(leaderboardEntry(), { board: 'endless', score: Math.max(old, score) });
     }
     for (let mode = 55; mode <= 72; mode++) win(mode, mode === 67 ? starLimits(mode)[0] : 1);
@@ -2312,6 +2326,37 @@ async function run() {
   rewards.overlay();
   assert.deepEqual(printed.filter(t => String(t).startsWith('+')), ['+128']);
   printed = null;
+  // Observe the actual fallback text origin before, during and after a
+  // second reward. Its position must not depend on other labels expiring.
+  const { withContext } = await import('../src/render/drawing.js');
+  function precisionOrigin() {
+    let last, anchor;
+    const probe = new Proxy(drawing, {
+      get(target, key) {
+        if (key === 'translate') return (x,y) => { last = [x,y]; };
+        if (key === 'fillText') return text => { if (text === 'ТОЧНО! +50%') anchor = last; };
+        return target[key];
+      },
+    });
+    withContext(probe, () => rewards.overlay());
+    return anchor;
+  }
+  for (const [x,y] of [[L,620],[W-L,205],[180,470]]) {
+    rewards.reset();
+    rewards.merge(x,y,38,32,1,48,true);
+    const origin = precisionOrigin();
+    assert.ok(origin[0]-84 >= L && origin[0]+84 <= W-L);
+    assert.ok(origin[1] >= 230 && origin[1]+62 <= 663);
+    for (const n of [2,3,4]) rewards.merge(180,410,40,64,n);
+    for (const interval of [.12,.42,.36]) {
+      time.now += interval;
+      rewards.advance(false);
+      assert.deepEqual(precisionOrigin(),origin);
+    }
+    time.now += .1;
+    rewards.advance(false);
+    assert.equal(precisionOrigin(),undefined);
+  }
   // Every third, then fourth qualifying merge gets its own queued badge.
   rewards.reset();
   for (const chain of [2, 3, 4, 5, 6, 7, 12]) {
@@ -2320,11 +2365,15 @@ async function run() {
     assert.equal(rewards.active(), chain >= 4);
   }
   for (const chain of [4, 12]) {
+    // Each queued banner owns a separate timeline and score, even if a
+    // different merge replaced the standalone popup while it was waiting.
+    time.now += .64;
     printed = [];
     rewards.overlay();
     assert.deepEqual(printed.filter(t => String(t).startsWith('×')), ['×' + chain]);
+    assert.ok(printed.includes('+' + 16 * chain));
     printed = null;
-    time.now += 1.25;
+    time.now += .61;
     rewards.advance(false);
   }
   assert.ok(!rewards.active());
