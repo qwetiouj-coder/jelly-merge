@@ -1,5 +1,5 @@
 import { session, time } from '../core/state.js';
-import { L, W } from '../core/viewport.js';
+import { L, W, cv, H, viewWidth } from '../core/viewport.js';
 import { C, box, dot, grad, star } from './drawing.js';
 
 // Vector artwork in logical canvas coordinates.
@@ -58,10 +58,31 @@ export function jungleSprite(name, x, y, w, h) {
   return true;
 }
 
+// These small UI vectors are redrawn many times while the pile moves.
+// Bound the cache to one bitmap per asset and replace it on DPI changes.
+const uiTiles = new Map();
+function uiTile(name, img, w, h) {
+  const width = Math.ceil(w * cv.width / viewWidth);
+  const height = Math.ceil(h * cv.height / H);
+  if (!(width > 0 && height > 0) || width * height > 128 * 1024) return img;
+  let tile = uiTiles.get(name);
+  if (!tile || tile.width !== width || tile.height !== height) {
+    tile ??= document.createElement('canvas');
+    tile.width = width;
+    tile.height = height;
+    const g = tile.getContext('2d');
+    if (!g) return img;
+    g.drawImage(img, 0, 0, width, height);
+    uiTiles.set(name, tile);
+  }
+  return tile;
+}
+
 function jellyImage(name, x, y, w, h) {
   const img = imageFor(name);
   if (!img?.complete || !img.naturalWidth) return false;
-  C.drawImage(img, x, y, w, h);
+  const source = sources[name].startsWith('assets/ui/') ? uiTile(name, img, w, h) : img;
+  C.drawImage(source, x, y, w, h);
   return true;
 }
 function jellyBar(x, y, w, h, value, color = 'fill') {

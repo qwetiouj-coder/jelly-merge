@@ -131,3 +131,23 @@ edge[3][1] -= 8;
 paintCake();
 assert.equal(paints,supported+1,'repaint after losing support');
 console.log('Contact-dependent tile invalidation passed');
+
+// A live draw may reuse its vertex buffer, but an afterglow, a hit-test
+// outline or a sleeping blob must not change when the next blob is drawn.
+const { outline } = await import('../src/render/blobs.js');
+const { createBlob, addBody } = await import('../src/physics/blobs.js');
+const { reset } = await import('../src/play/session.js');
+s.mode = 0;
+reset();
+const snapshots = [];
+for (const shape of ['circle','square','triangle','circle']) {
+  for (const value of [2, 8, 64, 4096, 16384]) {
+    const blob = createBlob(130+value%57, 300, value, false, shape);
+    addBody(blob);
+    const saved = outline(blob, 1, 1.2);
+    snapshots.push([saved, structuredClone(saved)]);
+    assert.deepEqual(outline(blob, 1, 1.2, true), saved);
+  }
+}
+for (const [saved, expected] of snapshots) assert.deepEqual(saved, expected);
+console.log('Transient drawing buffers preserve independent outline snapshots');

@@ -45,56 +45,47 @@ const generalVelocity = Resolver.solveVelocity;
 const prepareVelocity = Resolver.preSolveVelocity;
 const denseWorlds = new WeakMap();
 export function optimizeContacts(engine) {
-  denseWorlds.set(engine.pairs.list, { rows: [], ready: false });
+  denseWorlds.set(engine.pairs.list, { engine, rows: [], positions: [], ready: false });
 }
 Resolver.preSolveVelocity = function prepare(pairs) {
   const cache = denseWorlds.get(pairs);
-  if (!cache) return prepareVelocity(pairs);
-  cache.ready = false;
+  if (!cache?.ready) return prepareVelocity(pairs);
   const rows = cache.rows;
-  rows.length = pairs.length < 160 ? 0 : pairs.length;
-  if (!rows.length) return prepareVelocity(pairs);
-  for (let i = 0; i < pairs.length; i++) {
-    const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
-    if (!pair.isActive || pair.isSensor || a.inverseInertia || b.inverseInertia ||
-        a.angle !== a.anglePrev || b.angle !== b.anglePrev || a.isSleeping || b.isSleeping) {
-      rows.length = 0;
-      return prepareVelocity(pairs);
-    }
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    r.separation = pairs[i].separation;
+    warm(r, r.first);
+    if (r.second) warm(r, r.second);
   }
-  for (let i = 0; i < pairs.length; i++) {
-    const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
-    const r = rows[i] ??= {};
-    r.p = a.position;
-    r.q = b.position;
-    r.u = a.positionPrev;
-    r.v = b.positionPrev;
-    r.ma = a.inverseMass;
-    r.mb = b.inverseMass;
-    r.nx = c.normal.x;
-    r.ny = c.normal.y;
-    r.tx = c.tangent.x;
-    r.ty = c.tangent.y;
-    r.contacts = pair.activeContacts;
-    r.share = (1 / r.contacts.length) / (r.ma + r.mb);
-    r.bounce = 1 + pair.restitution;
-    r.separation = pair.separation;
-    r.friction = pair.friction;
-    r.grip = pair.friction * pair.frictionStatic;
-    // Warm-start only translations here. All inverse inertias are zero.
-    for (let k = 0; k < r.contacts.length; k++) {
-      const contact = r.contacts[k];
-      const n = contact.normalImpulse, t = contact.tangentImpulse;
-      if (!n && !t) continue;
-      const dx = r.nx * n + r.tx * t, dy = r.ny * n + r.ty * t;
-      r.u.x += dx * r.ma;
-      r.u.y += dy * r.ma;
-      r.v.x -= dx * r.mb;
-      r.v.y -= dy * r.mb;
-    }
-  }
-  cache.ready = true;
 };
+function warm(r, contact) {
+  const n = contact.normalImpulse, t = contact.tangentImpulse;
+  if (!n && !t) return;
+  const dx = r.nx * n - r.ny * t, dy = r.ny * n + r.nx * t;
+  r.u.x += dx * r.ma;
+  r.u.y += dy * r.ma;
+  r.v.x -= dx * r.mb;
+  r.v.y -= dy * r.mb;
+}
+function applyImpulse(r, contact, normal, tangent, limit, fast, slip) {
+  if (fast) contact.normalImpulse = 0;
+  else {
+    const old = contact.normalImpulse;
+    contact.normalImpulse = Math.min(0, old + normal);
+    normal = contact.normalImpulse - old;
+  }
+  if (slip) contact.tangentImpulse = 0;
+  else {
+    const old = contact.tangentImpulse;
+    contact.tangentImpulse = Math.max(-limit, Math.min(limit, old + tangent));
+    tangent = contact.tangentImpulse - old;
+  }
+  const dx = r.nx * normal - r.ny * tangent, dy = r.ny * normal + r.nx * tangent;
+  r.u.x += dx * r.ma;
+  r.u.y += dy * r.ma;
+  r.v.x -= dx * r.mb;
+  r.v.y -= dy * r.mb;
+}
 Resolver.solveVelocity = function velocity(pairs, delta) {
   const cache = denseWorlds.get(pairs);
   if (!cache?.ready) return generalVelocity(pairs, delta);
@@ -103,36 +94,19 @@ Resolver.solveVelocity = function velocity(pairs, delta) {
   const cube = t * t * t, normalLimit = -Resolver._restingThresh * t;
   const tangentLimit = Resolver._restingThreshTangent;
   const factor = Resolver._frictionNormalMultiplier * t;
-  for (let i = 0; i < pairs.length; i++) {
+  for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     const x = (r.p.x - r.u.x) - (r.q.x - r.v.x);
     const y = (r.p.y - r.u.y) - (r.q.y - r.v.y);
-    const vn = x * r.nx + y * r.ny, vt = x * r.tx + y * r.ty;
+    const vn = x * r.nx + y * r.ny, vt = y * r.nx - x * r.ny;
     const threshold = Math.min(1, Math.max(0, r.separation + vn)) * (r.grip * factor);
     const sliding = Math.abs(vt) > threshold;
     const limit = sliding ? Math.abs(vt) : Resolver._frictionMaxStatic;
     const friction = sliding ? Math.sign(vt) * Math.min(limit, r.friction * cube) : vt;
-    for (let k = 0; k < r.contacts.length; k++) {
-      const contact = r.contacts[k];
-      let normal = r.bounce * vn * r.share, tangent = friction * r.share;
-      if (vn < normalLimit) contact.normalImpulse = 0;
-      else {
-        const old = contact.normalImpulse;
-        contact.normalImpulse = Math.min(0, old + normal);
-        normal = contact.normalImpulse - old;
-      }
-      if (Math.abs(vt) > tangentLimit) contact.tangentImpulse = 0;
-      else {
-        const old = contact.tangentImpulse;
-        contact.tangentImpulse = Math.max(-limit, Math.min(limit, old + tangent));
-        tangent = contact.tangentImpulse - old;
-      }
-      const dx = r.nx * normal + r.tx * tangent, dy = r.ny * normal + r.ty * tangent;
-      r.u.x += dx * r.ma;
-      r.u.y += dy * r.ma;
-      r.v.x -= dx * r.mb;
-      r.v.y -= dy * r.mb;
-    }
+    const normal = r.bounce * vn * r.share, tangent = friction * r.share;
+    const fast = vn < normalLimit, slip = Math.abs(vt) > tangentLimit;
+    applyImpulse(r, r.first, normal, tangent, limit, fast, slip);
+    if (r.second) applyImpulse(r, r.second, normal, tangent, limit, fast, slip);
   }
 };
 
@@ -161,6 +135,7 @@ Collision._overlapAxes = function particleAxes(out, a, b, axes) {
     if (depth < min) {
       min = depth;
       best = axis;
+      out.index = i;
       if (min <= 0) break;
     }
   }
@@ -176,16 +151,20 @@ Resolver.preSolvePosition = function preparePositions(pairs) {
   preparePosition(pairs);
   const cache = denseWorlds.get(pairs);
   if (!cache) return;
-  const rows = cache.positions ??= [];
+  const rows = cache.positions, velocities = cache.rows;
+  cache.ready = pairs.length >= 160;
+  cache.remaining = cache.engine.positionIterations;
   rows.length = pairs.length >= 96 ? pairs.length : 0;
+  velocities.length = cache.ready ? pairs.length : 0;
   for (let i = 0; i < rows.length; i++) {
     const pair = pairs[i], c = pair.collision, a = c.parentA, b = c.parentB;
     if (!pair.isActive || pair.isSensor || a.isSleeping || b.isSleeping) {
-      rows.length = 0;
+      cache.ready = false;
+      rows.length = velocities.length = 0;
       return;
     }
-    const r = rows[i] ??= {};
-    r.pair = pair;
+    const r = rows[i] ??= { a:null, b:null, nx:0, ny:0, px:0, py:0,
+      slop:0, ma:0, mb:0, factor:0, separation:0 };
     r.a = a.positionImpulse;
     r.b = b.positionImpulse;
     r.nx = c.normal.x;
@@ -196,19 +175,48 @@ Resolver.preSolvePosition = function preparePositions(pairs) {
     r.ma = a.isStatic ? 0 : Resolver._positionDampen / a.totalContacts;
     r.mb = b.isStatic ? 0 : Resolver._positionDampen / b.totalContacts;
     r.factor = a.isStatic || b.isStatic ? 2 : 1;
+    if (!cache.ready) continue;
+    if (a.inverseInertia || b.inverseInertia || a.angle !== a.anglePrev || b.angle !== b.anglePrev ||
+        !pair.activeContacts.length || pair.activeContacts.length > 2) {
+      cache.ready = false;
+      velocities.length = 0;
+      continue;
+    }
+    // Position vectors are mutated in place by the constraint solver.
+    // Read their coordinates only after that pass, in preSolveVelocity.
+    const v = velocities[i] ??= { p:null, q:null, u:null, v:null, first:null, second:null,
+      ma:0, mb:0, nx:0, ny:0, share:0, bounce:0, separation:0, friction:0, grip:0 };
+    v.p = a.position;
+    v.q = b.position;
+    v.u = a.positionPrev;
+    v.v = b.positionPrev;
+    v.ma = a.inverseMass;
+    v.mb = b.inverseMass;
+    v.nx = r.nx;
+    v.ny = r.ny;
+    v.first = pair.activeContacts[0];
+    v.second = pair.activeContacts[1];
+    v.share = (1 / pair.activeContacts.length) / (v.ma + v.mb);
+    v.bounce = 1 + pair.restitution;
+    v.friction = pair.friction;
+    v.grip = pair.friction * pair.frictionStatic;
   }
 };
 Resolver.solvePosition = function positions(pairs, delta, damping) {
-  const rows = denseWorlds.get(pairs)?.positions;
+  const cache = denseWorlds.get(pairs);
+  const rows = cache?.positions;
   if (!rows?.length || damping !== 1) return generalPosition(pairs, delta, damping);
   const scale = Math.min(1, delta / Common._baseDelta);
+  // No code observes intermediate separation values between Matter's
+  // position iterations. Only the last one feeds the velocity solver.
+  const last = --cache.remaining === 0;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     r.separation = r.nx * (r.b.x + r.px - r.a.x) + r.ny * (r.b.y + r.py - r.a.y);
   }
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    r.pair.separation = r.separation;
+    if (last) pairs[i].separation = r.separation;
     const d = (r.separation - r.slop * scale) * r.factor;
     const x = r.nx * d, y = r.ny * d;
     r.a.x += x * r.ma;
@@ -228,6 +236,25 @@ Pair.id = function pairId(a, b) {
   return larger * larger + Math.min(a.id,b.id);
 };
 
+// Keep Matter's impulses when the supporting vertices stay the same.
+// An active pair already owns its collision and contact objects. Refresh
+// material properties too, since a previously frozen particle can thaw.
+function refreshPair(pair, collision, timestamp) {
+  const contacts = pair.activeContacts, supports = collision.supports;
+  if (!pair.isActive || pair.collision !== collision || !contacts.length ||
+      contacts.length !== supports.length || contacts[0].vertex !== supports[0] ||
+      (contacts.length === 2 && contacts[1].vertex !== supports[1]))
+    return Pair.update(pair, collision, timestamp);
+  const a = collision.parentA, b = collision.parentB;
+  pair.timeUpdated = timestamp;
+  pair.separation = collision.depth;
+  pair.inverseMass = a.inverseMass + b.inverseMass;
+  pair.friction = Math.min(a.friction, b.friction);
+  pair.frictionStatic = Math.max(a.frictionStatic, b.frictionStatic);
+  pair.restitution = Math.max(a.restitution, b.restitution);
+  pair.slop = Math.max(a.slop, b.slop);
+}
+
 // Compact ended contacts once rather than splicing the middle of a large
 // array for each disappearance. Keep list order and the three event queues.
 const updatePairs = Pairs.update;
@@ -241,7 +268,7 @@ Pairs.update = function update(pairs, collisions, timestamp) {
     let pair = collision.pair;
     if (pair) {
       (pair.isActive ? collisionActive : collisionStart).push(pair);
-      Pair.update(pair, collision, timestamp);
+      refreshPair(pair, collision, timestamp);
       pair.confirmedActive = true;
     } else {
       pair = Pair.create(collision, timestamp);
@@ -293,4 +320,65 @@ Bounds.update = function particleBounds(bounds, vertices, velocity) {
   bounds.max.x = edges.right.x + Math.max(0, velocity.x);
   bounds.min.y = edges.top.y + Math.min(0, velocity.y);
   bounds.max.y = edges.bottom.y + Math.max(0, velocity.y);
+};
+
+// For matching, unrotated particle polygons Matter's two SAT passes test
+// the same axes in the same order. Share a pass only when the axes match
+// exactly. Different radii, walls and rigid shapes retain the full solver.
+const collide = Collision.collides;
+const { Vertices } = globalThis.Matter;
+const overlap = {};
+
+// For identical polygons the separating normal belongs to an edge on
+// both bodies. The extremal vertex and its closest neighbour are the two
+// endpoints. Use Matter's distance expression and lowest-index tie break.
+function facingEdge(body, vertices, index, nx, ny) {
+  const next = index + 1 === vertices.length ? 0 : index + 1;
+  const a = vertices[index], b = vertices[next], p = body.position;
+  const da = nx * (p.x - a.x) + ny * (p.y - a.y);
+  const db = nx * (p.x - b.x) + ny * (p.y - b.y);
+  return db < da || (db === da && next === 0) ? next : index;
+}
+function collectEdge(c, count, a, b, index, sign) {
+  const vertices = b.vertices, supports = c.supports, n = c.normal;
+  const next = index + 1 === vertices.length ? 0 : index + 1;
+  const first = facingEdge(a, vertices, index, n.x * sign, n.y * sign);
+  const second = first === index ? next : index;
+  if (Vertices.contains(a.vertices, vertices[first])) supports[count++] = vertices[first];
+  if (count < 2 && Vertices.contains(a.vertices, vertices[second])) supports[count++] = vertices[second];
+  // When neither polygon contains a vertex, Matter uses the last search.
+  if (!count && sign === -1) supports[count++] = vertices[first];
+  return count;
+}
+Collision.collides = function collideBeads(a, b, pairs) {
+  if (!pairs || !a.jellyParticle || !b.jellyParticle || !a.circleRadius ||
+      a.circleRadius !== b.circleRadius || a.angle || b.angle ||
+      a.axes.length !== b.axes.length || a.vertices.length !== a.axes.length * 2 ||
+      b.vertices.length !== a.vertices.length) return collide(a, b, pairs);
+  for (let i = 0; i < a.axes.length; i++) {
+    const u = a.axes[i], v = b.axes[i];
+    if (u.x !== v.x || u.y !== v.y) return collide(a, b, pairs);
+  }
+  // On equal depths Matter chooses the second body's axis.
+  Collision._overlapAxes(overlap, b.vertices, a.vertices, b.axes);
+  if (overlap.overlap <= 0) return null;
+  if (a.id > b.id) { const other = a; a = b; b = other; }
+  const pair = pairs.table[Pair.id(a,b)];
+  const c = pair ? pair.collision : Collision.create(a,b);
+  c.collided = true;
+  const axis = overlap.axis, n = c.normal;
+  const sign = axis.x * (b.position.x-a.position.x) + axis.y * (b.position.y-a.position.y) < 0 ? 1 : -1;
+  n.x = axis.x * sign;
+  n.y = axis.y * sign;
+  c.tangent.x = -n.y;
+  c.tangent.y = n.x;
+  c.depth = overlap.overlap;
+  c.penetration.x = n.x * c.depth;
+  c.penetration.y = n.y * c.depth;
+  const half = a.axes.length;
+  const i = overlap.index;
+  let count = collectEdge(c, 0, a, b, sign > 0 ? i + half : i, 1);
+  if (count < 2) count = collectEdge(c, count, b, a, sign > 0 ? i : i + half, -1);
+  c.supports.length = count;
+  return c;
 };

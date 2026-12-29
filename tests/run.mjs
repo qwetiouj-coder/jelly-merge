@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 const suites = [
   ['tools/versions.mjs', '--check'],
-  ...['profile', 'tasks', 'daily', 'saves', 'special', 'experience', 'precision', 'balance', 'endless', 'tiles', 'bounds', 'collections']
+  ...['profile', 'tasks', 'daily', 'saves', 'special', 'experience', 'precision', 'balance', 'endless', 'tiles', 'bounds', 'contacts', 'collections']
     .map(name => ['tests/' + name + '.mjs']),
   ['tests/game.cjs'],
   ...['cycle', 'stars', 'preview', 'balance', 'special', 'cloud', 'winter', 'space', 'guide', 'resume', 'audit']
