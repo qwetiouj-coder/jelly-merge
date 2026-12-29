@@ -41,8 +41,9 @@ const monkey = [16, 16, 32, 32, 64, 128];
 const bridge = [4, 8, 8, 16, 16, 32];
 const rescue = [2, 2, 4, 4, 8, 8, 8, 16, 16, 16, 32, 32];
 const gold = [2, 4, 8, 8, 16, 16, 32, 32, 32, 32];
-const endless = [...starter, 8];
-const lateEndless = [2,2,2,2, 4,4,4,4,4, 8,8,8,8,8, 16,16,16,16, 32,32];
+// One 32 per full bag, before and after the 50k milestone.
+const endless = [2,2, 4,4,4, 8,8,8, 16,16, 32];
+const lateEndless = [2,2,2,2, 4,4,4,4,4, 8,8,8,8,8, 16,16,16,16,16, 32];
 
 // Indexed by log2(value) - 7, capped at 32768.
 const radiusScale = [1, 1.03, 1.05, 1.08, 1.12, 1.16, 1.20, 1.25, 1.30];
