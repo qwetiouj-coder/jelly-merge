@@ -48,6 +48,94 @@ function parse(key, raw) {
 export function createPersistence(testMap) {
   const storageKey = key => testMap ? 'jelly.preview.' + key : key;
 
+  // The browser can acknowledge a localStorage write several seconds before
+  // flushing it to disk. Keep a compact receipt with the game save, including
+  // when victory deletes both run slots. Never restore an older balance.
+  const profileKey = testMap ? 'preview.profile' : 'release.profile';
+  const revisionKey = storageKey('jelly.profile.revision');
+  const critical = new Set([...limits.keys(), 'wins', 'jtools', 'jelly.throws.v1',
+    'jelly.triples.202612', 'jelly.skin.cosmic', 'jelly.shop.v1', 'jelly.endless.gems',
+    'jelly.endless.cycle', 'jelly.runs.top5']);
+  const tracked = new Set([...critical, 'jelly.tasks.v1', 'jelly.options']);
+  for (let i = 0; i <= lastLevel; i++) {
+    tracked.add('jelly.best.' + i);
+    tracked.add('jelly.attempts.v1.' + i);
+  }
+  let database, queued = false;
+  function revision() {
+    const value = Number(localStorage.getItem(revisionKey));
+    return validCount(value) ? value : 0;
+  }
+
+  // Restore before constructing the in-memory inventory, store and campaign.
+  function openRuns() {
+    return new Promise(resolve => {
+      let settled = false;
+      const timeout = setTimeout(() => finish(null), 2000);
+      function finish(db) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        database = db;
+        resolve(db);
+      }
+      try {
+        const open = indexedDB.open('jelly.runs', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('runs');
+        open.onerror = open.onblocked = () => finish(null);
+        open.onsuccess = () => {
+          const db = open.result;
+          if (settled) return db.close();
+          db.onversionchange = () => { db.close(); database = null; saveWarning(); };
+          let request;
+          try { request = db.transaction('runs').objectStore('runs').get(profileKey); }
+          catch { db.close(); return finish(null); }
+          request.onerror = () => { saveWarning(); finish(db); };
+          request.onsuccess = () => {
+            if (settled) return db.close();
+            try {
+              const copy = request.result;
+              if (validCount(copy?.revision) && copy.revision > revision()) {
+                for (const [key, raw] of Object.entries(copy.values)) {
+                  if (!tracked.has(key) || typeof raw !== 'string' || parse(key, raw) === undefined) continue;
+                  localStorage.setItem(storageKey(key), raw);
+                  localStorage.setItem(storageKey(key) + '.backup', raw);
+                }
+                localStorage.setItem(revisionKey, String(copy.revision));
+              }
+            } catch { saveWarning(); }
+            finish(db);
+          };
+        };
+      } catch { finish(null); }
+    });
+  }
+
+  function flushProfile(runs) {
+    if (!queued) return;
+    queued = false;
+    try {
+      const values = {};
+      for (const key of tracked) {
+        const raw = localStorage.getItem(storageKey(key));
+        if (raw !== null) values[key] = raw;
+      }
+      runs.put({ revision: revision(), values }, profileKey);
+    } catch { saveWarning(); }
+  }
+  function queueProfile() {
+    if (queued || !database) return;
+    queued = true;
+    queueMicrotask(() => {
+      if (!queued) return;
+      try {
+        const tx = database.transaction('runs', 'readwrite', { durability: 'strict' });
+        tx.onabort = saveWarning;
+        flushProfile(tx.objectStore('runs'));
+      } catch { queued = false; saveWarning(); }
+    });
+  }
+
   function readValue(key, fallback, legacy = false) {
     const name = storageKey(key);
     try {
@@ -77,10 +165,16 @@ export function createPersistence(testMap) {
     try {
       const raw = JSON.stringify(value);
       localStorage.setItem(name, raw);
+      if (critical.has(key)) {
+        try {
+          localStorage.setItem(revisionKey, String(revision() + 1));
+          queueProfile();
+        } catch { saveWarning(); }
+      }
       try { localStorage.setItem(name + '.backup', raw); } catch { saveWarning(); }
       return true;
     } catch { saveWarning(); return false; }
   }
 
-  return { readValue, saveValue, storageKey, testMap };
+  return { readValue, saveValue, storageKey, testMap, openRuns, flushProfile };
 }

@@ -4,7 +4,7 @@ import { advanceMilestone } from '../core/balance.js';
 import { Mode } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { saveNotice, saveWarning } from '../core/save-status.js';
-import { stockChanges, testMap } from '../core/storage.js';
+import { addScore, flushProfile, runDB, stockChanges, testMap } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
 import { spaceFirst, lastLevel } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
@@ -17,9 +17,10 @@ import { reset } from './session.js';
 const slot = testMap ? 'preview' : 'release';
 const backup = slot + '.backup';
 const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
-let db, current, previous, revision = 0, latest = backup;
+let db = runDB, current, previous, revision = 0, latest = backup;
 let nextSave = 0, finished = false, stockVersion = 0;
 const interval = 12000;
+let savedShots = 0, savedGems = 0, nextThrowSave = 0;
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const point = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
 
@@ -59,36 +60,27 @@ export function loadCheckpoint(refresh) {
       refresh();
     };
     try {
-      const open = indexedDB.open('jelly.runs', 1);
-      open.onupgradeneeded = () => open.result.createObjectStore('runs');
-      open.onerror = open.onblocked = () => finish(true);
-      open.onsuccess = () => {
-        if (settled) return open.result.close();
-        db = open.result;
-        db.onversionchange = () => { db.close(); db = null; saveWarning(); };
-        try {
-          const tx = db.transaction('runs');
-          const runs = tx.objectStore('runs');
-          const a = runs.get(slot), b = runs.get(backup);
-          // A single unreadable record should not abort its sibling request.
-          const skip = event => { event.preventDefault(); saveWarning(); };
-          a.onerror = b.onerror = skip;
-          tx.onabort = () => finish(true);
-          tx.oncomplete = () => {
-            if (settled) return;
-            const rows = [[slot,a.result],[backup,b.result]].filter(([,data]) => data !== undefined);
-            const good = rows.filter(([,data]) => valid(data))
-              .sort((a,b) => (b[1].revision ?? 0) - (a[1].revision ?? 0));
-            if (good.length) {
-              [latest,current] = good[0];
-              revision = current.revision ?? 0;
-              previous = good[1]?.[1];
-            }
-            if (rows.length > good.length) saveNotice(current
-              ? 'Партия восстановлена из резервной копии.' : 'Сохранённая партия повреждена. Начни новую игру.');
-            finish();
-          };
-        } catch { finish(true); }
+      if (!db) return finish(true);
+      const tx = db.transaction('runs');
+      const runs = tx.objectStore('runs');
+      const a = runs.get(slot), b = runs.get(backup);
+      // A single unreadable record should not abort its sibling request.
+      const skip = event => { event.preventDefault(); saveWarning(); };
+      a.onerror = b.onerror = skip;
+      tx.onabort = () => finish(true);
+      tx.oncomplete = () => {
+        if (settled) return;
+        const rows = [[slot,a.result],[backup,b.result]].filter(([,data]) => data !== undefined);
+        const good = rows.filter(([,data]) => valid(data))
+          .sort((a,b) => (b[1].revision ?? 0) - (a[1].revision ?? 0));
+        if (good.length) {
+          [latest,current] = good[0];
+          revision = current.revision ?? 0;
+          previous = good[1]?.[1];
+        }
+        if (rows.length > good.length) saveNotice(current
+          ? 'Партия восстановлена из резервной копии.' : 'Сохранённая партия повреждена. Начни новую игру.');
+        finish();
       };
     } catch { finish(true); }
   });
@@ -106,9 +98,16 @@ export function checkpoint() {
 function write(data) {
   if (!db) return saveWarning();
   try {
-    const tx = db.transaction('runs', 'readwrite');
+    const tx = db.transaction('runs', 'readwrite', { durability: 'strict' });
     const runs = tx.objectStore('runs');
-    tx.onabort = saveWarning;
+    const prior = latest;
+    tx.onabort = () => {
+      if (data && revision === data.revision) {
+        latest = prior;
+        nextSave = performance.now() + 3000;
+      }
+      saveWarning();
+    };
     if (data) {
       const target = latest === slot ? backup : slot;
       data.revision = ++revision;
@@ -118,11 +117,12 @@ function write(data) {
       runs.delete(slot);
       runs.delete(backup);
     }
+    flushProfile(runs);
   } catch { saveWarning(); }
 }
 export function discardCheckpoint() {
   current = previous = null;
-  nextSave = 0;
+  savedShots = savedGems = nextThrowSave = nextSave = 0;
   stockVersion = stockChanges();
   finished = session.finishing;
   write(null);
@@ -135,16 +135,28 @@ export function autoSave(now) {
   }
   if (session.paused || session.dead || !session.engine || !db) return;
   const inventoryChanged = stockVersion !== stockChanges();
-  if (!inventoryChanged && (!session.shots || now < nextSave || (!nextSave && session.cooldown > 0))) return;
+  // Capture the first throw in flight. Limit subsequent full physics copies
+  // on dense boards and always checkpoint an endless currency payout.
+  const newThrow = session.shots !== savedShots && now >= nextThrowSave;
+  if (!inventoryChanged && session.runGems === savedGems && !newThrow &&
+      (!session.shots || now < nextSave)) return;
   saveCheckpoint(true);
+}
+
+function rememberProgress() {
+  const now = performance.now();
+  savedShots = session.shots;
+  savedGems = session.runGems;
+  nextThrowSave = now + (session.items.length >= 40 ? 4000 : 2000);
+  nextSave = session.shots ? now + interval : 0;
+  stockVersion = stockChanges();
 }
 
 export function saveCheckpoint(automatic = false) {
   const s = session, e = s.engine;
   if (!e || s.dead) return;
   if (s.finishing) return discardCheckpoint();
-  nextSave = s.shots ? performance.now() + interval : 0;
-  stockVersion = stockChanges();
+  rememberProgress();
   const state = { ...s, engine: null, forecast: null, twinForecast: null,
     guide: [], secondGuide: [], dirty: true, effects: [], paused: false };
   const geometry = Object.fromEntries(mechanisms.map(k => [k, e[k]]));
@@ -176,8 +188,7 @@ export function restoreCheckpoint() {
       // The persisted snapshot stays available until a replacement commits.
       current = previous = null;
       finished = false;
-      nextSave = session.shots ? performance.now() + interval : 0;
-      stockVersion = stockChanges();
+      rememberProgress();
       return true;
     } catch { /* Try the other snapshot if a mechanism cannot be rebuilt. */ }
   }
@@ -245,4 +256,7 @@ function rebuild(data) {
   Composite.clear(e.world, false, true);
   Composite.add(e.world, [...data.bodies, ...data.constraints]);
   restoreWinter();
+  // The saved score may have reached disk before its localStorage record.
+  // With a zero delta no currency threshold can be crossed.
+  addScore(0);
 }
