@@ -59,15 +59,15 @@ export function pantry(p) {
   return `${close}<strong>Еда</strong><div class="petCards">
     ${crops.map((c,i) => `<button data-feed="${i}" ${!p.food[i]?'disabled':''}>${icon(i+2)}
       ${c.name} ×${p.food[i]}<b>+${c.nutrition}%</b></button>`).join('')}</div>
-    ${p.food.some(Boolean) ? (condition(p).full===100?'Блобик сыт':'Перетащи овощ на блобика') :
-    '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}`;
+    <div class="foodHelp">${p.food.some(Boolean) ? (condition(p).full===100?'Блобик сыт':'Перетащи овощ на блобика') :
+    '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}</div>`;
 }
 export function boutique(p, tab, place) {
   const categories = place ? {place:'Окружение',frame:'Рамки'} :
     {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку'};
   const list = tab === 'seed' ? crops.map(c => [c.name,c.price]) : items[tab];
   return `${close}<strong>${place?'Оформление':'Магазин'}</strong>${tabs(categories,tab)}
-    <div class="petCards petCatalog" style="--cols:${Math.min(3,list.length)}">${list.map(([name,cost],i)=>{
+    <div class="petCards petCatalog" style="--cols:${tab==='place'?4:Math.min(3,list.length)}">${list.map(([name,cost],i)=>{
       const seeds = tab === 'seed', on = p[tab]===i;
       const owned = !seeds && (!i || p.owned.includes(tab+i));
       const art = seeds ? icon(i+5) : tab === 'place' ? `<i class="samplePlace place${i}"></i>` :

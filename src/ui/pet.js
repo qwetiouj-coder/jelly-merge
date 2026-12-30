@@ -4,6 +4,7 @@ import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.j
 import { initialLook, condition, plantStage, crops, items, rowPrices } from '../core/pet.js';
 import { homeInteracting } from './home.js';
 import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
+import { guideEvent, renderGuide } from './pet-guide.js';
 import { portrait } from '../render/pet.js';
 import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
@@ -79,8 +80,13 @@ function updateStatus() {
       $(id).style.setProperty('--value',n+'%');
       $(id).setAttribute('aria-valuenow',n);
     }
-    $('petDay').textContent = stats.paused ? 'Рост на паузе · Покорми меня' :
-      'День '+(stats.days+1)+(hungry?' · Хочу есть':'');
+    const day=$('petDay');
+    const status=stats.paused?'Рост на паузе · Покорми меня':hungry?'Хочу есть':'';
+    const label='День '+(stats.days+1);
+    if (day.textContent!==label+status) {
+      day.textContent=label;
+      if (status) day.appendChild(document.createElement('small')).textContent=status;
+    }
   }
 }
 function refreshGarden() {
@@ -120,6 +126,7 @@ function drawPanel() {
   const catalog=sheet.querySelector('.petCatalog');
   if (catalog) catalog.scrollTop=scroll;
   updateStatus();
+  renderGuide(p,panel,pending);
 }
 function showPanel(next) {
   pending = null;
@@ -127,9 +134,11 @@ function showPanel(next) {
   draft = next==='editor' ? {...(getPet()||initialLook)} : null;
   tab = {editor:'shape',shop:'seed',place:'place'}[next];
   panel = next;
+  const completed = guideEvent(next);
   scroll = 0;
   resetPosition();
   drawPanel();
+  if (completed) toast('Корми меня каждый день, чтобы я рос!');
   if (panel) animate($('petSheet'),[{transform:'translateY(25%)',opacity:0},{transform:'none',opacity:1}],220);
 }
 function canEnter() {
@@ -145,6 +154,7 @@ function enter() {
     if (document.hidden || screen.platformPaused) return;
     updateStatus();
     if (panel==='garden' && !pending) refreshGarden();
+    renderGuide(getPet(),panel,pending);
   },500);
   animate($('petRoom'),[{opacity:0},{opacity:1}],220);
   welcome();
@@ -172,10 +182,7 @@ function saveLook() {
   if (!commit({type:created?'create':'edit',look:draft})) return;
   showPanel('');
   bounce();
-  if (created) {
-    welcome();
-    toast('На грядке тебя ждут 4 семечка!');
-  }
+  if (created) welcome();
 }
 function ask(action,title,cost) {
   resetPosition();
@@ -187,6 +194,7 @@ function drop(food,crop,button,point) {
   if (food) {
     if (condition(getPet()).full>=100) return toast('Я уже сыт!');
     if (!commit({type:'feed',index:crop})) return;
+    guideEvent('feed');
     drawPanel();
     eat(crop+2,point);
     return;
@@ -228,6 +236,10 @@ function fly(tile,start,end) {
 }
 function actionClick(button) {
   const data = button.dataset;
+  if (data.action==='guide' || data.action==='skip') {
+    guideEvent(data.action);
+    return renderGuide(getPet(),panel,pending);
+  }
   if (data.action==='back') return exit();
   if (data.action==='edit') return showPanel('editor');
   if (data.action==='save') return saveLook();
@@ -271,7 +283,12 @@ export function bindPet(navigate) {
     const button=e.target.closest('button');
     if (button && room() && !button.disabled) actionClick(button);
   };
-  bindTouch({drop,exit:()=>{input.guardUntil=performance.now()+240;exit();},toast});
+  bindTouch({drop,play:()=>{
+    if (!panel) {
+      guideEvent('play');
+      renderGuide(getPet(),panel,pending);
+    }
+  },exit:()=>{input.guardUntil=performance.now()+240;exit();},toast});
   let start;
   document.addEventListener('pointerdown',e=>{
     if (canEnter() && e.isPrimary && e.button===0 && !homeInteracting()) {

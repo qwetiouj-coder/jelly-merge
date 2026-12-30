@@ -276,7 +276,7 @@ function aim(e) {
     if (c.food) expression(target?'yum':'');
   }
 }
-export function bindTouch({drop,exit,toast}) {
+export function bindTouch({drop,exit,toast,play}) {
   const el=$('petActor'), box=$('petRoom');
   box.onpointerdown=e=>{
     if (held && !held.released) {
@@ -314,6 +314,7 @@ export function bindTouch({drop,exit,toast}) {
       if (c.moved && c.target) drop(c.food,c.crop,c.target,{x:e.clientX,y:e.clientY});
       else toast(c.food?'Перетащи овощ на блобика':'Перетащи семена в пустой горшок');
     } else if (held?.fingers.has(e.pointerId)) {
+      if (held.fingers.size===1) play();
       letGo(held,e);
     } else if (swipe?.id===e.pointerId) {
       if (swipe.x-e.clientX>Math.max(42*S,Math.abs(swipe.y-e.clientY)*1.3)) exit();
