@@ -44,10 +44,12 @@ function specks(rect, kind) {
     const t = i/(hearts?5:10)-.5;
     el.className='petSpeck '+kind;
     if (hearts) el.textContent='♥';
-    el.style.left=rect.left+rect.width*.5+'px';
+    const side=i%2 ? 1 : -1;
+    const origin=hearts ? .5+side*.24 : .5;
+    el.style.left=rect.left+rect.width*origin+'px';
     el.style.top=rect.top+rect.height*(hearts ? .4 : .32)+'px';
     document.body.append(el);
-    const x = t * rect.width*(water ? .6 : 1);
+    const x = rect.width*(hearts ? side*(.13+.05*Math.floor(i/2)) : t*(water ? .6 : 1));
     const size = .65+(i%4)*.17;
     const frame = (dx,dy,opacity) => ({transform:`translate(${dx}px,${dy}px) scale(${size})`,opacity});
     el.animate([frame(water?rect.width*.25:0,water?-45*S:0,0),
@@ -61,7 +63,6 @@ export function splash(rect) { specks(rect,'water'); }
 export function eat(tile, start) {
   const el = $('petActor'), rect = el.getBoundingClientRect();
   expression('chew',1050);
-  bounce();
   if (reduced.matches) return;
   const art = document.createElement('div');
   art.className = 'petFly';
@@ -76,8 +77,39 @@ export function eat(tile, start) {
 }
 
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
-let held, frame, carry, swipe;
+let held, frame, carry, swipe, winkNext = false;
+function lookAt(dx,dy) {
+  if (reduced.matches) return;
+  const el=$('petActor');
+  el.classList.add('tracking');
+  el.style.setProperty('--look',clamp(dx,-3.8,3.8)+'px');
+  el.style.setProperty('--lookY',clamp(dy,-2.8,2.8)+'px');
+}
+function releaseGaze() {
+  const el=$('petActor');
+  el.classList.remove('tracking');
+  el.style.removeProperty('--look');
+  el.style.removeProperty('--lookY');
+}
+function reactToTap(el) {
+  if (winkNext) {
+    animate(el.firstElementChild, [
+      {transform:'none'},
+      {transform:'translateY(4%) scale(1.09,.9)'},
+      {transform:'translateY(-13%) rotate(-12deg) scale(.96,1.08)'},
+      {transform:'translateY(1%) rotate(5deg) scale(1.04,.96)'},
+      {transform:'none'},
+    ],650,'ease-in-out');
+    expression('wink',640);
+  } else {
+    bounce();
+    expression('joy',620);
+  }
+  winkNext=!winkNext;
+  specks(el.getBoundingClientRect(),'heart');
+}
 function clearCarry() {
+  releaseGaze();
   carry?.art.remove();
   carry?.target?.classList.remove('petTarget');
   carry = null;
@@ -92,7 +124,6 @@ export function resetPosition() {
   const el=$('petActor');
   el.style.removeProperty('animation-play-state');
   el.style.removeProperty('transform');
-  el.style.removeProperty('--look');
 }
 
 // Motion follows a damped spring while held and carries release velocity.
@@ -119,8 +150,9 @@ function step(now) {
   const dx=x.goal-x.pos, dy=y.goal-y.pos;
   const angle=Math.atan2(dy,dx);
   const stretch=1+Math.min(reduced.matches ? .05 : .42, Math.hypot(dx,dy)/d.size*.65);
-  el.style.setProperty('--look',clamp(dx*.09,-4,4)+'px');
-  el.style.transform=`translate(${x.pos}px,${y.pos}px) rotate(${angle}rad) scale(${stretch},${1/Math.sqrt(stretch)}) rotate(${-angle}rad)`;
+  if (d.moved) lookAt(dx*.12,dy*.1);
+  const tilt=reduced.matches?0:clamp(x.v/d.size*2,-11,11);
+  el.style.transform=`translate(${x.pos}px,${y.pos}px) rotate(${angle}rad) scale(${stretch},${1/Math.sqrt(stretch)}) rotate(${-angle}rad) rotate(${tilt}deg)`;
   if (d.released && (reduced.matches || Math.hypot(dx,dy)+Math.hypot(x.v,y.v)*.05<.8 || now-d.released>1250)) {
     resetPosition();
     return;
@@ -148,6 +180,10 @@ function aim(e) {
   c.art.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-64%)`;
   if (Math.hypot(e.clientX-c.x,e.clientY-c.y)<6*S && !c.moved) return;
   c.moved=true;
+  if (c.food) {
+    const r=c.actorRect;
+    lookAt(((e.clientX-r.left)/r.width-.5)*8,((e.clientY-r.top)/r.height-.56)*7);
+  }
   const hit=document.elementFromPoint(e.clientX,e.clientY);
   let target=hit?.closest(c.food?'#petActor':'[data-pot]');
   if (target && !c.food && getPet().pots[+target.dataset.pot]) target=null;
@@ -173,6 +209,7 @@ export function bindTouch({drop,exit,toast}) {
       document.body.append(art);
       carry={id:e.pointerId,food,crop,art,x:e.clientX,y:e.clientY};
       box.classList.add('carrying');
+      if (food) carry.actorRect=el.getBoundingClientRect();
       box.setPointerCapture(e.pointerId);
       aim(e);
     } else if (el.contains(e.target)) pickUp(e);
@@ -202,9 +239,7 @@ export function bindTouch({drop,exit,toast}) {
       const d=held;
       if (!d.moved) {
         resetPosition();
-        bounce();
-        expression('joy',620);
-        specks(el.getBoundingClientRect(),'heart');
+        reactToTap(el);
       } else {
         d.x.goal=d.y.goal=0;
         d.released=performance.now();
