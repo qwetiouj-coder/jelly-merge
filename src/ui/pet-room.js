@@ -27,7 +27,7 @@ function piece(id,point) {
   const {name,width}=furniture[id];
   const depth=id==='rug'?1:Math.round(point.y)+2;
   return `<img draggable="false" alt="${name}" class="roomPiece" data-piece="${id}" src="assets/room-${id}.webp"
-    style="width:${width}%;left:${point.x}%;top:${point.y}%;z-index:${depth}">`;
+    style="width:${width}%;left:${point.x}%;top:${point.y}%;--depth:${point.y}cqh;z-index:${depth}">`;
 }
 
 export function paintRoom(p,editing,preview) {
@@ -105,6 +105,7 @@ export function bindRoom(drop,refresh) {
       d.ghost=document.createElement('img');
       d.ghost.src='assets/room-'+d.id+'.webp';
       d.ghost.className='roomGhost';
+      d.ghost.dataset.piece=d.id;
       d.ghost.style.width=d.bounds.width*item.width/100+'px';
       document.body.append(d.ghost);
       host.classList.add('carrying');
@@ -114,6 +115,7 @@ export function bindRoom(drop,refresh) {
     const x=clamp(100*(e.clientX+d.dx-b.left)/b.width,edge,100-edge);
     const y=clamp(100*(e.clientY+d.dy-b.top)/b.height,d.id==='rug'?54:16,95);
     d.point={x,y};
+    if (d.id==='rug') d.ghost.style.setProperty('--depth',y*b.height/100+'px');
     d.inside=e.clientY<b.bottom && e.clientY>b.top-b.width*.42 && e.clientX>=b.left && e.clientX<=b.right;
     const left=d.inside?b.left+x*b.width/100:e.clientX;
     const top=d.inside?b.top+y*b.height/100:e.clientY;

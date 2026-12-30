@@ -119,7 +119,7 @@ export function portrait(p, hungry = false) {
   const [light,dark] = colors[p.color];
   const fit = shapes[p.shape];
   const y = fit.top;
-  const raised = p.outfit ? 'translate(0 5) translate(80 0) scale(.91 .80) translate(-80 0)' : '';
+  const raised = p.outfit ? 'translate(80 67.4) scale(.88) translate(-80 -78)' : '';
   const offset = p.outfit ? y*.35 : y*.48;
   const width = p.wings ? 224 : p.hat===14 || p.hand ? 202 : 178;
   const arm = (right) => {

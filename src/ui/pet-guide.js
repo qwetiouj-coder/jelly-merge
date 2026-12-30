@@ -1,13 +1,14 @@
 import { $ } from '../core/viewport.js';
 import { guideHand } from '../core/guide.js';
-import { readValue, saveValue, reduced, diamonds, getPet } from '../core/storage.js';
-import { condition, plantStage } from '../core/pet.js';
+import { readValue, saveValue, reduced, diamonds } from '../core/storage.js';
+import { condition, plantStage, side } from '../core/pet.js';
 import { ownsRoomItem } from '../core/room.js';
 
 // Persist lessons, not purchases. The active target is always derived from
 // the actual inventory and visible panel, including after a reload.
 const key = 'jelly.pet.guide.v2';
 let phase = readValue(key,'hello');
+if (typeof phase!=='string') phase='hello';
 let target, destination, hint;
 let appearanceStep=0;
 const choices=['shape','color','hair','eyes'];
@@ -24,14 +25,15 @@ export function guideEvent(action,value) {
   else if (action==='guide') next='hello';
   else if (phase!=='done') {
     if (action==='saved' && ['room','walls','floor','save'].includes(phase)) next='done';
-    else if (action==='feed' && ['hello','move','care'].includes(phase)) next='seed';
+    else if (action==='plant' && phase==='care') next='grow'+value;
+    else if (action==='pick' && phase==='grow'+value) next='meal';
+    else if (action==='feed' && phase==='meal') next='seed';
     else if (action==='drag' && ['hello','move'].includes(phase)) next='care';
     else if (action==='play' && phase==='hello') next='move';
     else if (action==='garden' && ['hello','move'].includes(phase)) next='care';
     else if (['bought','cancel'].includes(action)) {
-      if (value.type==='seed' && ['care','seed'].includes(phase)) {
-        next=phase==='care' && action==='bought' && condition(getPet()).full<100 ? 'care' : 'dress';
-      } else if (value.type==='wear' && phase==='dress') next='room';
+      if (value.type==='seed' && phase==='seed') next='dress';
+      else if (value.type==='wear' && phase==='dress') next='room';
       else if (value.type==='decor') {
         if (phase==='room' && (value.point || action==='cancel')) next='walls';
         else if (phase==='walls' && value.key.startsWith('wall')) next='floor';
@@ -44,7 +46,7 @@ export function guideEvent(action,value) {
   if (phase===next) return;
   phase=next;
   saveValue(key,phase);
-  return action==='saved';
+  return action==='saved' || action==='feed';
 }
 
 function shopLesson(panel,tab,dress) {
@@ -92,22 +94,41 @@ function lesson(p,panel,pending,tab) {
   }
   if (phase==='seed' || phase==='dress') return shopLesson(panel,tab,phase==='dress');
   if (['room','walls','floor','save'].includes(phase)) return ['Обустроим комнату! Нажми «Окружение»',dock('place')];
-  const full = condition(p).full===100;
-  const food = p.food.findIndex(Boolean);
-  if (!full && food>=0) {
-    if (panel!=='food') return ['Покорми меня! Нажми «Еда»',dock('food')];
-    return ['Перетащи овощ ко мне',`[data-feed="${food}"]`,'#petActor'];
+  return gardenLesson(p,panel,tab);
+}
+
+// Follow the pot the player actually planted, including after a reload.
+// A stocked pantry or full belly must never stand in for planting a seed.
+function gardenLesson(p,panel,tab) {
+  const food=p.food.findIndex(Boolean);
+  if (phase==='meal' && food>=0) {
+    const full=condition(p).full===100;
+    if (panel!=='food') return [full?'Посмотрим урожай! Нажми «Еда»':'Покорми меня! Нажми «Еда»',dock('food')];
+    return [full?'Я сыт! Перетащи овощ для пробы, он останется у тебя':'Перетащи овощ ко мне',
+      `[data-feed="${food}"]`,'#petActor'];
   }
   const now=Date.now();
-  const stages=p.pots.map(pot=>plantStage(pot,now));
+  const stages=p.pots.slice(0,p.rows*side).map(pot=>plantStage(pot,now));
   const seed=p.seeds.findIndex(Boolean);
-  if (full || (seed<0 && stages.every(n=>n<0))) return shopLesson(panel,tab,false);
-  if (panel!=='garden') return ['Вырастим овощ! Нажми «Грядка»',dock('garden')];
-  const pot = i => `[data-pot="${i}"]`;
-  if (stages.includes(3)) return ['Собери урожай!',pot(stages.indexOf(3))];
-  if (stages.includes(0)) return ['Нажми на лейку',pot(stages.indexOf(0))+' em'];
-  if (stages.some(n=>n>0)) return ['Овощ растёт 20 секунд. Подождём!',null];
-  return ['Перетащи семена в горшок',`[data-seed="${seed}"]`,pot(stages.indexOf(-1))];
+  const empty=stages.indexOf(-1);
+  const pot=i=>`[data-pot="${i}"]`;
+  let index=phase.startsWith('grow') ? +phase.slice(4) : -1;
+  if (!(stages[index]>=0)) {
+    if (empty>=0) {
+      if (seed<0) {
+        if (!diamonds() && panel!=='shop') return ['Для семян нужен алмаз. Получи его за уровень!', '#petBack'];
+        return shopLesson(panel,tab,false);
+      }
+      if (panel!=='garden') return ['Посадим семечко! Нажми «Грядка»',dock('garden')];
+      return ['Перетащи семена в пустой горшок',`[data-seed="${seed}"]`,pot(empty)];
+    }
+    // Clear one occupied pot first. Picking this old crop is not the lesson.
+    index=[3,0,2,1].map(n=>stages.indexOf(n)).find(i=>i>=0);
+  }
+  if (panel!=='garden') return ['Проверим росток! Нажми «Грядка»',dock('garden')];
+  if (stages[index]===3) return ['Собери урожай!',pot(index)];
+  if (stages[index]===0) return ['Нажми на лейку',pot(index)+' em'];
+  return ['Овощ растёт 20 секунд. Подождём!',null];
 }
 
 let frame, speechTimer;

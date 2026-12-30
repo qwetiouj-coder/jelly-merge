@@ -20,7 +20,7 @@ function blob(v,x,y) {
   b.age=20;
   return b;
 }
-const {winterTick,winterTurn,restoreWinter}=await import('../src/physics/winter.js');
+const {winterTick,winterTurn,restoreWinter,stick}=await import('../src/physics/winter.js');
 const {cloudContact}=await import('../src/physics/cloud.js');
 const {spaceTick}=await import('../src/physics/space.js');
 const {bindInput}=await import('../src/play/input.js');
@@ -35,6 +35,25 @@ for(let mode=67;mode<=72;mode++){
   for(let i=0;i<55;i++) tick();
   assert.ok(s.items.every(j=>Number.isFinite(j.y)&&j.hard));
 }
+// A compressed toffee cluster from a landing after a merge. Even old
+// saves with short bonds must settle without throwing or breaking candy.
+empty(70);
+const cluster=[[128,187,552],[16,118,557],[16,197,624],[2,136,519],[4,243,596],[4,144,606,'cane']];
+for(const [v,x,y,shape] of cluster) {
+  const j=createBlob(x,y,v,false,shape);
+  addBody(j,(564-y)*.058,(x-173)*.058);
+}
+for(const [a,b] of [[0,1],[0,2],[0,3],[0,4],[0,5],[1,3],[1,5],[2,4],[2,5]]) {
+  stick(s.items[a],s.items[b]);
+}
+s.winter.links[0].length=69;
+restoreWinter();
+assert.ok(s.winter.links[0].length>=s.items[0].r+s.items[1].r);
+for(let t=0;t<360 && !s.resting;t++) tick();
+assert.ok(s.resting);
+assert.equal(s.items.length,cluster.length);
+assert.ok(s.winter.links.length>=9);
+
 empty(72);
 const old=createBlob(130,300,4);
 old.hard=false;
