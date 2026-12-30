@@ -257,7 +257,7 @@ async function run() {
   const available = () => get('nodes').children.filter((b) => !b.disabled).length;
   assert.equal(bestFor(0), 0);
   assert.equal(storage.get('jbest'), '10482');
-  assert.deepEqual(player.stock, [0, 2, 3]);
+  assert.deepEqual(player.stock, process.argv.includes('--preview') ? [3, 3, 3] : [0, 2, 3]);
   assert.ok(Math.abs((innerWidth - (W - 2 * (L - 2)) * S) / 2 - 4) < 0.001);
   const canvas = get('c');
   function pointer(name, x, y) {
@@ -1044,8 +1044,8 @@ async function run() {
     const { beginUltra } = await import('../src/play/endless.js');
     const goals = Array.from({ length: 72 }, (_, i) => goal(i + 1));
     assert.ok(goals.every(n => Number.isInteger(n) && n > 0));
-    assert.deepEqual(goals.slice(0, 5), [6500, 7500, 8500, 9500, 10500]);
-    assert.deepEqual([9, 18, 32, 53].map(goal), [19500, 17500, 2048, 2048]);
+    assert.deepEqual(goals.slice(0, 5), [3500, 5000, 6500, 8000, 9500]);
+    assert.deepEqual([6, 9, 18, 28, 32, 53].map(goal), [11000, 19500, 17500, 13000, 2048, 2048]);
     const sorted = values => values.slice().sort((a, b) => a - b);
     const starter = [2, 2, 4, 4, 8, 8, 16, 16, 32, 32];
     const endlessBag = [2,2,4,4,4,8,8,8,16,16,32];

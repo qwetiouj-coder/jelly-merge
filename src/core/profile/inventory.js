@@ -11,7 +11,7 @@ export const tools = [
 export const levelTool = level => tools.find(t => level === t.level || level === t.level + 10);
 
 export function createInventory({ readValue, saveValue, storageKey }, player) {
-  const inventory = readValue('jtools', null, true);
+  const inventory = readValue('jtools', null);
   const savedTools = inventory?.stock ?? inventory;
   const receipts = inventory?.stock ? inventory : { day: 0, claims: 0, gifts: 0, medals: 0 };
   player.stock = savedTools ? [savedTools[0], savedTools[1], savedTools[2] ?? 3] : [3, 3, 3];

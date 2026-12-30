@@ -4,7 +4,7 @@ import { advanceMilestone } from '../core/balance.js';
 import { Mode } from '../core/modes.js';
 import { FPS, STEP, session, time } from '../core/state.js';
 import { saveNotice, saveWarning } from '../core/save-status.js';
-import { addScore, flushProfile, runDB, stockChanges, testMap } from '../core/storage.js';
+import { addScore, flushProfile, runDB, stockChanges, slot } from '../core/storage.js';
 import { extra, useWidth, L, W } from '../core/viewport.js';
 import { spaceFirst, lastLevel } from '../core/cloud.js';
 import { ledges } from '../core/rules.js';
@@ -14,7 +14,6 @@ import { reset } from './session.js';
 
 // IndexedDB preserves the shared references between particles, soft links,
 // suspended blobs and level mechanisms. Recreate listeners and caches on load.
-const slot = testMap ? 'preview' : 'release';
 const backup = slot + '.backup';
 const mechanisms = ['rotor','shelves','sides','float','stones','wedges','bridge','snapTime','wild'];
 let db = runDB, current, previous, revision = 0, latest = backup;

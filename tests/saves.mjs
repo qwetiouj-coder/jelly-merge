@@ -5,7 +5,7 @@ import { setupBrowser } from './helpers/browser.mjs';
 
 const { node, values } = setupBrowser();
 const runs = new Map();
-const runCount = () => ['preview','preview.backup'].filter(key=>runs.has(key)).length;
+const runCount = () => ['preview.v2','preview.v2.backup'].filter(key=>runs.has(key)).length;
 let abort = false;
 const db = {
   transaction() {
@@ -32,6 +32,23 @@ globalThis.indexedDB = {
     return req;
   },
 };
+// The release page also cleans old preview records, even if the player
+// never opens another test build. Neither profile may inherit the other.
+for (const key of ['preview','preview.backup','preview.profile','release','release.backup'])
+  runs.set(key, {revision: 99, values: { wins: '[1,2]' }});
+values.set('jelly.preview.wins','[1,2]');
+values.set('jelly.preview.jelly.endless.gems.backup','{"total":60,"run":"old","paid":30}');
+values.set('jelly.campaign.v1','3');
+values.set('jelly.endless.gems','{"total":2,"run":"real","paid":1}');
+node.dataset.openLevels = undefined;
+const real = await import('../src/core/storage.js?migration');
+assert.equal(real.player.completed,3);
+assert.equal(real.diamonds(),32);
+assert.ok(![...values.keys()].some(key=>key.startsWith('jelly.preview.')));
+assert.ok(![...runs.keys()].some(key=>key.startsWith('preview')));
+assert.ok(runs.has('release') && runs.has('release.backup'));
+assert.equal(values.get('jelly.test.v2.migrated'),'1');
+node.dataset.openLevels = 'all';
 const cp = await import('../src/play/checkpoint.js');
 const {session:s, screen, time} = await import('../src/core/state.js');
 const {releaseWorld,reset,tick} = await import('../src/play/session.js');
@@ -39,6 +56,9 @@ const {launch} = await import('../src/play/shots.js');
 const {winterTurn} = await import('../src/physics/winter.js');
 const storage = await import('../src/core/storage.js');
 const {lastLevel} = await import('../src/core/cloud.js');
+assert.equal(storage.player.completed,0);
+assert.equal(storage.diamonds(),0);
+assert.equal(storage.campaignStats().total,0);
 screen.page = '';
 async function load(){
   cp.loadCheckpoint(()=>{});
@@ -90,7 +110,7 @@ delete old.revision;
 delete old.state.playTicks;
 delete old.state.boostersUsed;
 runs.clear();
-runs.set('preview',old);
+runs.set('preview.v2',old);
 await load();
 assert.ok(cp.restoreCheckpoint());
 assert.equal(s.mode,lastLevel);
@@ -131,9 +151,9 @@ s.finishing=true;
 cp.autoSave(performance.now());
 assert.equal(runCount(),0);
 storage.completeLevel(1);
-values.set('jelly.preview.wins','{');
+values.set('jelly.test.v2.wins','{');
 assert.deepEqual(storage.readValue('wins',[]),[1]);
-values.set('jelly.preview.jtools','[]');
+values.set('jelly.test.v2.jtools','[]');
 assert.deepEqual(storage.readValue('jtools',[]),storage.player.stock);
 assert.ok(!values.has('jtools'));
 // The release profile must never pick up an arbitrary preview victory.
@@ -143,7 +163,7 @@ const release=await import('../src/core/storage.js?release');
 assert.equal(release.player.completed,4);
 assert.ok(!release.cleared(5));
 assert.equal(values.get('jelly.campaign.v1.backup'),'4');
-assert.equal(values.get('jelly.preview.wins'),'[1]');
+assert.equal(values.get('jelly.test.v2.wins'),'[1]');
 const {createBlob,addBody}=await import('../src/physics/blobs.js');
 const {updateGuide}=await import('../src/play/shots.js');
 for(const mode of [0,7,51,66,70]){
