@@ -31,10 +31,10 @@ body:has(.withPet){background:#9cd7e7}
   background-size:100% 90%;background-position:center top;background-repeat:no-repeat}
 #petView:before{content:'';position:absolute;inset:0;
   background:linear-gradient(#fff4d8c9,#fffae700 20%),radial-gradient(ellipse at 50% 46%,#fff5df56,transparent 58%)}
-.place0{background:#b1e7e5 url(../../assets/pet-bedroom.webp?v=2)}
-.place1{background:#ffceb6 url(../../assets/pet-playroom.webp?v=2)}
-.place2{background:#bdb4f6 url(../../assets/pet-stars.webp?v=2)}
-.place3{background:#ffcfb3 url(../../assets/pet-hearth.webp?v=2)}
+.place0{background:#b1e7e5 url(../../assets/pet-bedroom.webp?v=3)}
+.place1{background:#ffceb6 url(../../assets/pet-playroom.webp?v=3)}
+.place2{background:#bdb4f6 url(../../assets/pet-stars.webp?v=3)}
+.place3{background:#ffcfb3 url(../../assets/pet-hearth.webp?v=3)}
 @media(min-aspect-ratio:3/4){
   #petView{width:100%;height:100%}
   body:has(.withPet){background:linear-gradient(180deg,#784681,#b6708f)}
