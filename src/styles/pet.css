@@ -292,3 +292,23 @@ html[data-motion=full] #petActor .petWings{transform-origin:80px 84px;animation:
 @keyframes petMunch{50%{transform:translateY(3%) scale(1.06,.92)}}
 @keyframes petPaw{40%{transform:rotate(118deg)}70%{transform:rotate(88deg)}}
 @keyframes petFlutter{50%{transform:scale(.91,1.08)}}
+
+/* The collar stays on the body while the free edge trails its movement. */
+html[data-motion=full] :is(#petActor,#petHome) .petFabric{
+  transform-origin:80px 107px;
+  animation:petHem var(--beat) .18s ease-in-out infinite;
+  rotate:var(--hem-tilt,0deg)
+}
+html[data-motion=full] #petActor:is([data-emotion="joy"],[data-emotion="wink"],[data-emotion="chew"]) .petFabric{
+  animation:petHemBounce .63s ease-out
+}
+@keyframes petHem{
+  0%,100%{transform:skewX(-2deg) scale(1.01,.97)}
+  39%{transform:skewX(1deg) scale(.99,1.05)}
+  69%{transform:skewX(2deg) scale(1.01,.99)}
+}
+@keyframes petHemBounce{
+  22%{transform:scale(1.035,.9)}
+  52%{transform:skewX(-4deg) scale(.985,1.085)}
+  76%{transform:skewX(2deg) scale(1.015,.965)}
+}
