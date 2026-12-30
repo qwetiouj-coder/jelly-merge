@@ -1,0 +1,34 @@
+// Floor coordinates are percentages of the walkable area. The y coordinate
+// marks the foot of a piece so depth ordering survives changes in aspect ratio.
+export const furniture = {
+  bed:   {name:'Кровать', cost:8, width:54, x:30, y:42},
+  stand: {name:'Тумбочка', cost:5, width:24, x:78, y:37},
+  rug:   {name:'Коврик', cost:3, width:58, x:51, y:88},
+};
+export const finishes = {
+  wall:[['Ромашки',0],['Сердечки',5],['Сирень',5]],
+  floor:[['Медовый дуб',0],['Орех',4],['Светлый ясень',4]],
+};
+export function roomCost(id) {
+  if (Object.hasOwn(furniture,id)) return furniture[id].cost;
+  const match=/^(wall|floor)([0-2])$/.exec(id);
+  return match && finishes[match[1]][+match[2]][1];
+}
+export const ownsRoomItem=(p,id)=>roomCost(id)===0 || p.owned.includes('room:'+id);
+export function roomDraft(p) {
+  const {wall=0,floor=0,pieces={}}=p.room || {};
+  return {wall,floor,pieces:{...pieces}};
+}
+export function validRoom(room,p) {
+  if (!room || !room.pieces || typeof room.pieces!=='object' || Array.isArray(room.pieces)) return false;
+  for (const key of ['wall','floor']) {
+    const n=room[key];
+    if (!Number.isInteger(n) || !finishes[key][n] || !ownsRoomItem(p,key+n)) return false;
+  }
+  return Object.entries(room.pieces).every(([id,a])=>{
+    if (!Object.hasOwn(furniture,id) || !ownsRoomItem(p,id) || !a) return false;
+    const edge=furniture[id].width/2;
+    return Number.isFinite(a.x) && a.x>=edge && a.x<=100-edge &&
+      Number.isFinite(a.y) && a.y>=(id==='rug'?54:16) && a.y<=95;
+  });
+}
