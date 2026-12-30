@@ -199,7 +199,14 @@ function ask(action,title,cost) {
 function drop(food,crop,button,point) {
   $('petToast').hidden=true;
   if (food) {
-    if (condition(getPet()).full>=100) return say('Я уже сыт!');
+    if (condition(getPet()).full>=100) {
+      if (guideEvent('feed')) {
+        petSound('pick');
+        bounce();
+        drawPanel();
+      } else say('Я уже сыт!');
+      return;
+    }
     if (!commit({type:'feed',index:crop})) return;
     guideEvent('feed');
     drawPanel();
@@ -209,6 +216,7 @@ function drop(food,crop,button,point) {
   }
   const index=Number(button.dataset.pot);
   if (!commit({type:'plant',index,crop})) return;
+  guideEvent('plant',index);
   plantDust(button.getBoundingClientRect());
   drawPanel();
 }
@@ -219,6 +227,7 @@ function potClick(index,button) {
   if (stage===1 || stage===2) return toast('Растёт · '+crops[pot.crop].name);
   const type = stage===0?'water':'pick';
   if (!commit({type,index})) return;
+  if (type==='pick') guideEvent('pick',index);
   const rect = button.getBoundingClientRect();
   drawPanel();
   petSound(type);

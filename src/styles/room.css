@@ -1,15 +1,29 @@
-#petView.customRoom{isolation:isolate;overflow:hidden;background:#ffdea5}
+#petView.customRoom{isolation:isolate;overflow:hidden;background:#ffdea5;container-type:size}
 #petView.customRoom:before{display:none}
-.roomWall,.roomFloor,.roomWood{position:absolute;inset:0;background-size:100% 100%}
-.roomWall{bottom:36%}
+.roomWall,.roomFloor,.roomWood{position:absolute;inset:0;background-size:cover}
+/* Scale the window uniformly. Only the wallpaper margins may be cropped.
+   Paint the skirting from the bottom strip, independently of that crop. */
+.roomWall{bottom:36%;background-position:center 20%;background-repeat:repeat-x;
+  background-size:clamp(78cqw,56cqh,100cqw) auto}
+.roomWall:after{content:'';position:absolute;inset:auto 0 0;height:5.7cqw;background-image:inherit;
+  background-size:100% auto;background-position:center bottom}
+.roomWood{background-position:center top}
+@container (aspect-ratio > 7/8) {
+  .roomWall{background-position:center 38%}
+}
+@container (aspect-ratio < 1/2) {
+  .roomWall{background-size:cover}
+}
 .wall0,.wall2{background-image:url(../../assets/room-sky.webp)}
 .wall1{background-image:url(../../assets/room-peach.webp)}
 .wall2{filter:hue-rotate(60deg) saturate(1.25)}
-.roomFloor{top:64%;isolation:isolate}
+.roomFloor{top:64%;isolation:isolate;container-type:size}
 .roomWood,.roomIcon:is(.floor0,.floor1,.floor2){background-image:url(../../assets/room-oak.webp)}
 .floor1{filter:brightness(.63) saturate(.78) hue-rotate(-12deg)}
 .floor2{filter:saturate(.28) brightness(1.22)}
 .roomPiece{position:absolute;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
+/* Keep the entire rug on the floor, including in the shorter editor. */
+:is(.roomPiece,.roomGhost)[data-piece=rug]{--ratio:1.75;aspect-ratio:var(--ratio);max-width:calc(var(--depth)*var(--ratio))}
 .roomPiece[data-piece=rug]{filter:drop-shadow(0 .6cqw .65cqw #77331438)}
 .roomGhost{position:fixed;left:0;top:0;z-index:15;pointer-events:none;filter:drop-shadow(0 2cqw 1.8cqw #67301d60)}
 .roomTarget{position:absolute;left:46%;top:79%;width:8%;height:13%;border-radius:50%;pointer-events:none;z-index:120}

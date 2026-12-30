@@ -68,6 +68,16 @@ function linked(links, a, b) {
   return index.owners.get(a)?.has(b) || index.owners.get(b)?.has(a);
 }
 
+// Do not trap a new candy inside its neighbour at the depth of the impact.
+// A cane is a compound body, so allow its hook to sit closer to the centre.
+function tuneBond(link) {
+  const a=link.bodyA.owner, b=link.bodyB.owner;
+  const radius=j=>j.r*(j.shape==='cane' ? .8 : 1);
+  link.length=clamp(link.length,radius(a)+radius(b),a.r+b.r);
+  link.stiffness=.22;
+  link.damping=.45;
+}
+
 export function stick(a,b) {
   if (!a || !b || a===b || a.gone || b.gone || (a.v===b.v && !a.gift && !b.gift)) return;
   const links = s.winter.links;
@@ -79,6 +89,7 @@ export function stick(a,b) {
   }
   const link=Constraint.create({bodyA,bodyB,
     length:a.hard && b.hard ? Math.min(Math.sqrt(best),a.r+b.r) : (bodyA.circleRadius+bodyB.circleRadius)*.82, stiffness:.62,damping:.22});
+  if (a.hard && b.hard) tuneBond(link);
   links.push(link);
   Composite.add(s.engine.world,link);
 }
@@ -115,6 +126,15 @@ export function winterTurn(a, b) {
 
 export function winterTick() {
   const w = s.winter;
+  // Dissipate rolling and rebound energy only after the pair lands.
+  // Before contact the launch must follow the same path as the aim preview.
+  if (w.sticky && !s.resting) {
+    for (const j of s.items) {
+      if (j.firstHit===undefined && j.shotId) continue;
+      j.hub.frictionAir=.075;
+      j.hub.restitution=.12;
+    }
+  }
   if (w.dropDelay > 0) w.dropDelay--;
   if (w.pendingGifts && !w.dropDelay) {
     wakePile();
@@ -196,4 +216,5 @@ export function restoreWinter() {
     for (const link of old) stick(link.bodyA.owner,link.bodyB.owner);
     if (s.current && s.twin) aimPair((s.current.x+s.twin.x)/2);
   }
+  if (w.sticky) for (const link of w.links) tuneBond(link);
 }
