@@ -1,3 +1,5 @@
+import { portrait } from '../render/pet.js';
+import { initialLook } from '../core/pet.js';
 import { showFinale } from './finale.js';
 import { setFlame } from './streak.js';
 import { diamondIcon, drawSkin } from './shop.js';
@@ -195,6 +197,11 @@ export function finish(result) {
   if (!session.won) return;
   showPrizes(session.ultra);
   showUnlocks(session.ultra);
+  if (session.mode === 1 && session.ultra.firstWin) {
+    $('unlocked').innerHTML = portrait(initialLook) +
+      '<div>Уровень 2 и блобик открыты!<br>На карте проведи вправо.</div>';
+    $('unlocked').hidden = false;
+  }
   prizeSound();
   $('advance').hidden = false;
   ($('advance').firstElementChild || $('advance')).textContent =

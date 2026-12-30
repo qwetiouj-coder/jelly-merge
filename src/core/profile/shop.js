@@ -1,3 +1,4 @@
+import { petAction } from '../pet.js';
 import { products, isExtraSkin, isEffect, jewels, glitter } from '../catalog.js';
 import { clouds, winter, lastLevel } from '../cloud.js';
 
@@ -42,7 +43,18 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     const product = products.find(item => item.id === id);
     orders = readValue(shopKey, orders);
     if (!product || owns(id) || diamonds() < product.price) return false;
-    const next = {spent: orders.spent + product.price, owned: [...orders.owned, id]};
+    const next = {...orders, spent: orders.spent + product.price, owned: [...orders.owned, id]};
+    if (!saveValue(shopKey, next)) return false;
+    orders = next;
+    return true;
+  }
+  function getPet() { return orders.pet; }
+  function updatePet(action) {
+    if (!stars(1)) return false;
+    orders = readValue(shopKey, orders);
+    const change = petAction(orders.pet, action);
+    if (!change || change.cost > diamonds()) return false;
+    const next = {...orders, spent:orders.spent + change.cost, pet:change.pet};
     if (!saveValue(shopKey, next)) return false;
     orders = next;
     return true;
@@ -90,6 +102,6 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     if (key === storageKey(shopKey)) orders = readValue(shopKey, orders);
   }
 
-  return { diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
+  return { getPet, updatePet, diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
     skinUnlocked, cosmicUnlocked, candyUnlocked, refreshOrders };
 }

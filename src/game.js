@@ -42,6 +42,11 @@ function loop(now) {
   }
   acc += Math.min(66, now - prev);
   prev = now;
+  if (screen.page === 'pet') {
+    acc = 0;
+    lastMenu = null;
+    return;
+  }
   if (screen.page) {
     time.now += acc / 1000;
     acc = 0;

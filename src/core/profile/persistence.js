@@ -1,3 +1,4 @@
+import { validPet } from '../pet.js';
 import { saveNotice, saveWarning } from '../save-status.js';
 import { lastLevel } from '../cloud.js';
 import { chapters, chapterSize } from '../chapters.js';
@@ -16,7 +17,8 @@ function validValue(key, value) {
     case 'jelly.endless.gems':
       return validCount(value?.total) && validCount(value.paid) && typeof value.run === 'string';
     case 'jelly.shop.v1':
-      return validCount(value?.spent) && Array.isArray(value.owned) && value.owned.every(id => typeof id === 'string');
+      return validCount(value?.spent) && Array.isArray(value.owned) && value.owned.every(id => typeof id === 'string') &&
+        (value.pet === undefined || validPet(value.pet));
     case 'jtools':
       if (Array.isArray(value)) return [2,3].includes(value.length) && value.every(validCount);
       return Array.isArray(value?.stock) && value.stock.length === 3 && value.stock.every(validCount) &&
