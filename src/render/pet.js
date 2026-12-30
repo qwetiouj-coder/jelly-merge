@@ -39,9 +39,17 @@ function party(i,x,y,w,h) {
   </svg>`;
 }
 
+function dragon(part,x,y,w,h) {
+  return `<image href="assets/dragon-${part}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+}
+
 function head(p,fit) {
   const {crown} = fit;
   const hat = p.hat || 0;
+  if (hat===15) {
+    const w=crown+22;
+    return dragon('hat',80-w/2,-24,w,80);
+  }
   if (hat===13) return party(1,80-(crown+18)/2,-22,crown+18,75);
   if (hat===14) return party(3,80-crown*.46,-46,crown*.92,94);
   let hair = '';
@@ -77,6 +85,10 @@ function head(p,fit) {
 // Each sprite includes both curved sides, the collar and the hem.
 function wardrobe(p,fit) {
   if (!p.outfit) return '';
+  if (p.outfit===11) {
+    const width=fit.waist+10;
+    return `<g class="petFabric">${dragon('suit',80-width/2,96+fit.top*.32,width,49-fit.top*.32)}</g>`;
+  }
   const i = p.outfit-1;
   const scarf = i>=1 && i<=3;
   const dress = i>=4 && i<=7;
@@ -136,7 +148,7 @@ export function portrait(p, hungry = false) {
         <stop stop-color="${light}"/><stop offset=".54" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
       </radialGradient>
     </defs>
-    ${p.wings ? '<g class="petWings">'+accessory(11+p.wings,-30,36,220,102)+'</g>' : ''}
+    ${p.wings ? '<g class="petWings">'+(p.wings===4 ? dragon('wings',-32,21,224,91) : accessory(11+p.wings,-30,36,220,102))+'</g>' : ''}
     <g class="petBodyMotion">
       <path d="${body}" fill="url(#IDbody)"/>
       ${wardrobe(p,fit)}

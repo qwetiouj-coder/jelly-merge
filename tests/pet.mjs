@@ -16,8 +16,12 @@ let dressed = p;
 for (const [key,list] of Object.entries(items)) {
   for (const [index,[,cost]] of list.entries()) {
     const action = {type:'wear',key,index};
+    if (cost===null) {
+      assert.equal(petAction(dressed,action),undefined);
+      dressed={...dressed,owned:[...dressed.owned,key+index]};
+    }
     const result = petAction(dressed,action);
-    assert.equal(result.cost,cost);
+    assert.equal(result.cost,cost ?? 0);
     dressed = result.pet;
     assert.ok(validPet(dressed));
     assert.equal(petAction(dressed,action).cost,0);
@@ -25,6 +29,11 @@ for (const [key,list] of Object.entries(items)) {
   assert.equal(petAction(dressed,{type:'wear',key,index:list.length}),undefined);
 }
 for (const key of Object.keys(items)) assert.equal(dressed[key],items[key].length-1);
+assert.equal(petAction(p,{type:'dragon'}),undefined);
+const complete=petAction({...p,owned:['wings4','hat15','outfit11']},{type:'dragon'});
+assert.equal(complete.cost,0);
+assert.deepEqual([complete.pet.wings,complete.pet.hat,complete.pet.outfit],[4,15,11]);
+assert.ok(validPet(complete.pet));
 const old = {...p, rows:4, pots:Array.from({length:16},(_,i)=>({crop:i%3,water:i%2 ? start : 0}))};
 for (const k of ['face','wings','hand']) delete old[k];
 assert.ok(validPet(old));

@@ -10,16 +10,26 @@ export const rowPrices = [0, 15, 30];
 export const hairNames = ['Без волос','Чубчик','Чёлка','Хвостики','Пучки','Шоколад','Кудряшки','Бантики','Иголки','Каре'];
 export const items = {
   outfit: [['Без одежды',0],['Морячок',10],['Алый шарф',12],['Синий шарф',12],['Жёлтый шарф',12],
-    ['Горошек',18],['Принцесса',25],['Кружево',20],['Листочки',22],['Кактус',24],['Рыбка',26]],
+    ['Горошек',18],['Принцесса',25],['Кружево',20],['Листочки',22],['Кактус',24],['Рыбка',26],['Дракончик',null,7]],
   hat: [['Снять',0],['Ромашка',6],['Бант',8],['Корона',18],['Кепка со звездой',12],['Кепка с сердцем',12],
     ['Помпон',15],['Ушки',15],['Носок',10],['Облачко',18],['Пират',22],['Рожки',20],['Нимб',20],
-    ['Федора',18],['Цилиндр-торт',24]],
+    ['Федора',18],['Цилиндр-торт',24],['Шапка дракончика',null,5]],
   face: [['Снять',0],['Очки',10],['Сердечки',14],['Повязка',12],['Тёмные очки',14],['Монокль',16]],
-  wings: [['Снять',0],['Фея',30],['Ангел',35],['Демон',35]],
+  wings: [['Снять',0],['Фея',30],['Ангел',35],['Демон',35],['Крылья дракона',null,3]],
   hand: [['Снять',0],['Палочка',15]],
   place: [['Спальня',0],['Игровая',20],['Звёзды',35],['Камин',25]],
   frame: [['Ваниль',0],['Ягоды',8],['Золото',16]],
 };
+export const dragonSet = {wings:4,hat:15,outfit:11};
+export const hasDragonSet = p => Object.entries(dragonSet).every(([key,i])=>p.owned.includes(key+i));
+export function withGifts(pet,dragon) {
+  if (!pet || !dragon) return pet;
+  const extra=[];
+  for (const [key,index] of Object.entries(dragonSet)) {
+    if (dragon[items[key][index][2]] && !pet.owned.includes(key+index)) extra.push(key+index);
+  }
+  return extra.length ? {...pet,owned:[...pet.owned,...extra]} : pet;
+}
 export const initialLook = {name:'Плюша',color:0,shape:0,hair:1,eyes:0};
 const validIndex = (x, length) => Number.isInteger(x) && x >= 0 && x < length;
 const count = x => Number.isSafeInteger(x) && x >= 0;
@@ -106,10 +116,14 @@ export function petAction(current, action, now = Date.now()) {
   } else if (type === 'row') {
     if (i !== p.rows || i >= side) return;
     cost = rowPrices[p.rows++];
+  } else if (type === 'dragon') {
+    if (!hasDragonSet(p)) return;
+    Object.assign(p,dragonSet);
   } else if (type === 'wear') {
     if (!Object.hasOwn(items,key) || !validIndex(i,items[key].length)) return;
     if (i && !p.owned.includes(key+i)) {
       cost = items[key][i][1];
+      if (cost===null) return; // Login gifts cannot be purchased.
       p.owned = [...p.owned,key+i];
     }
     p[key] = i;

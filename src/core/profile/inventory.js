@@ -18,7 +18,7 @@ export function createInventory({ readValue, saveValue, storageKey }, player) {
 
   function rewardHistory() {
     const { day, claims, gifts, medals } = receipts;
-    return { day, claims, gifts, medals,
+    return { day, claims, gifts, medals, dragon:{...receipts.dragon},
       lastDaily: receipts.lastDaily ?? 0, dailyStreak: receipts.dailyStreak ?? 0,
       bestStreak: receipts.bestStreak ?? 0, dailyWins: receipts.dailyWins ?? 0,
       dailyGems: receipts.dailyGems ?? 0, crystalDay: receipts.crystalDay ?? 0 };

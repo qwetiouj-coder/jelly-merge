@@ -1,10 +1,12 @@
+import { bindCompanion } from './pet-companion.js';
+import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
 import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
 import { initialLook, condition, plantStage, crops, items, rowPrices } from '../core/pet.js';
 import { homeInteracting } from './home.js';
 import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
-import { guideEvent, renderGuide } from './pet-guide.js';
+import { guideEvent, renderGuide, say } from './pet-guide.js';
 import { portrait } from '../render/pet.js';
 import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
@@ -32,7 +34,7 @@ function buddy() {
   const look = getLook(p,hungry);
   if (lastBuddy!==look) el.innerHTML = portrait(p,hungry);
   lastBuddy = look;
-  el.style.width = (10+Math.min(4,days*.5))+'cqw';
+  el.style.width = (18+Math.min(5,days*.55) + (p.wings ? 3 : 0))+'cqw';
 }
 export function syncPet() {
   clearInterval(timer);
@@ -81,7 +83,7 @@ function updateStatus() {
       $(id).setAttribute('aria-valuenow',n);
     }
     const day=$('petDay');
-    const status=stats.paused?'Рост на паузе · Покорми меня':hungry?'Хочу есть':'';
+    const status=stats.paused?'Рост на паузе':hungry?'Голоден':'';
     const label='День '+(stats.days+1);
     if (day.textContent!==label+status) {
       day.textContent=label;
@@ -138,7 +140,7 @@ function showPanel(next) {
   scroll = 0;
   resetPosition();
   drawPanel();
-  if (completed) toast('Корми меня каждый день, чтобы я рос!');
+  if (completed) say('Корми меня каждый день, чтобы я рос!');
   if (panel) animate($('petSheet'),[{transform:'translateY(25%)',opacity:0},{transform:'none',opacity:1}],220);
 }
 function canEnter() {
@@ -158,6 +160,7 @@ function enter() {
   },500);
   animate($('petRoom'),[{opacity:0},{opacity:1}],220);
   welcome();
+  if (getPet() && condition(getPet()).hungry) say('Покорми меня, пожалуйста!');
 }
 function exit() {
   if (!room()) return;
@@ -192,11 +195,12 @@ function ask(action,title,cost) {
 function drop(food,crop,button,point) {
   $('petToast').hidden=true;
   if (food) {
-    if (condition(getPet()).full>=100) return toast('Я уже сыт!');
+    if (condition(getPet()).full>=100) return say('Я уже сыт!');
     if (!commit({type:'feed',index:crop})) return;
     guideEvent('feed');
     drawPanel();
     eat(crop+2,point);
+    say('Ням-ням! Спасибо!');
     return;
   }
   const index=Number(button.dataset.pot);
@@ -213,6 +217,7 @@ function potClick(index,button) {
   if (!commit({type,index})) return;
   const rect = button.getBoundingClientRect();
   drawPanel();
+  petSound(type);
   if (type==='pick') {
     fly(pot.crop+2,rect,$('petDock').children[1].getBoundingClientRect());
     toast(crops[pot.crop].name+' · +1');
@@ -255,6 +260,11 @@ function actionClick(button) {
   else if (data.row!==undefined) {
     const index = +data.row;
     return ask({type:'row',index},'Открыть ряд '+(index+1)+'?',rowPrices[index]);
+  } else if (data.action==='dragon') {
+    if (!commit({type:'dragon'})) return;
+    scroll=0;
+    bounce();
+    petSound('hello');
   } else if (data.item!==undefined) {
     scroll=button.parentElement.scrollTop;
     const index=+data.item;
@@ -278,6 +288,7 @@ function actionClick(button) {
 
 export function bindPet(navigate) {
   page=navigate;
+  bindCompanion();
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
     const button=e.target.closest('button');
