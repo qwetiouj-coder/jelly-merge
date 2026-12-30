@@ -46,12 +46,26 @@ function parse(key, raw) {
 }
 
 export function createPersistence(testMap) {
-  const storageKey = key => testMap ? 'jelly.preview.' + key : key;
+  // A stale tab can still write the retired keys. Never read them or seed
+  // a new test account from a real player's progress.
+  const slot = testMap ? 'preview.v2' : 'release';
+  const storageKey = key => testMap ? 'jelly.test.v2.' + key : key;
+  const resetKey = 'jelly.test.v2.migrated';
+  let cleanup = false;
+  try {
+    cleanup = localStorage.getItem(resetKey) !== '1';
+    if (cleanup) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const name = localStorage.key(i);
+        if (name?.startsWith('jelly.preview.')) localStorage.removeItem(name);
+      }
+    }
+  } catch { cleanup = false; saveWarning(); }
 
   // The browser can acknowledge a localStorage write several seconds before
   // flushing it to disk. Keep a compact receipt with the game save, including
   // when victory deletes both run slots. Never restore an older balance.
-  const profileKey = testMap ? 'preview.profile' : 'release.profile';
+  const profileKey = slot + '.profile';
   const revisionKey = storageKey('jelly.profile.revision');
   const critical = new Set([...limits.keys(), 'wins', 'jtools', 'jelly.throws.v1',
     'jelly.triples.202612', 'jelly.skin.cosmic', 'jelly.shop.v1', 'jelly.endless.gems',
@@ -87,6 +101,17 @@ export function createPersistence(testMap) {
           const db = open.result;
           if (settled) return db.close();
           db.onversionchange = () => { db.close(); database = null; saveWarning(); };
+          if (cleanup) {
+            try {
+              const tx = db.transaction('runs', 'readwrite');
+              const runs = tx.objectStore('runs');
+              for (const key of ['preview', 'preview.backup', 'preview.profile']) runs.delete(key);
+              tx.oncomplete = () => {
+                try { localStorage.setItem(resetKey, '1'); } catch { saveWarning(); }
+              };
+              tx.onabort = saveWarning;
+            } catch { saveWarning(); }
+          }
           let request;
           try { request = db.transaction('runs').objectStore('runs').get(profileKey); }
           catch { db.close(); return finish(null); }
@@ -136,7 +161,7 @@ export function createPersistence(testMap) {
     });
   }
 
-  function readValue(key, fallback, legacy = false) {
+  function readValue(key, fallback) {
     const name = storageKey(key);
     try {
       const raw = localStorage.getItem(name);
@@ -156,7 +181,6 @@ export function createPersistence(testMap) {
         return recovered;
       }
       if (raw !== null || copy !== null) saveNotice('Часть сохранённых данных повреждена.');
-      if (testMap && legacy) return parse(key, localStorage.getItem(key)) ?? fallback;
     } catch { saveWarning(); }
     return fallback;
   }
@@ -176,5 +200,5 @@ export function createPersistence(testMap) {
     } catch { saveWarning(); return false; }
   }
 
-  return { readValue, saveValue, storageKey, testMap, openRuns, flushProfile };
+  return { readValue, saveValue, storageKey, testMap, slot, openRuns, flushProfile };
 }

@@ -13,11 +13,11 @@ import { createShop, levelGems } from './profile/shop.js';
 export const testMap = document.documentElement.dataset.openLevels === 'all';
 const store = createPersistence(testMap);
 export const runDB = await store.openRuns();
-export const { readValue, saveValue, flushProfile } = store;
+export const { readValue, saveValue, flushProfile, slot } = store;
 const preferences = createPreferences(store);
 export const { options, saveOptions, reduced, syncMotion } = preferences;
 
-export const player = { muted: readValue('jmute', 0, true) === 1 };
+export const player = { muted: readValue('jmute', 0) === 1 };
 const campaign = createCampaign(store, player);
 export const {
   cleared, unlocked, completeLevel, nextLevel, chapterCount, bestThrows,

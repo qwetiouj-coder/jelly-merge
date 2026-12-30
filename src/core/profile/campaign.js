@@ -4,10 +4,10 @@ import { chapterFor, chapters, chapterSize, ocean, jungle } from '../chapters.js
 
 export function createCampaign({ readValue, saveValue, testMap }, player) {
   for (const chapter of chapters) {
-    player[chapter.progress] = readValue(chapter.key, 0, chapter.legacy);
+    player[chapter.progress] = readValue(chapter.key, 0);
   }
   // The earliest jungle saves only stored a flag for winning its first level.
-  if (!player.jungleCompleted) player.jungleCompleted = readValue('jelly.jungle.1', 0, true);
+  if (!player.jungleCompleted) player.jungleCompleted = readValue('jelly.jungle.1', 0);
 
   const extraWins = new Set(testMap ? readValue('wins', []) : []);
   const nextLevel = chapter => chapter.first + player[chapter.progress];
@@ -52,7 +52,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
 
   // Legacy victories have no throw count. Give credit for the win only.
   const key = 'jelly.throws.v1';
-  const saved = readValue(key, [], true);
+  const saved = readValue(key, []);
   const throws = Array.from({ length: lastLevel }, (_, i) => cleared(i + 1) ? saved[i] ?? null : null);
   const bestThrows = mode => throws[mode - 1];
   // The wallet and region gates are derived from ratings. Preserve triples
