@@ -46,11 +46,6 @@ export function bindGestures(setChapter, returnToModes) {
       const dy = e.clientY - d.y;
       const dx = e.clientX - d.x;
       if (d.handle && Math.hypot(dx, dy) > 7 * S) suppressTap = true;
-      if (!d.handle && dx > 42*S && dx > Math.abs(dy)*1.3 && !$('petLink').hidden) {
-        suppressTap = true;
-        $('petLink').onclick();
-        return;
-      }
       if (Math.abs(dy) < 40 * S || Math.abs(dy) < Math.abs(dx)) return;
       suppressTap = true;
       if (d.handle && (d.handle === $('chapterUp')) !== (dy > 0)) return;
@@ -74,10 +69,6 @@ export function bindGestures(setChapter, returnToModes) {
   }
   let wheelAt = 0;
   addEventListener('wheel', (e) => {
-    if (screen.page === 'map' && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      if (e.deltaX < -8 && !onSky() && !$('petLink').hidden) $('petLink').onclick();
-      return;
-    }
     if (screen.page === 'map' && !$('replaceRun').open && Math.abs(e.deltaY) > 3 && performance.now() >= wheelAt) {
       wheelAt = performance.now() + 390;
       moveChapter(e.deltaY < 0);
@@ -85,7 +76,6 @@ export function bindGestures(setChapter, returnToModes) {
   });
   addEventListener('keydown', (e) => {
     if (screen.page !== 'map' || $('replaceRun').open) return;
-    if (e.key === 'ArrowLeft' && !onSky() && !$('petLink').hidden) return $('petLink').onclick();
     if (onSky() && e.key === 'Escape') return returnToModes();
     if (['ArrowUp', 'PageUp'].includes(e.key)) moveChapter(true);
     if (['ArrowDown', 'PageDown', 'Escape'].includes(e.key)) moveChapter(false);

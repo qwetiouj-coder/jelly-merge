@@ -199,7 +199,7 @@ export function finish(result) {
   showUnlocks(session.ultra);
   if (session.mode === 1 && session.ultra.firstWin) {
     $('unlocked').innerHTML = portrait(initialLook) +
-      '<div>Уровень 2 и блобик открыты!<br>На карте проведи вправо.</div>';
+      '<div>Уровень 2 и блобик открыты!<br>В главном меню проведи вправо.</div>';
     $('unlocked').hidden = false;
   }
   prizeSound();

@@ -105,7 +105,7 @@ export function bindNavigation() {
   bindMenu(play, resumeSavedGame, area => page('map', true, area), playDaily);
   bindMap(play, returnToModes, () => page('home'));
   bindResults();
-  bindPet();
+  bindPet(page);
   $('levels').onclick = () => page('map', true);
   $('infinite').onclick = () => startNew(() => play(0));
   $('mainMenu').onclick = () => {

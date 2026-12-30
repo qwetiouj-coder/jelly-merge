@@ -1,4 +1,4 @@
-import { petAction } from '../pet.js';
+import { petAction, migrateGarden } from '../pet.js';
 import { products, isExtraSkin, isEffect, jewels, glitter } from '../catalog.js';
 import { clouds, winter, lastLevel } from '../cloud.js';
 
@@ -15,7 +15,13 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   // A purchase is a single write. Reconstruct the campaign portion from the
   // existing best results, so an upgrade credits old levels without a migration.
   const shopKey = 'jelly.shop.v1';
-  let orders = readValue(shopKey, {owned: [], spent: 0});
+  function readOrders(fallback) {
+    const raw = readValue(shopKey, fallback);
+    const order = migrateGarden(raw);
+    if (order!==raw) saveValue(shopKey,order);
+    return order;
+  }
+  let orders = readOrders({owned: [], spent: 0});
   // The checkpoint may lag behind the wallet. Commit the total and the
   // highest paid milestone together so replaying a checkpoint cannot pay twice.
   const gemKey = 'jelly.endless.gems';
@@ -41,7 +47,7 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   }
   function purchase(id) {
     const product = products.find(item => item.id === id);
-    orders = readValue(shopKey, orders);
+    orders = readOrders(orders);
     if (!product || owns(id) || diamonds() < product.price) return false;
     const next = {...orders, spent: orders.spent + product.price, owned: [...orders.owned, id]};
     if (!saveValue(shopKey, next)) return false;
@@ -51,7 +57,7 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   function getPet() { return orders.pet; }
   function updatePet(action) {
     if (!stars(1)) return false;
-    orders = readValue(shopKey, orders);
+    orders = readOrders(orders);
     const change = petAction(orders.pet, action);
     if (!change || change.cost > diamonds()) return false;
     const next = {...orders, spent:orders.spent + change.cost, pet:change.pet};
@@ -99,7 +105,7 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
 
   function refreshOrders(key) {
     if (key === storageKey(gemKey)) wallet = readValue(gemKey, wallet);
-    if (key === storageKey(shopKey)) orders = readValue(shopKey, orders);
+    if (key === storageKey(shopKey)) orders = readOrders(orders);
   }
 
   return { getPet, updatePet, diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,

@@ -5,10 +5,17 @@ export const crops = [
   {name:'Помидор', price:2, nutrition:45},
   {name:'Огурец', price:2, nutrition:50},
 ];
-export const rowPrices = [0, 15, 30, 50];
+export const side = 3;
+export const rowPrices = [0, 15, 30];
+export const hairNames = ['Без волос','Чубчик','Чёлка','Хвостики','Пучки','Шоколад','Кудряшки','Бантики','Иголки','Каре'];
 export const items = {
-  outfit: [['Без одежды',0],['Морячок',10],['Шарфик',12]],
-  hat: [['Снять',0],['Ромашка',6],['Бант',8],['Корона',18]],
+  outfit: [['Без одежды',0],['Морячок',10],['Алый шарф',12],['Синий шарф',12],['Жёлтый шарф',12],
+    ['Горошек',18],['Принцесса',25],['Кружево',20],['Листочки',22],['Кактус',24],['Рыбка',26]],
+  hat: [['Снять',0],['Ромашка',6],['Бант',8],['Корона',18],['Кепка со звездой',12],['Кепка с сердцем',12],
+    ['Помпон',15],['Ушки',15],['Носок',10],['Облачко',18],['Пират',22],['Рожки',20],['Нимб',20]],
+  face: [['Снять',0],['Очки',10],['Сердечки',14],['Повязка',12]],
+  wings: [['Снять',0],['Фея',30],['Ангел',35],['Демон',35]],
+  hand: [['Снять',0],['Палочка',15]],
   place: [['Поляна',0],['Риф',20],['Космос',35]],
   frame: [['Ваниль',0],['Ягоды',8],['Золото',16]],
 };
@@ -16,14 +23,39 @@ export const initialLook = {name:'Плюша',color:0,shape:0,hair:1,eyes:0};
 const validIndex = (x, length) => Number.isInteger(x) && x >= 0 && x < length;
 const count = x => Number.isSafeInteger(x) && x >= 0;
 const validLook = p => typeof p?.name === 'string' && p.name.trim() && p.name.length <= 16 &&
-  validIndex(p.color,8) && validIndex(p.shape,4) && validIndex(p.hair,4) && validIndex(p.eyes,6);
+  validIndex(p.color,8) && validIndex(p.shape,4) && validIndex(p.hair,hairNames.length) && validIndex(p.eyes,6);
 export function validPet(p) {
+  const old = p?.pots?.length === 16;
+  const slots = old ? ['hat','outfit','place','frame'] : Object.keys(items);
   return !!validLook(p) && count(p.fed) && count(p.grown) && count(p.full) && p.full <= 100 &&
     [p.seeds,p.food].every(a => Array.isArray(a) && a.length === 3 && a.every(count)) &&
-    validIndex(p.rows-1,4) && Array.isArray(p.pots) && p.pots.length === 16 &&
+    validIndex(p.rows-1,old ? 4 : side) && Array.isArray(p.pots) && (old || p.pots.length === side*side) &&
     p.pots.every(s => s === null || (validIndex(s.crop,3) && count(s.water))) &&
     Array.isArray(p.owned) && p.owned.every(x => typeof x === 'string') &&
-    Object.keys(items).every(k => validIndex(p[k],items[k].length) && (!p[k] || p.owned.includes(k+p[k])));
+    slots.every(k => validIndex(p[k],items[k].length) && (!p[k] || p.owned.includes(k+p[k])));
+}
+
+// A legacy 4x4 purchase and its refund must be replaced in the same wallet write.
+// Keep crops in place where possible. Move overflow to another unlocked pot,
+// then credit watered crops to the pantry and dry seeds to the seed tray.
+export function migrateGarden(order) {
+  const prior = order.pet;
+  if (prior?.pots.length !== 16) return order;
+  const pet = {...prior, rows:Math.min(side,prior.rows), pots:Array(side*side).fill(null),
+    seeds:[...prior.seeds], food:[...prior.food], face:0, wings:0, hand:0};
+  const extra = [];
+  prior.pots.forEach((pot,i)=>{
+    if (!pot) return;
+    const r = Math.floor(i/4), c = i%4;
+    if (r<pet.rows && c<side) pet.pots[r*side+c] = pot;
+    else extra.push(pot);
+  });
+  for (const pot of extra) {
+    const next = pet.pots.indexOf(null);
+    if (next>=0 && next<pet.rows*side) pet.pots[next] = pot;
+    else (pot.water ? pet.food : pet.seeds)[pot.crop]++;
+  }
+  return {...order,pet,spent:Math.max(0,order.spent-(prior.rows===4 ? 50 : 0))};
 }
 
 // Growth accrues only inside the first 24 hours after a meal. Carry partial
@@ -50,7 +82,7 @@ export function petAction(current, action, now = Date.now()) {
     if (!validLook(look) || (!!current !== (type === 'edit'))) return;
     const {name,color,shape,hair,eyes} = look;
     const base = current || {fed:now, grown:0, full:70, seeds:[2,1,1], food:[0,0,0],
-      rows:1, pots:Array(16).fill(null), owned:[], hat:0, outfit:0, place:0, frame:0};
+      rows:1, pots:Array(side*side).fill(null), owned:[], face:0, wings:0, hand:0, hat:0, outfit:0, place:0, frame:0};
     return {pet:{...base,name:name.trim(),color,shape,hair,eyes}, cost};
   }
   if (!current) return;
@@ -71,7 +103,7 @@ export function petAction(current, action, now = Date.now()) {
       p.fed = now;
     }
   } else if (type === 'row') {
-    if (i !== p.rows || i >= 4) return;
+    if (i !== p.rows || i >= side) return;
     cost = rowPrices[p.rows++];
   } else if (type === 'wear') {
     if (!Object.hasOwn(items,key) || !validIndex(i,items[key].length)) return;
@@ -81,7 +113,7 @@ export function petAction(current, action, now = Date.now()) {
     }
     p[key] = i;
   } else {
-    if (!validIndex(i,p.rows*4)) return;
+    if (!validIndex(i,p.rows*side)) return;
     const pot = p.pots[i], stage = plantStage(pot,now);
     p.pots = p.pots.slice();
     if (type === 'plant' && stage === -1) {

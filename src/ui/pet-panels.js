@@ -1,4 +1,4 @@
-import { crops, items, rowPrices, growTime, plantStage, condition } from '../core/pet.js';
+import { crops, items, side, hairNames, rowPrices, growTime, plantStage, condition } from '../core/pet.js';
 import { colors, eyes, portrait } from '../render/pet.js';
 
 export const icon = i => `<i class="cropIcon tile${i}" aria-hidden="true"></i>`;
@@ -10,7 +10,7 @@ const tabs = (names, current) => '<div class="petTabs">'+Object.entries(names).m
 const options = {shape:'Форма', color:'Цвет', hair:'Причёска', eyes:'Глаза'};
 const variants = {
   shape:['Капля','Шарик','Зефир','Кубик'],
-  hair:['Без волос','Чубчик','Чёлка','Хвостики'],
+  hair:hairNames,
   color:['Мёд','Роза','Небо','Мята','Сирень','Персик','Ваниль','Бирюза'],
   eyes:['Карие','Голубые','Зелёные','Сиреневые','Янтарные','Серые'],
 };
@@ -18,7 +18,7 @@ export function editor(draft, tab, editing) {
   const visual = i => {
     if (tab === 'color') return `<i class="petColor" style="--a:${colors[i][0]};--b:${colors[i][1]}"></i>`;
     if (tab === 'eyes') return `<i class="petIris" style="--a:${eyes[i]}"></i>`;
-    return portrait({...draft,[tab]:i,hat:0});
+    return portrait({...draft,[tab]:i,hat:0,face:0,hand:0,wings:0,outfit:0});
   };
   return `<div class="editName"><input id="petInput" aria-label="Имя блобика" maxlength="16" placeholder="Имя блобика" autocomplete="off" enterkeyhint="done">
     <button class="petPrimary" data-action="save">${editing?'Сохранить':'Создать'}</button></div>
@@ -34,12 +34,12 @@ export function potContents(pot,now) {
   if (stage === 3) return icon(12+i)+'<small>✓</small>';
   return icon(stage === 1 ? 8 : 9+i)+'<b>'+Math.ceil((pot.water+growTime-now)/1000)+' с</b>';
 }
-export function garden(p,seed) {
+export function garden(p) {
   const now = Date.now();
   let grid = '';
-  for (let r=0;r<4;r++) {
+  for (let r=0;r<side;r++) {
     grid += '<div class="potRow'+(r>=p.rows?' shut':'')+'">';
-    for (let i=r*4;i<r*4+4;i++) {
+    for (let i=r*side;i<(r+1)*side;i++) {
       const pot = p.pots[i];
       grid += r>=p.rows ? '<div>'+icon(0)+'</div>' :
         `<button data-pot="${i}" aria-label="Горшок ${i+1}, ${pot?crops[pot.crop].name:'пустой'}">${potContents(pot,now)}</button>`;
@@ -50,24 +50,24 @@ export function garden(p,seed) {
   }
   return `${close}<strong>Грядка</strong>
     <div class="seedTray">${crops.map(({name},i) =>
-      `<button data-seed="${i}" aria-label="${name}, семян ${p.seeds[i]}" aria-pressed="${seed===i}">${icon(i+5)}×${p.seeds[i]}</button>`).join('')}
+      `<button data-seed="${i}" aria-label="${name}, семян ${p.seeds[i]}" ${p.seeds[i]?"":"disabled"}>${icon(i+5)}×${p.seeds[i]}</button>`).join('')}
       <button data-panel="shop" aria-label="Купить семена">+</button></div>
-    <div class="gardenHelp">${icon(1)}Нажми на горшок, затем полей. Рост за 20 с</div>
+    <div class="gardenHelp">${icon(1)}Перетащи семена и нажми на лейку · 20 с</div>
     ${grid}`;
 }
 export function pantry(p) {
   return `${close}<strong>Еда</strong><div class="petCards">
     ${crops.map((c,i) => `<button data-feed="${i}" ${!p.food[i]?'disabled':''}>${icon(i+2)}
       ${c.name} ×${p.food[i]}<b>+${c.nutrition}%</b></button>`).join('')}</div>
-    ${p.food.some(Boolean) ? (condition(p).full===100?'Блобик сыт':'Выбери овощ, чтобы покормить блобика') :
+    ${p.food.some(Boolean) ? (condition(p).full===100?'Блобик сыт':'Перетащи овощ на блобика') :
     '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}`;
 }
 export function boutique(p, tab, place) {
   const categories = place ? {place:'Окружение',frame:'Рамки'} :
-    {seed:'Семена',outfit:'Одежда',hat:'Аксессуары'};
+    {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку'};
   const list = tab === 'seed' ? crops.map(c => [c.name,c.price]) : items[tab];
   return `${close}<strong>${place?'Оформление':'Магазин'}</strong>${tabs(categories,tab)}
-    <div class="petCards" style="--cols:${list.length}">${list.map(([name,cost],i)=>{
+    <div class="petCards petCatalog" style="--cols:${Math.min(3,list.length)}">${list.map(([name,cost],i)=>{
       const seeds = tab === 'seed', on = p[tab]===i;
       const owned = !seeds && (!i || p.owned.includes(tab+i));
       const art = seeds ? icon(i+5) : tab === 'place' ? `<i class="samplePlace place${i}"></i>` :
@@ -75,8 +75,11 @@ export function boutique(p, tab, place) {
       return `<button data-item="${i}" aria-pressed="${on}">${art}${name}
         ${on?'<b>Выбрано</b>':owned?'<b>Выбрать</b>':price(cost)}</button>`;
     }).join('')}</div>
-    ${tab==='seed'?'Цена за одно семечко. Еда растёт на грядке':'Купленные вещи можно менять бесплатно'}`;
+    ${tab==='seed'?'Цена за одно семечко. Еда растёт на грядке':'Выбери вещь для примерки'}`;
 }
-export function confirmBuy(title,cost) {
-  return `${close}<strong>${title}</strong><button class="petPrimary" data-action="buy">Купить за ${cost} ${gem}</button>`;
+export function confirmBuy(title,cost,shortage) {
+  return `${close}<strong>${title}</strong>${shortage>0 ?
+    '<span class="petShort">Не хватает '+shortage+' '+gem+'</span>' :
+    `<button class="petPrimary" data-action="buy">Купить за ${cost} ${gem}</button>`}
+    <button class="petCancel" data-action="close">Назад</button>`;
 }
