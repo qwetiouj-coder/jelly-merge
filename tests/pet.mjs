@@ -1,13 +1,49 @@
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
-import { day, initialLook, condition, petAction, plantStage, validPet } from '../src/core/pet.js';
+import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, items, hairNames } from '../src/core/pet.js';
 
 const start = 1736000000000;
 const create = {type:'create', look:initialLook};
 let p = petAction(null,create,start).pet;
 assert.ok(validPet(p));
 assert.equal(p.rows,1);
-assert.equal(p.pots.length,16);
+assert.equal(p.pots.length,9);
+assert.equal(petAction(p,{type:'plant',index:3,crop:0}),undefined);
+for (let hair=0;hair<hairNames.length;hair++) {
+  for (let shape=0;shape<4;shape++) assert.ok(validPet(petAction(p,{type:'edit',look:{...p,hair,shape}}).pet));
+}
+let dressed = p;
+for (const [key,list] of Object.entries(items)) {
+  for (const [index,[,cost]] of list.entries()) {
+    const action = {type:'wear',key,index};
+    const result = petAction(dressed,action);
+    assert.equal(result.cost,cost);
+    dressed = result.pet;
+    assert.ok(validPet(dressed));
+    assert.equal(petAction(dressed,action).cost,0);
+  }
+  assert.equal(petAction(dressed,{type:'wear',key,index:list.length}),undefined);
+}
+for (const key of Object.keys(items)) assert.equal(dressed[key],items[key].length-1);
+const old = {...p, rows:4, pots:Array.from({length:16},(_,i)=>({crop:i%3,water:i%2 ? start : 0}))};
+for (const k of ['face','wings','hand']) delete old[k];
+assert.ok(validPet(old));
+const raw = {spent:95,owned:[],pet:old};
+const converted = migrateGarden(raw);
+assert.ok(validPet(converted.pet));
+assert.equal(converted.spent,45);
+assert.equal(converted.pet.rows,3);
+assert.equal(converted.pet.pots.length,9);
+assert.equal(migrateGarden(converted),converted);
+for (let i=0;i<3;i++) {
+  const count = v => v.pots.filter(c=>c?.crop===i).length+v.seeds[i]+v.food[i];
+  assert.equal(count(converted.pet),count(old));
+}
+const sparse={...old,rows:1,pots:Array(16).fill(null)};
+sparse.pots[3]=old.pots[3];
+const kept=migrateGarden({...raw,spent:0,pet:sparse});
+assert.deepEqual(kept.pet.pots[0],old.pots[3]);
+assert.equal(kept.spent,0);
 assert.equal(petAction(p,create),undefined);
 assert.equal(petAction(p,{type:'plant',index:4,crop:0}),undefined);
 assert.equal(petAction(p,{type:'row',index:2}),undefined);
@@ -43,20 +79,29 @@ assert.equal(shop.updatePet({type:'row',index:1}),false);
 assert.equal(shop.getPet().rows,1);
 assert.equal(shop.diamonds(),10);
 for (let i=2;i<=20;i++) shop.completeLevel(i);
-for (let i=1;i<4;i++) assert.ok(shop.updatePet({type:'row',index:i}));
-assert.equal(shop.getPet().rows,4);
+for (let i=1;i<3;i++) assert.ok(shop.updatePet({type:'row',index:i}));
+assert.equal(shop.getPet().rows,3);
+assert.equal(shop.updatePet({type:'row',index:3}),false);
+assert.equal(shop.updatePet({type:'plant',index:9,crop:0}),false);
 assert.ok(shop.updatePet({type:'seed',index:2}));
 assert.ok(shop.updatePet({type:'wear',key:'hat',index:2}));
 assert.ok(shop.updatePet({type:'wear',key:'hat',index:0}));
 assert.ok(shop.updatePet({type:'wear',key:'hat',index:2}));
-assert.equal(shop.diamonds(),95);
+assert.equal(shop.diamonds(),145);
 assert.ok(shop.purchase('reactions'));
-assert.equal(shop.diamonds(),35);
+assert.equal(shop.diamonds(),85);
 values.set('jelly.player.v3.jelly.shop.v1','{');
 const again = await import('../src/core/storage.js?restorePet');
 assert.ok(again.owns('reactions'));
 assert.deepEqual(again.getPet(),shop.getPet());
-assert.equal(again.diamonds(),35);
+assert.equal(again.diamonds(),85);
 assert.equal(again.getPet().hat,2);
 assert.equal(again.getPet().seeds[2],2);
+values.set('jelly.player.v3.jelly.shop.v1', JSON.stringify(raw));
+const migrated = await import('../src/core/storage.js?legacyPet');
+assert.equal(migrated.diamonds(),155);
+assert.deepEqual(migrated.getPet(),converted.pet);
+const reloaded = await import('../src/core/storage.js?migratedPet');
+assert.equal(reloaded.diamonds(),155);
+assert.deepEqual(reloaded.getPet(),converted.pet);
 console.log('Pet growth, meals, crops, wallet and backup recovery passed');

@@ -2,15 +2,17 @@ import { $, main, S } from '../core/viewport.js';
 import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
 import { initialLook, condition, plantStage, crops, items, rowPrices } from '../core/pet.js';
+import { homeInteracting } from './home.js';
+import { animate, bindTouch, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { portrait } from '../render/pet.js';
 import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
-let panel, tab, seed, draft, pending, toastTimer, timer, lastPortrait, lastBuddy;
+let panel, tab, draft, pending, toastTimer, timer, lastPortrait, lastBuddy, page;
+let scroll = 0;
+const equipped = () => pending?.action.type==='wear' ?
+  {...getPet(),[pending.action.key]:pending.action.index} : getPet();
 const room = () => screen.page === 'pet';
-const state = () => draft || getPet();
-const animate = (el,frames,ms) => {
-  if (!reduced.matches) el.animate(frames,{duration:ms,easing:'ease-out'});
-};
+const state = () => draft ? {...draft,hat:tab==='hair'?0:draft.hat,face:tab==='eyes'?0:draft.face} : equipped();
 function toast(message) {
   const box = $('petToast');
   clearTimeout(toastTimer);
@@ -19,7 +21,7 @@ function toast(message) {
   toastTimer = setTimeout(()=>box.hidden=true,2300);
 }
 function getLook(p, hungry) {
-  return [p.color,p.eyes,p.shape,p.hair,p.outfit,p.hat,hungry].join('-');
+  return [p.color,p.eyes,p.shape,p.hair,p.outfit,p.hat,p.face,p.wings,p.hand,hungry].join('-');
 }
 function buddy() {
   const p = getPet(), el = $('petCompanion');
@@ -34,10 +36,24 @@ function buddy() {
 export function syncPet() {
   clearInterval(timer);
   $('petRoom').hidden = true;
-  $('petLink').hidden = screen.page!=='map' || !cleared(1);
+  $('petLink').hidden = screen.page!=='home' || !cleared(1);
+  const home=$('petHome');
+  home.hidden=!getPet();
+  if (!$('petLink').hidden && getPet()) {
+    home.innerHTML=portrait(getPet(),condition(getPet()).hungry);
+  }
   $('petHint').hidden = $('petLink').hidden || !!getPet();
   buddy();
-  if (!screen.page && getPet()) timer = setInterval(buddy,30000);
+  if (getPet() && (!screen.page || screen.page==='home')) {
+    let sad=condition(getPet()).hungry;
+    timer=setInterval(()=>{
+      if (!screen.page) return buddy();
+      if (sad!==condition(getPet()).hungry) {
+        sad=!sad;
+        home.innerHTML=portrait(getPet(),sad);
+      }
+    },30000);
+  }
 }
 function updateStatus() {
   const p = state();
@@ -47,6 +63,7 @@ function updateStatus() {
   const hungry = !editing && stats?.hungry;
   const look = getLook(p,hungry);
   if (lastPortrait!==look) actor.innerHTML = portrait(p,hungry);
+
   lastPortrait = look;
   actor.classList.toggle('hungry',!!hungry);
   actor.style.setProperty('--size',(editing ? 48 : 34 + 21*(1-Math.exp(-stats.days/9)))+'cqw');
@@ -55,7 +72,7 @@ function updateStatus() {
   $('petName').textContent = editing ? (getPet()?'Мой блоб':'Создай блобика') : p.name;
   $('petName').disabled = editing;
   $('petName').className = 'petFrame frame'+(p.frame||0);
-  $('petName').classList.toggle('longName', !editing && p.name.length > 10);
+  $('petName').classList.toggle('longName', !editing && p.name.length > 7);
   $('petMeters').hidden = $('petDay').hidden = editing;
   if (!editing) {
     for (const [id,n] of [['petFull',stats.full],['petMood',stats.happy]]) {
@@ -82,10 +99,11 @@ function refreshGarden() {
 function drawPanel() {
   const sheet = $('petSheet'), p = getPet();
   $('petRoom').dataset.panel = panel;
+  $('petRoom').classList.toggle('trying',!!pending);
   $('petDock').hidden = panel==='editor';
   for (const b of $('petDock').children) b.setAttribute('aria-pressed',String(b.dataset.panel===panel));
   sheet.hidden = !panel;
-  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost);
+  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds());
   else if (panel==='editor') {
     sheet.innerHTML = editor(draft,tab,!!p);
     const field = $('petInput');
@@ -94,10 +112,12 @@ function drawPanel() {
     field.onkeydown = e => {
       if (e.key==='Enter' && !e.isComposing) { e.preventDefault(); field.blur(); saveLook(); }
     };
-  } else if (panel==='garden') sheet.innerHTML = garden(p,seed);
+  } else if (panel==='garden') sheet.innerHTML = garden(p);
   else if (panel==='food') sheet.innerHTML = pantry(p);
   else if (panel) sheet.innerHTML = boutique(p,tab,panel==='place');
   else sheet.replaceChildren();
+  const catalog=sheet.querySelector('.petCatalog');
+  if (catalog) catalog.scrollTop=scroll;
   updateStatus();
 }
 function showPanel(next) {
@@ -106,36 +126,39 @@ function showPanel(next) {
   draft = next==='editor' ? {...(getPet()||initialLook)} : null;
   tab = {editor:'shape',shop:'seed',place:'place'}[next];
   panel = next;
+  scroll = 0;
   resetPosition();
   drawPanel();
   if (panel) animate($('petSheet'),[{transform:'translateY(25%)',opacity:0},{transform:'none',opacity:1}],220);
 }
+function canEnter() {
+  return screen.page==='home' && cleared(1) && !$('preferences').open && !$('replaceRun').open;
+}
 function enter() {
-  if (screen.page!=='map' || main.classList.contains('skyMap') || !cleared(1) || $('replaceRun').open) return;
-  screen.page = 'pet';
-  $('map').inert = $('mu').inert = true;
+  if (!canEnter()) return;
+  page('pet');
   $('petRoom').hidden = false;
   main.classList.add('withPet');
-  seed = Math.max(0,getPet()?.seeds.findIndex(n=>n>0) ?? 0);
   showPanel(getPet()?'':'editor');
   timer = setInterval(()=>{
     if (document.hidden || screen.platformPaused) return;
     updateStatus();
     if (panel==='garden' && !pending) refreshGarden();
   },500);
-  animate($('petRoom'),[{transform:'translateX(-100%)'},{transform:'none'}],340);
+  animate($('petRoom'),[{opacity:0},{opacity:1}],220);
+  welcome();
 }
 function exit() {
   if (!room()) return;
-  clearInterval(timer);
   clearTimeout(toastTimer);
   resetPosition();
-  screen.page = 'map';
-  $('map').inert = $('mu').inert = false;
-  $('petRoom').hidden = true;
-  $('petHint').hidden = !!getPet();
   main.classList.remove('withPet');
-  animate($('map'),[{transform:'translateX(60%)',opacity:0},{transform:'none',opacity:1}],270);
+  page('home');
+  animate($('home'),[{opacity:0},{opacity:1}],230);
+  if (getPet()) animate($('petHome'),[
+    {transform:'translateX(-55vw) rotate(25deg)'},
+    {transform:'translateX(4vw) rotate(-8deg)',offset:.75},
+    {transform:'none'}],560);
 }
 function commit(action) {
   if (updatePet(action)) return true;
@@ -148,22 +171,38 @@ function saveLook() {
   if (!commit({type:created?'create':'edit',look:draft})) return;
   showPanel('');
   bounce();
-  if (created) toast('На грядке тебя ждут 4 семечка!');
+  if (created) {
+    welcome();
+    toast('На грядке тебя ждут 4 семечка!');
+  }
 }
 function ask(action,title,cost) {
-  if (cost > diamonds()) return toast('Не хватает алмазов');
+  resetPosition();
   pending = {action,title,cost};
   drawPanel();
 }
+function drop(food,crop,button,point) {
+  $('petToast').hidden=true;
+  if (food) {
+    if (condition(getPet()).full>=100) return toast('Я уже сыт!');
+    if (!commit({type:'feed',index:crop})) return;
+    drawPanel();
+    eat(crop+2,point);
+    return;
+  }
+  const index=Number(button.dataset.pot);
+  if (!commit({type:'plant',index,crop})) return;
+  plantDust(button.getBoundingClientRect());
+  drawPanel();
+}
 function potClick(index,button) {
-  const p = getPet(), pot = p.pots[index];
+  const pot = getPet().pots[index];
   const stage = plantStage(pot);
-  if (stage===-1 && !p.seeds[seed]) return toast('Выбери другие семена или загляни в магазин');
+  if (stage===-1) return toast('Перетащи семена в горшок');
   if (stage===1 || stage===2) return toast('Растёт · '+crops[pot.crop].name);
-  const type = stage===-1?'plant':stage===0?'water':'pick';
-  if (!commit({type,index,crop:seed})) return;
+  const type = stage===0?'water':'pick';
+  if (!commit({type,index})) return;
   const rect = button.getBoundingClientRect();
-  if (type==='plant' && !getPet().seeds[seed]) seed = Math.max(0,getPet().seeds.findIndex(n=>n>0));
   drawPanel();
   if (type==='pick') {
     fly(pot.crop+2,rect,$('petDock').children[1].getBoundingClientRect());
@@ -171,6 +210,7 @@ function potClick(index,button) {
   }
   if (type==='water' && !reduced.matches) {
     const el = $('petSheet').querySelector('[data-pot="'+index+'"]');
+    splash(rect);
     el.dataset.contents = potContents(getPet().pots[index], Date.now());
     el.insertAdjacentHTML('beforeend','<em class="pour">'+icon(1)+'</em>');
   }
@@ -194,18 +234,16 @@ function actionClick(button) {
     if (!pending) return showPanel('');
     pending=null;
   } else if (data.panel) return showPanel(panel===data.panel?'':data.panel);
-  else if (data.tab) tab=data.tab;
+  else if (data.tab) { tab=data.tab; scroll=0; }
   else if (data.choice!==undefined) {
     draft[tab] = +data.choice;
     bounce();
-  } else if (data.seed!==undefined) {
-    seed=+data.seed;
-    if (!getPet().seeds[seed]) toast('Семена закончились');
   } else if (data.pot!==undefined) return potClick(+data.pot,button);
   else if (data.row!==undefined) {
     const index = +data.row;
     return ask({type:'row',index},'Открыть ряд '+(index+1)+'?',rowPrices[index]);
   } else if (data.item!==undefined) {
+    scroll=button.parentElement.scrollTop;
     const index=+data.item;
     if (tab==='seed') return ask({type:'seed',index},crops[index].name+' · 1 семечко',crops[index].price);
     const [title,cost]=items[tab][index];
@@ -219,94 +257,38 @@ function actionClick(button) {
     if (!commit(action)) return;
     pending=null;
     if (action.type==='seed') {
-      seed=action.index;
-      toast(crops[seed].name+' · семян '+getPet().seeds[seed]);
+      toast(crops[action.index].name+' · семян '+getPet().seeds[action.index]);
     } else bounce();
-  } else if (data.feed!==undefined) {
-    const index=+data.feed;
-    if (condition(getPet()).full>=100) return toast('Я уже сыт!');
-    if (!commit({type:'feed',index})) return;
-    fly(index+2,button.getBoundingClientRect(),$('petActor').getBoundingClientRect());
-    setTimeout(()=>{if(room()) { bounce(); toast('Вкусно!'); }},410);
   } else return;
   drawPanel();
 }
 
-function bounce() {
-  animate($('petActor').firstElementChild, ['scale(1)','scale(1.19,.8)','scale(.87,1.15)','scale(1.06,.94)','scale(1)']
-    .map(transform=>({transform})),480);
-}
-let drag, swipe;
-function resetPosition() {
-  drag = swipe = null;
-  const el = $('petActor');
-  el.style.removeProperty('left');
-  el.style.removeProperty('top');
-  el.style.removeProperty('animation');
-  el.style.removeProperty('transform');
-}
-function bindTouch() {
-  const el = $('petActor'), box = $('petRoom');
-  box.onpointerdown = e=>{
-    if (!e.isPrimary || e.button!==0) return;
-    if (el.contains(e.target)) {
-      const r=el.getBoundingClientRect(), base=box.getBoundingClientRect();
-      drag={x:e.clientX,y:e.clientY,id:e.pointerId,cx:r.x+r.width/2-base.x,cy:r.y+r.height/2-base.y,base,r};
-      el.style.animation='none';
-      el.style.left=drag.cx+'px';
-      el.style.top=drag.cy+'px';
-      el.setPointerCapture(e.pointerId);
-    } else if (!e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
-  };
-  box.onpointermove = e=>{
-    if (drag?.id!==e.pointerId) return;
-    const {base,r,cx,cy}=drag;
-    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-    const length=Math.hypot(dx,dy), angle=Math.atan2(dy,dx);
-    const stretch=1+Math.min(.54,length/r.width*.8);
-    if (length>6*S) drag.moved=true;
-    const bottom=panel?$('petSheet').getBoundingClientRect().top:$('petDock').getBoundingClientRect().top;
-    el.style.left=Math.max(r.width*.45,Math.min(base.width-r.width*.45,cx+dx))+'px';
-    el.style.top=Math.max(r.height*.56,Math.min(bottom-base.y-r.height*.4,cy+dy))+'px';
-    el.style.transform='rotate('+angle+'rad) scale('+stretch+','+(1/Math.sqrt(stretch))+') rotate('+(-angle)+'rad)';
-  };
-  box.onpointerup = e=>{
-    if (drag?.id===e.pointerId) {
-      const tapped=!drag.moved;
-      const before=el.getBoundingClientRect();
-      resetPosition();
-      const after=el.getBoundingClientRect();
-      animate(el,[{transform:'translate('+(before.x+before.width/2-after.x-after.width/2)+'px,'+
-        (before.y+before.height/2-after.y-after.height/2)+'px)'},{transform:'none'}],550);
-      bounce();
-      if (tapped && !panel && condition(getPet()).hungry) toast('Покорми меня!');
-      else if (tapped && !reduced.matches) {
-        const heart = document.createElement('span');
-        heart.className = 'petHeart';
-        heart.textContent = '♥';
-        heart.style.left = e.clientX+'px';
-        heart.style.top = e.clientY+'px';
-        document.body.append(heart);
-        heart.onanimationend = ()=>heart.remove();
-      }
-    } else if (swipe?.id===e.pointerId) {
-      if (swipe.x-e.clientX>Math.max(42*S,Math.abs(swipe.y-e.clientY)*1.3)) {
-        input.guardUntil=performance.now()+240;
-        exit();
-      }
-      swipe=null;
-    }
-  };
-  box.onpointercancel=resetPosition;
-}
-export function bindPet() {
+export function bindPet(navigate) {
+  page=navigate;
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
     const button=e.target.closest('button');
     if (button && room() && !button.disabled) actionClick(button);
   };
-  bindTouch();
-  addEventListener('keydown',e=>{
+  bindTouch({drop,exit:()=>{input.guardUntil=performance.now()+240;exit();},toast});
+  let start;
+  document.addEventListener('pointerdown',e=>{
+    if (canEnter() && e.isPrimary && e.button===0 && !homeInteracting()) {
+      start={id:e.pointerId,x:e.clientX,y:e.clientY};
+    }
+  });
+  document.addEventListener('pointercancel',()=>start=null);
+  document.addEventListener('pointerup',e=>{
+    if (!start || start.id!==e.pointerId) return;
+    const dx=e.clientX-start.x, dy=e.clientY-start.y;
+    start=null;
+    if (canEnter() && dx>Math.max(42*S,Math.abs(dy)*1.3)) {
+      input.guardUntil=performance.now()+220;
+      enter();
+    }
+  },true);
+  document.addEventListener('keydown',e=>{
+    if (canEnter() && e.key==='ArrowLeft') return enter();
     if (!room()) return;
     if (e.key==='Escape') {
       if (pending) {pending=null;drawPanel();}
@@ -314,10 +296,13 @@ export function bindPet() {
       else exit();
     } else if (e.key==='ArrowRight' && e.target!==$('petInput')) exit();
   });
-  addEventListener('wheel',e=>{
-    if (room() && e.deltaX>8 && e.deltaX>Math.abs(e.deltaY)) exit();
+  document.addEventListener('wheel',e=>{
+    if (Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;
+    if (canEnter() && e.deltaX<0) enter();
+    else if (room() && e.deltaX>0) exit();
   });
   addEventListener('storage',()=>{
     if (room() && getPet() && panel!=='editor') drawPanel();
+    if (screen.page==='home') syncPet();
   });
 }
