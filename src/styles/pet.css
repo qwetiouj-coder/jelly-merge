@@ -76,7 +76,9 @@ body:has(.withPet){background:#ffc57f}
 #petDock{display:grid;grid-template-columns:repeat(4,1fr);bottom:0;height:13%;border-radius:6cqw 6cqw 0 0;padding:1.75cqw 1cqw 2.45cqw}
 #petDock button,#petSheet button{color:inherit;background:none;border-radius:4cqw}
 #petDock button{font-size:3.45cqw;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:.8cqw;padding-bottom:.85cqw}
-#petDock :is(i,svg){width:12.5cqw;height:12.5cqw}
+#petDock i{width:12.5cqw;height:12.5cqw;pointer-events:none}
+#petDock .tile8{clip-path:inset(0 0 6%)}
+.petStoreIcon{background:url(../../assets/pet-details.webp) 100% 0 / 400% 400% no-repeat}
 #petDock button[aria-pressed=true]{background:#ffebd4;color:#ad481a}
 #petSheet{bottom:12.6%;border-radius:6.5cqw 6.5cqw 0 0;padding:4cqw 4cqw 5cqw;font-size:3.6cqw}
 #petRoom[data-panel="editor"] #petSheet{bottom:0;min-height:44%;padding:5.5cqw 4cqw}
@@ -142,8 +144,52 @@ html[data-motion=full] #petRoom[data-panel=""] #petActor.hungry{animation:petFlo
 html[data-motion=full] #petRoom:not([data-panel=""]) #petActor{animation:petFloat 4s ease-in-out infinite}
 html[data-motion=full] #petLink i{animation:petNudge 3.6s ease-in-out infinite}
 html[data-motion=full] #petCompanion{animation:petBuddy 32s ease-in-out infinite}
-html[data-motion=full] :is(#petActor,#petCompanion,#petHome) .petEyes{transform-origin:80px 78px;animation:petBlink 5s infinite}
-@keyframes petBlink{0%,45%,49%,100%{transform:none}47%{transform:scaleY(.08)}}
+/* Only the live pet moves. Product cards share the same SVG but stay still. */
+html[data-motion=full] :is(#petActor,#petCompanion,#petHome) .petEyes{
+  transform-origin:80px 78px;animation:petBlink 8.6s ease-in-out infinite
+}
+html[data-motion=full] :is(#petActor,#petHome){--beat:2.65s}
+html[data-motion=full] #petActor.hungry{--beat:4.3s}
+html[data-motion=full] :is(#petActor,#petHome) .petBodyMotion{
+  transform-origin:80px 85px;animation:petLift var(--beat) ease-in-out infinite
+}
+html[data-motion=full] #petActor:after{animation:petShadow var(--beat) ease-in-out infinite}
+html[data-motion=full] :is(#petActor,#petHome) .petHairMotion{
+  transform-origin:80px 43px;animation:petSway var(--beat) .12s ease-in-out infinite
+}
+html[data-motion=full] :is(#petActor,#petHome) .petArm{
+  --side:1;animation:petPaddle var(--beat) ease-in-out infinite
+}
+html[data-motion=full] :is(#petActor,#petHome) .petArm.right{--side:-1;animation-delay:-.17s}
+html[data-motion=full] :is(#petActor:not(.tracking),#petHome) .petPupil{animation:petGlance 10.1s ease-in-out infinite}
+html[data-motion=full] #petActor.hungry .petArm{animation-duration:5.7s}
+@keyframes petBlink{
+  0%,26%,28%,68%,70%,71.2%,73.2%,100%{transform:none}
+  27%,69%,72.2%{transform:scaleY(.06)}
+}
+@keyframes petGlance{
+  0%,12%,28%,47%,60%,77%,90%,100%{transform:none}
+  14%,26%{transform:translate(-3.2px,-1px)}
+  49%,58%{transform:translate(3px,1.8px)}
+  79%,88%{transform:translate(1px,-2.5px)}
+}
+@keyframes petLift{
+  0%,100%{transform:translateY(2px) rotate(-2.2deg) scale(1.025,.965)}
+  36%{transform:translateY(-5px) rotate(1deg) scale(.98,1.035)}
+  57%{transform:translateY(-6px) rotate(2.4deg)}
+  83%{transform:translateY(.5px) rotate(-1deg)}
+}
+@keyframes petShadow{0%,100%{transform:scale(1.06)}50%{opacity:.55;transform:scale(.82)}}
+@keyframes petSway{
+  0%,100%{transform:rotate(1deg) scale(1.015,.955)}
+  32%{transform:rotate(-1.4deg) scale(.99,1.06)}
+  66%{transform:rotate(.7deg) scale(1,1.02)}
+}
+@keyframes petPaddle{
+  0%,100%{transform:rotate(calc(var(--side)*24deg))}
+  33%{transform:rotate(calc(var(--side)*-14deg))}
+  67%{transform:rotate(calc(var(--side)*6deg))}
+}
 @keyframes petDrift{0%,100%{translate:-50% -50%}25%{translate:-87% -77%}52%{translate:-47% -18%}78%{translate:-32% -82%}}
 @keyframes petFloat{50%{translate:-50% -60%}}
 @keyframes petBuddy{0%,100%{translate:0 0}29%{translate:81cqw 22cqw}51%{translate:75cqw 58cqw}79%{translate:3cqw 42cqw}}
@@ -210,7 +256,7 @@ main[inert] #petCompanion{animation-play-state:paused!important}
 #petRoom[data-panel="shop"] .petCatalog{padding-right:1cqw}
 #petSheet [data-seed]:disabled{opacity:.5}
 #petSheet :is([data-seed],[data-feed]):enabled{cursor:grab}
-#petRoom.carrying #petActor{animation-play-state:paused}
+html[data-motion=full] #petRoom.carrying #petActor{animation-play-state:paused}
 #petSheet .potRow [data-pot].petTarget{background:#ffdf8a;box-shadow:0 0 0 .6cqw #fff;scale:1.08}
 #petActor.petTarget{filter:drop-shadow(0 0 3cqw #fff) drop-shadow(0 0 2cqw #ffb638)}
 .petSpeck{position:fixed;z-index:10;pointer-events:none;opacity:0}
@@ -218,15 +264,30 @@ main[inert] #petCompanion{animation-play-state:paused!important}
 .petSpeck.water{background:#45c2fb;border-radius:20% 65% 60% 65%;rotate:45deg;box-shadow:inset 1px 1px 1px #b1f6ff}
 .petSpeck.heart{color:#fc4973;font-size:calc(var(--game-width)*.07);text-shadow:0 .4cqw #fff7}
 .petJoy,.petMouth{opacity:0}
-.petPupil{transform:translateX(var(--look,0px))}
+.petPupil{transform:translate(var(--look,0px),var(--lookY,0px))}
 #petActor:is([data-emotion="chew"],[data-emotion="joy"]) .petEyes,
-#petActor:is([data-emotion="chew"],[data-emotion="yum"],[data-emotion="surprise"]) .petSmile{opacity:0}
-#petActor:is([data-emotion="chew"],[data-emotion="joy"]) .petJoy,
+#petActor:is([data-emotion="chew"],[data-emotion="yum"],[data-emotion="surprise"]) .petSmile,
+#petActor[data-emotion="wink"] :is(.petEyes .rightEye,.petJoy .leftEye),
+#petActor:is([data-emotion="joy"],[data-emotion="wink"]) .petFrown{opacity:0}
+#petActor:is([data-emotion="chew"],[data-emotion="joy"],[data-emotion="wink"]) .petJoy,
+#petActor:is([data-emotion="joy"],[data-emotion="wink"]) .petGrin,
 #petActor:is([data-emotion="chew"],[data-emotion="yum"],[data-emotion="surprise"]) .petMouth{opacity:1}
+#petActor:is([data-emotion="joy"],[data-emotion="wink"],[data-emotion="chew"]) .petBlush{opacity:.76}
 html[data-motion=full] #petActor[data-emotion="chew"] .petMouth{transform-origin:80px 108px;animation:petChew .27s ease-in-out 4}
 html[data-motion=full] #petActor[data-emotion="chew"] .petFigure{animation:petMunch .3s ease-in-out 3}
 html[data-motion=full] #petActor[data-emotion="joy"] .petPaw{animation:petPaw .5s ease-in-out}
+html[data-motion=full] #petActor[data-emotion="wink"] .petEyes{animation:none}
+html[data-motion=full] #petActor[data-emotion="wink"] .petArm.right{animation:petCheers .64s ease-in-out}
+html[data-motion=full] #petActor:is([data-emotion="yum"],[data-emotion="surprise"]) .petArm{
+  animation:petReach .32s ease-out forwards
+}
+html[data-motion=full] #petActor:is([data-emotion="joy"],[data-emotion="wink"],[data-emotion="chew"]) .petHairMotion{
+  animation:petRuffle .6s ease-out
+}
 html[data-motion=full] #petActor .petWings{transform-origin:80px 84px;animation:petFlutter 1.15s ease-in-out infinite}
+@keyframes petCheers{30%,65%{transform:rotate(-98deg)}48%{transform:rotate(-66deg)}}
+@keyframes petReach{75%{transform:rotate(calc(var(--side)*62deg))}100%{transform:rotate(calc(var(--side)*46deg))}}
+@keyframes petRuffle{23%{transform:scale(1.08,.87)}52%{transform:scale(.96,1.13) rotate(3deg)}76%{transform:scale(1.04,.94) rotate(-1.5deg)}}
 @keyframes petChew{50%{transform:scale(1.13,.14)}}
 @keyframes petMunch{50%{transform:translateY(3%) scale(1.06,.92)}}
 @keyframes petPaw{40%{transform:rotate(118deg)}70%{transform:rotate(88deg)}}
