@@ -77,7 +77,7 @@ for (const chapter of chapters) {
     assert.deepEqual(main.player.stock, stock);
   }
   assert.equal(main.chapterStars(chapter.first), maxStars(chapter));
-  assert.equal(values.get(chapter.key), String(chapterSize(chapter)));
+  assert.equal(values.get('jelly.player.v3.' + chapter.key), String(chapterSize(chapter)));
 }
 assert.equal(main.campaignStats().total, lastLevel * 3);
 assert.equal(main.diamonds(), lastLevel * 20);
@@ -100,8 +100,8 @@ console.log('All campaign gates, rewards, replays and preview isolation passed')
 // earn an old triple by reloading after a two-star result.
 node.dataset.openLevels = undefined;
 values.clear();
-values.set('jelly.campaign.v1','7');
-values.set('jelly.throws.v1',JSON.stringify([1,1,1,1,1,1,65]));
+values.set('jelly.player.v3.jelly.campaign.v1','7');
+values.set('jelly.player.v3.jelly.throws.v1',JSON.stringify([1,1,1,1,1,1,65]));
 const upgrade = await import('../src/core/storage.js?upgrade');
 assert.equal(upgrade.stars(7),3);
 assert.equal(upgrade.bestThrows(7),65);

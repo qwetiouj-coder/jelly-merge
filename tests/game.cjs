@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const storage = new Map([
   ['jbest', '10482'],
-  ['jtools', '[0,2]'],
+  ['jelly.player.v3.jtools', '[0,2]'],
 ]);
 const noop = () => {};
 let hitPath = false;
@@ -121,18 +121,18 @@ async function run() {
   let seed = 812;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (process.argv.includes('--cloud') || process.argv.includes('--resume')) {
-    storage.set('jelly.campaign.v1', '27');
-    storage.set('jelly.jungle.completed', '27');
+    storage.set('jelly.player.v3.jelly.campaign.v1', '27');
+    storage.set('jelly.player.v3.jelly.jungle.completed', '27');
     // 27 perfect + 1 two-star + 26 one-star results.
-    storage.set('jelly.throws.v1', JSON.stringify([...Array(27).fill(10), 80, ...Array(26).fill(999)]));
+    storage.set('jelly.player.v3.jelly.throws.v1', JSON.stringify([...Array(27).fill(10), 80, ...Array(26).fill(999)]));
   }
   if (process.argv.includes('--cloud')) {
-    storage.set('jelly.jungle.completed', '1');
-    storage.set('jelly.throws.v1', JSON.stringify([...Array(10).fill(10), ...Array(17).fill(999), 80]));
+    storage.set('jelly.player.v3.jelly.jungle.completed', '1');
+    storage.set('jelly.player.v3.jelly.throws.v1', JSON.stringify([...Array(10).fill(10), ...Array(17).fill(999), 80]));
   }
   if (process.argv.includes('--special')) {
-    storage.set('jelly.campaign.v1', '27');
-    storage.set('jelly.throws.v1', JSON.stringify([...Array(26).fill(10), 999]));
+    storage.set('jelly.player.v3.jelly.campaign.v1', '27');
+    storage.set('jelly.player.v3.jelly.throws.v1', JSON.stringify([...Array(26).fill(10), 999]));
   }
   if (process.argv.includes('--preview')) document.documentElement.dataset.openLevels = 'all';
   else location.search = '?unlock=all'; // Must not bypass the release locks.
@@ -784,7 +784,7 @@ async function run() {
       else assert.ok(ticks < normal / 2);
       assert.equal(checkpoint(), undefined);
     }
-    assert.equal(JSON.parse(storage.get('jelly.runs.top5')).length, 2);
+    assert.equal(JSON.parse(storage.get('jelly.player.v3.jelly.runs.top5')).length, 2);
     console.log('Passed resume and next shot in 73 modes, saved settings, local rankings and accelerated bonus');
     return;
   }
@@ -854,7 +854,7 @@ async function run() {
     assert.ok(labels().some(line => String(line).includes('×1,5, ×2, ×2,5')));
     reset();
     assert.ok(!s.learning);
-    assert.deepEqual(JSON.parse(storage.get('jelly.guide.v1')), [1, 0]);
+    assert.deepEqual(JSON.parse(storage.get('jelly.player.v3.jelly.guide.v1')), [1, 0]);
 
     player.completed = 9;
     player.stock = [2, 2, 2];
@@ -982,8 +982,8 @@ async function run() {
     assert.equal(s.rating, 1);
     const reload = await import('../src/core/storage.js?stars');
     assert.equal(reload.campaignStats().total, 162);
-    storage.delete('jelly.throws.v1');
-    storage.delete('jelly.throws.v1.backup');
+    storage.delete('jelly.player.v3.jelly.throws.v1');
+    storage.delete('jelly.player.v3.jelly.throws.v1.backup');
     const legacy = await import('../src/core/storage.js?preStars');
     assert.equal(legacy.campaignStats().total, 54);
     assert.equal(leaderboardEntry(), null);
@@ -1235,7 +1235,7 @@ async function run() {
     assert.equal(again.chapterStars(28), 1);
     assert.ok(again.cleared(38) && !again.cleared(37));
     assert.equal(again.bestFor(38), bestFor(38));
-    assert.equal(storage.get('jtools'), '[0,2]');
+    assert.equal(storage.get('jelly.player.v3.jtools'), '[0,2]');
     document.documentElement.dataset.openLevels = '';
     const release = await import('../src/core/storage.js?releaseReload');
     assert.equal(release.player.completed, 0);
@@ -1475,7 +1475,7 @@ async function run() {
     assert.ok(s.won);
     finish('win');
     assert.equal(total(), stock + Number([5,7,9,15,17,19].includes(level)));
-    assert.equal(storage.get('jelly.campaign.v1'), String(level));
+    assert.equal(storage.get('jelly.player.v3.jelly.campaign.v1'), String(level));
     if (level < 27) {
       page('map');
       assert.equal(available(), level + 1);
@@ -1501,8 +1501,8 @@ async function run() {
   render();
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.1'), '1');
-  assert.equal(storage.get('jelly.jungle.completed'), '1');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.1'), '1');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '1');
   assert.equal(get('advance').textContent, 'Дальше');
   get('advance').onclick();
   assert.equal(s.mode, 29);
@@ -1539,7 +1539,7 @@ async function run() {
   reset();
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.completed'), '2');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '2');
   get('advance').onclick();
   assert.equal(s.mode, 30);
   const anchors = s.items.map(j => j.x);
@@ -1661,7 +1661,7 @@ async function run() {
   assert.equal(s.score, beforeRain);
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.completed'), '9');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '9');
   get('advance').onclick();
   assert.equal(s.mode, 37);
   s.shots = 3;
@@ -1786,7 +1786,7 @@ async function run() {
   assert.ok(s.items.every(j => j.y < 660 && Math.abs(j.x - 180) < 120));
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.completed'), '19');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '19');
   get('advance').onclick();
   assert.equal(s.mode, 47);
   const { quakePeriod, stormPeriod } = await import('../src/physics/hazards.js');
@@ -1849,7 +1849,7 @@ async function run() {
   assert.ok(!s.engine.wild.visit && s.shots === 0);
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.completed'), '23');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '23');
   get('advance').onclick();
   assert.equal(s.mode, 51);
   const [leftGear, rightGear] = s.engine.wild.gears;
@@ -1959,7 +1959,7 @@ async function run() {
   assert.equal(cursed().length, 1);
   s.score = goal(s.mode);
   finishSequence();
-  assert.equal(storage.get('jelly.jungle.completed'), '27');
+  assert.equal(storage.get('jelly.player.v3.jelly.jungle.completed'), '27');
   assert.equal(get('advance').textContent, 'К карте');
   get('advance').onclick();
   assert.equal(screen.page, 'map');
@@ -1969,11 +1969,11 @@ async function run() {
   assert.equal(screen.page, 'map');
   const reloaded = await import('../src/core/storage.js?jungle');
   assert.equal(reloaded.player.jungleCompleted, 27);
-  storage.delete('jelly.jungle.completed');
-  storage.delete('jelly.jungle.completed.backup');
+  storage.delete('jelly.player.v3.jelly.jungle.completed');
+  storage.delete('jelly.player.v3.jelly.jungle.completed.backup');
   const legacy = await import('../src/core/storage.js?legacy');
   assert.equal(legacy.player.jungleCompleted, 1);
-  storage.set('jelly.jungle.completed', '27');
+  storage.set('jelly.player.v3.jelly.jungle.completed', '27');
   const seeded = Math.random;
   Math.random = () => 0.8;
   play(0);
@@ -2579,7 +2579,7 @@ async function run() {
   }
   const previous = localStorage.getItem;
   localStorage.getItem = (key) =>
-    ({ jtools: '{}', jbest: '"Infinity"', 'jelly.campaign.v1': '65535' })[key];
+    ({ 'jelly.player.v3.jtools': '{}', jbest: '"Infinity"', 'jelly.player.v3.jelly.campaign.v1': '65535' })[key];
   const fallback = await import('../src/core/storage.js?invalid');
   assert.equal(fallback.bestFor(0), 0);
   assert.deepEqual(fallback.player.stock, [3, 3, 3]);

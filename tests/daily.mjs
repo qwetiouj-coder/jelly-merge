@@ -9,7 +9,7 @@ let offset = 0;
 globalThis.Date = class extends RealDate {
   constructor(...args) { super(...(args.length ? args : [2026, 11, 31 + offset, 12])); }
 };
-values.set('jtools',JSON.stringify({stock:[2,1,3],day:20261231,claims:1,gifts:1,medals:1,dailyGems:10}));
+values.set('jelly.player.v3.jtools',JSON.stringify({stock:[2,1,3],day:20261231,claims:1,gifts:1,medals:1,dailyGems:10}));
 const { session:s, screen } = await import('../src/core/state.js');
 const { reset, releaseWorld, tick } = await import('../src/play/session.js');
 const { beginUltra, advanceUltra } = await import('../src/play/endless.js');
