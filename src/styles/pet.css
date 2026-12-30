@@ -60,7 +60,7 @@ body:has(.withPet){background:#ffc57f}
   position:absolute;left:50%;top:46%;translate:-50% -50%;width:var(--size);aspect-ratio:1;
   background:none;cursor:grab;filter:drop-shadow(0 2cqw 1.6cqw #ae593323);touch-action:none
 }
-#petActor:active{cursor:grabbing;transform:none}
+#petActor:active{cursor:grabbing}
 #petActor .petFigure,#petCompanion .petFigure{width:100%;display:block;overflow:visible;pointer-events:none}
 #petActor:after{content:'';position:absolute;bottom:-5%;left:22%;width:56%;height:5%;background:#a0553826;border-radius:50%;filter:blur(.9cqw)}
 #petActor.hungry{filter:saturate(.68);animation-duration:16s}
@@ -139,9 +139,9 @@ body:has(.withPet){background:#ffc57f}
 .pour{animation:petPour .75s both}
 @keyframes petPour{0%,70%{rotate:-30deg}100%{opacity:0}}
 .petFly{position:fixed;left:0;top:0;pointer-events:none;z-index:9;width:calc(var(--game-width)*.15)}
-html[data-motion=full] #petRoom[data-panel=""] #petActor{animation:petDrift 13s ease-in-out infinite}
-html[data-motion=full] #petRoom[data-panel=""] #petActor.hungry{animation:petFloat 6s ease-in-out infinite}
-html[data-motion=full] #petRoom:not([data-panel=""]) #petActor{animation:petFloat 4s ease-in-out infinite}
+html[data-motion=full] #petRoom[data-panel=""] #petActor:not(.placed){animation:petDrift 13s ease-in-out infinite}
+html[data-motion=full] #petRoom[data-panel=""] #petActor.hungry:not(.placed){animation:petFloat 6s ease-in-out infinite}
+html[data-motion=full] #petRoom:not([data-panel=""]) #petActor:not(.placed){animation:petFloat 4s ease-in-out infinite}
 html[data-motion=full] #petLink i{animation:petNudge 3.6s ease-in-out infinite}
 html[data-motion=full] #petCompanion{animation:petBuddy 32s ease-in-out infinite}
 /* Only the live pet moves. Product cards share the same SVG but stay still. */
@@ -256,7 +256,7 @@ main[inert] #petCompanion{animation-play-state:paused!important}
 #petRoom[data-panel="shop"] .petCatalog{padding-right:1cqw}
 #petSheet [data-seed]:disabled{opacity:.5}
 #petSheet :is([data-seed],[data-feed]):enabled{cursor:grab}
-html[data-motion=full] #petRoom.carrying #petActor{animation-play-state:paused}
+html[data-motion=full] #petRoom.carrying[data-panel] #petActor{animation-play-state:paused}
 #petSheet .potRow [data-pot].petTarget{background:#ffdf8a;box-shadow:0 0 0 .6cqw #fff;scale:1.08}
 #petActor.petTarget{filter:drop-shadow(0 0 3cqw #fff) drop-shadow(0 0 2cqw #ffb638)}
 .petSpeck{position:fixed;z-index:10;pointer-events:none;opacity:0}
