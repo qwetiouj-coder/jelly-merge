@@ -65,50 +65,21 @@ function head(p,fit) {
   return hair+hats[hat];
 }
 
-// Fabric at the side seams, from the lit fold to the shaded back.
-const fabrics = [
-  null,
-  [3,'#4671db','#173e92'],
-  [0,'#ef4869','#a21438'], [1,'#52bffa','#1478c2'], [2,'#ffcb41','#df830c'],
-  [4,'#ff83a0','#cd345e'], [5,'#c99af9','#8041bd'], [6,'#94c5ff','#467cce'],
-  [7,'#96c533','#487610'], [8,'#94c435','#457814'], [9,'#425c94','#172955'],
-];
-
-function wardrobe(p,fit,body) {
-  if (!p.outfit) return {back:'',front:''};
-  const [tile,light,dark] = fabrics[p.outfit];
-  const scarf = tile<3, dress = tile>=4 && tile<=7;
-  const r = fit.waist/2;
-  const left = 80-r, right = 80+r;
-  const top = 94 + fit.top*.32;
-  const w = 2*r + (dress?18:scarf?7:tile===9?-5:6);
-  const height = scarf?44:tile===3?51:47;
-  const y = top + (scarf?3:5);
-  // A continuous collar turns behind both arms. Only its front arc crosses the belly.
-  const back = `<defs>
-    <linearGradient id="IDcloth">
-      <stop stop-color="${dark}"/><stop offset=".18" stop-color="${light}"/>
-      <stop offset=".78" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
-    </linearGradient>
-    <clipPath id="IDseam">
-      <path d="${body}" transform="translate(80 95) scale(1.06 1.32) translate(-80 -95)"/>
-      ${tile===3?'<ellipse cx="80" cy="135" rx="26" ry="23"/>':''}
-    </clipPath>
-  </defs>
-  <ellipse cx="80" cy="${top+9}" rx="${r+2}" ry="14" fill="${dark}"/>`;
-  const neckline = `M${left-4} ${top-2} Q80 ${top+30} ${right+4} ${top-2}`;
-  const hem = scarf ? top+21 : 128;
-  const base = `${neckline} V${hem} Q80 ${scarf?top+40:156} ${left-4} ${hem}Z`;
-  const front = `<g clip-path="url(#IDseam)">
-      <path d="${base}" fill="${dark}" opacity=".28" transform="translate(0 -1.6)"/>
-      <path d="${base}" fill="url(#IDcloth)"/>
-      <path d="${neckline}" fill="none" stroke="url(#IDcloth)" stroke-width="3"/>
-      <path d="${neckline}" fill="none" stroke="white" opacity=".23" stroke-width="1.4"/>
-    </g>
-    <g${scarf||dress?'':' clip-path="url(#IDseam)"'}>
-      <g class="petFabric">${clothing(tile,80-w/2,y,w,height)}</g>
-    </g>`;
-  return {back,front};
+// Each sprite includes both curved sides, the collar and the hem.
+function wardrobe(p,fit) {
+  if (!p.outfit) return '';
+  const i = p.outfit-1;
+  const scarf = i>=1 && i<=3;
+  const dress = i>=4 && i<=7;
+  const width = fit.waist+(i===8?11:8);
+  const top = 92+fit.top*.32+(dress?7:scarf?-2:0);
+  const height = scarf ? 39 : (dress?150:147)-top;
+  return `<g class="petFabric">
+    <svg x="${80-width/2}" y="${top}" width="${width}" height="${height}"
+         viewBox="${i%2*336+2} ${Math.floor(i/2)*144+2} 332 140" preserveAspectRatio="none" overflow="hidden">
+      <image width="672" height="720" href="assets/pet-outfits.webp"/>
+    </svg>
+  </g>`;
 }
 
 const faceWear = [
@@ -140,7 +111,6 @@ export function portrait(p, hungry = false) {
   const body = p.shape===2 && p.outfit && p.hair && !(p.hat>=4 && p.hat<=10)
     ? 'M16 98C16 65 43 29 80 29S144 65 144 98Q144 138 80 138T16 98'
     : bodies[p.shape];
-  const outfit = wardrobe(p,fit,body);
   const onForehead = !p.hair && (p.hat===3 || p.hat===11);
   const headY = p.outfit && !onForehead ? y*.5-5 : y;
   const eye = (x,side) => `<g class="${side}Eye" transform="translate(${x} 78)">
@@ -158,9 +128,8 @@ export function portrait(p, hungry = false) {
     </defs>
     ${p.wings ? '<g class="petWings">'+accessory(11+p.wings,-30,36,220,102)+'</g>' : ''}
     <g class="petBodyMotion">
-      ${outfit.back}
       <path d="${body}" fill="url(#IDbody)"/>
-      ${outfit.front}
+      ${wardrobe(p,fit)}
       ${arm(false)}${arm(true)}
       <g transform="translate(0 ${offset}) ${raised}">
         <g class="petBlush" fill="#f54257" opacity=".41"><ellipse cx="39" cy="97" rx="10" ry="5"/><ellipse cx="121" cy="97" rx="10" ry="5"/></g>
