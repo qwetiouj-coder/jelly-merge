@@ -120,6 +120,13 @@ export function resetPosition() {
   flight?.cancel();
   clearCarry();
   expression();
+  // Commit a drop even if a tap or panel interrupts the spring settling.
+  if (held?.released) {
+    const {cx,cy,x,y,room}=held;
+    const point={x:100*(cx+x.goal)/room.width,y:100*(cy+y.goal)/room.height};
+    if (layout==='') resting=point;
+    place(point);
+  }
   held=swipe=null;
   const el=$('petActor');
   el.style.removeProperty('animation-play-state');
@@ -127,55 +134,128 @@ export function resetPosition() {
   el.style.removeProperty('--hem-tilt');
 }
 
-// Motion follows a damped spring while held and carries release velocity.
-// Rebound against the room edges and return to the paused idle orbit.
+// Keep the room position when a sheet temporarily makes room for its controls.
+let resting, layout;
+export function petLayout(key) {
+  if (layout===key) return;
+  resetPosition();
+  layout=key;
+  place(key==='' ? resting : null);
+}
+function place(point) {
+  const el=$('petActor');
+  el.classList.toggle('placed',!!point);
+  el.style.left=point ? point.x+'%' : '';
+  el.style.top=point ? point.y+'%' : '';
+}
+
+function spring(axis,dt,gain,drag) {
+  axis.v+=((axis.goal-axis.pos)*gain-axis.v*drag)*dt;
+  axis.pos+=axis.v*dt;
+  if (axis.pos<axis.min || axis.pos>axis.max) {
+    axis.pos=clamp(axis.pos,axis.min,axis.max);
+    axis.v*=-.36;
+  }
+}
 function step(now) {
   const d=held;
   if (!d) return;
   const el=$('petActor');
   const elapsed=clamp((now-d.last)/1000,.001,.04);
   d.last=now;
+  const {x,y,squeeze}=d;
+  if (!d.released && !d.moved && now-d.start>180) {
+    squeeze.goal=-.2;
+    d.angle=Math.PI/2;
+  }
   for (let remaining=elapsed;remaining>0;remaining-=.008) {
     const dt=Math.min(.008,remaining);
-    for (const axis of [d.x,d.y]) {
-      const gain=d.released?89:390, drag=d.released?10:29;
-      axis.v+=((axis.goal-axis.pos)*gain-axis.v*drag)*dt;
-      axis.pos+=axis.v*dt;
-      if (axis.pos<axis.min || axis.pos>axis.max) {
-        axis.pos=clamp(axis.pos,axis.min,axis.max);
-        axis.v*=-.43;
-      }
-    }
+    for (const axis of [x,y]) spring(axis,dt,d.released?155:350,d.released?16:26);
+    spring(squeeze,dt,d.released?215:470,d.released?12:30);
   }
-  const {x,y}=d;
   const dx=x.goal-x.pos, dy=y.goal-y.pos;
-  const angle=Math.atan2(dy,dx);
-  const stretch=1+Math.min(reduced.matches ? .05 : .42, Math.hypot(dx,dy)/d.size*.65);
-  if (d.moved) lookAt(dx*.12,dy*.1);
+  const speed=Math.hypot(dx,dy)/d.size;
+  const pull=1+Math.min(reduced.matches ? .04 : .32,speed*.62);
   const tilt=reduced.matches?0:clamp(x.v/d.size*2,-11,11);
+  const deform=(angle,k)=>`rotate(${angle}rad) scale(${k},${1/Math.sqrt(k)}) rotate(${-angle}rad)`;
+  if (d.moved) lookAt(dx*.12,dy*.1);
   el.style.setProperty('--hem-tilt',clamp(tilt*.23,-1.7,1.7)+'deg');
-  el.style.transform=`translate(${x.pos}px,${y.pos}px) rotate(${angle}rad) scale(${stretch},${1/Math.sqrt(stretch)}) rotate(${-angle}rad) rotate(${tilt}deg)`;
-  if (d.released && (reduced.matches || Math.hypot(dx,dy)+Math.hypot(x.v,y.v)*.05<.8 || now-d.released>1250)) {
+  el.style.transform=`translate(${x.pos}px,${y.pos}px) ${deform(Math.atan2(dy,dx),pull)} ${deform(d.angle,1+squeeze.pos)} rotate(${tilt}deg)`;
+  if (d.released && (reduced.matches || now-d.released>1100 ||
+    (Math.hypot(dx,dy,x.v*.05,y.v*.05)<.6 && Math.abs(squeeze.pos)+Math.abs(squeeze.v)*.05<.006))) {
     resetPosition();
     return;
   }
   frame=requestAnimationFrame(step);
 }
+
+const axis=(pos,min,max)=>({pos,goal:pos,v:0,min,max});
 function pickUp(e) {
   const el=$('petActor');
   const prev=el.getBoundingClientRect();
   resetPosition();
   el.style.animationPlayState='paused';
-  const base=$('petRoom').getBoundingClientRect(), r=el.getBoundingClientRect();
-  const bottom=($('petSheet').hidden?$('petDock'):$('petSheet')).getBoundingClientRect().top;
-  const axis=(pos,min,max) => ({pos,goal:pos,v:0,min:Math.min(0,min),max:Math.max(0,max)});
-  held={id:e.pointerId, last:performance.now(), size:r.width, startX:e.clientX,startY:e.clientY,
-    x:axis(prev.x-r.x, base.left-r.left, base.right-r.right),
-    y:axis(prev.y-r.y,base.top-r.top,bottom-r.bottom)};
+  const room=$('petRoom').getBoundingClientRect(), r=el.getBoundingClientRect();
+  const floor=($('petSheet').hidden?$('petDock'):$('petSheet')).getBoundingClientRect().top;
+  const cx=r.x+r.width/2-room.x, cy=r.y+r.height/2-room.y;
+  const half=r.width/2;
+  const upper=Math.min(room.height*.11+half,floor-room.top-half,cy);
+  const now=performance.now();
+  held={last:now,start:now,room,cx,cy,size:r.width,angle:0,moved:false,
+    fingers:new Map([[e.pointerId,e]]),startX:e.clientX,startY:e.clientY,
+    x:axis(prev.x+prev.width/2-room.x-cx,half-cx,room.width-half-cx),
+    y:axis(prev.y+prev.height/2-room.y-cy,upper-cy,floor-room.top-half-cy),
+    squeeze:axis(0,-.45,.72)};
   held.originX=held.x.pos;
   held.originY=held.y.pos;
   el.setPointerCapture(e.pointerId);
   frame=requestAnimationFrame(step);
+}
+
+function pinch(d,e) {
+  const [a]=d.fingers.values();
+  d.fingers.set(e.pointerId,e);
+  d.moved=true;
+  d.originX=d.x.goal;
+  d.originY=d.y.goal;
+  d.startX=(a.clientX+e.clientX)/2;
+  d.startY=(a.clientY+e.clientY)/2;
+  d.span=Math.max(12,Math.hypot(e.clientX-a.clientX,e.clientY-a.clientY));
+  $('petActor').setPointerCapture(e.pointerId);
+  expression('surprise');
+}
+function movePet(d,e) {
+  d.fingers.set(e.pointerId,e);
+  const [a,b]=d.fingers.values();
+  const dx=(b?(a.clientX+b.clientX)/2:a.clientX)-d.startX;
+  const dy=(b?(a.clientY+b.clientY)/2:a.clientY)-d.startY;
+  if (!d.moved && Math.hypot(dx,dy)<6*S) return;
+  if (!d.moved) expression('surprise');
+  d.moved=true;
+  if (b) {
+    const vx=b.clientX-a.clientX, vy=b.clientY-a.clientY;
+    if (Math.hypot(vx,vy)>6) d.angle=Math.atan2(vy,vx);
+    d.squeeze.goal=clamp(Math.hypot(vx,vy)/d.span-1,-.41,.63);
+  } else d.squeeze.goal=0;
+  d.x.goal=clamp(d.originX+dx,d.x.min,d.x.max);
+  d.y.goal=clamp(d.originY+dy,d.y.min,d.y.max);
+}
+function letGo(d,e) {
+  d.fingers.delete(e.pointerId);
+  d.squeeze.goal=0;
+  const [other]=d.fingers.values();
+  if (other) {
+    d.startX=other.clientX;
+    d.startY=other.clientY;
+    d.originX=d.x.goal;
+    d.originY=d.y.goal;
+  } else if (d.moved || d.squeeze.pos<-.08) {
+    d.released=performance.now();
+    expression('joy',720);
+  } else {
+    resetPosition();
+    reactToTap($('petActor'));
+  }
 }
 function aim(e) {
   const c=carry;
@@ -199,6 +279,10 @@ function aim(e) {
 export function bindTouch({drop,exit,toast}) {
   const el=$('petActor'), box=$('petRoom');
   box.onpointerdown=e=>{
+    if (held && !held.released) {
+      if (e.pointerType==='touch' && held.fingers.size===1 && !e.target.closest('#petSheet,#petDock')) pinch(held,e);
+      return;
+    }
     if (!e.isPrimary || e.button!==0) return;
     const source=e.target.closest('[data-feed],[data-seed]');
     if (source && !source.disabled) {
@@ -219,15 +303,7 @@ export function bindTouch({drop,exit,toast}) {
   };
   box.onpointermove=e=>{
     if (carry?.id===e.pointerId) return aim(e);
-    const d=held;
-    if (d?.id!==e.pointerId || d.released) return;
-    const dx=e.clientX-d.startX, dy=e.clientY-d.startY;
-    if (Math.hypot(dx,dy)>6*S && !d.moved) {
-      d.moved=true;
-      expression('surprise');
-    }
-    d.x.goal=clamp(d.originX+dx,d.x.min-d.size*.36,d.x.max+d.size*.36);
-    d.y.goal=clamp(d.originY+dy,d.y.min-d.size*.36,d.y.max+d.size*.36);
+    if (held?.fingers.has(e.pointerId)) movePet(held,e);
   };
   box.onpointerup=e=>{
     if (carry?.id===e.pointerId) {
@@ -237,24 +313,18 @@ export function bindTouch({drop,exit,toast}) {
       expression();
       if (c.moved && c.target) drop(c.food,c.crop,c.target,{x:e.clientX,y:e.clientY});
       else toast(c.food?'Перетащи овощ на блобика':'Перетащи семена в пустой горшок');
-    } else if (held?.id===e.pointerId && !held.released) {
-      const d=held;
-      if (!d.moved) {
-        resetPosition();
-        reactToTap(el);
-      } else {
-        d.x.goal=d.y.goal=0;
-        d.released=performance.now();
-        expression('joy',720);
-      }
+    } else if (held?.fingers.has(e.pointerId)) {
+      letGo(held,e);
     } else if (swipe?.id===e.pointerId) {
       if (swipe.x-e.clientX>Math.max(42*S,Math.abs(swipe.y-e.clientY)*1.3)) exit();
       swipe=null;
     }
   };
-  box.onpointercancel=resetPosition;
+  box.onpointercancel=e=>{
+    if (held?.fingers.has(e.pointerId) || e.pointerId===carry?.id || e.pointerId===swipe?.id) resetPosition();
+  };
   box.addEventListener('lostpointercapture',e=>{
-    if (e.pointerId===carry?.id || (e.pointerId===held?.id && !held.released)) resetPosition();
+    if (e.pointerId===carry?.id || held?.fingers.has(e.pointerId)) resetPosition();
   });
   addEventListener('blur',()=>{ if (carry || held || swipe) resetPosition(); });
 }

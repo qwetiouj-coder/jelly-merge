@@ -3,7 +3,7 @@ import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
 import { initialLook, condition, plantStage, crops, items, rowPrices } from '../core/pet.js';
 import { homeInteracting } from './home.js';
-import { animate, bindTouch, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
+import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { portrait } from '../render/pet.js';
 import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
@@ -97,6 +97,7 @@ function refreshGarden() {
   }
 }
 function drawPanel() {
+  petLayout(panel+(pending?'-preview':''));
   const sheet = $('petSheet'), p = getPet();
   $('petRoom').dataset.panel = panel;
   $('petRoom').classList.toggle('trying',!!pending);

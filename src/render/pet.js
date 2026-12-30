@@ -32,9 +32,18 @@ const shapes = [
   {top:7, crown:119, waist:118, hand:24},
 ];
 
+function party(i,x,y,w,h) {
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}"
+    viewBox="${i%2*256+1} ${Math.floor(i/2)*216+1} 254 214" preserveAspectRatio="none" overflow="hidden">
+    <image width="512" height="432" href="assets/pet-party.webp"/>
+  </svg>`;
+}
+
 function head(p,fit) {
   const {crown} = fit;
   const hat = p.hat || 0;
+  if (hat===13) return party(1,80-(crown+18)/2,-22,crown+18,75);
+  if (hat===14) return party(3,80-crown*.46,-46,crown*.92,94);
   let hair = '';
   // Tiles 6–13 contain the tuft in body palette order.
   if (p.hair===1) hair = detail(6+p.color,46,3,68,46);
@@ -83,7 +92,8 @@ function wardrobe(p,fit) {
 }
 
 const faceWear = [
-  '', accessory(10,36,58,88,41), accessory(15,35,58,90,42), accessory(7,16,45,87,52)
+  '', accessory(10,36,58,88,41), accessory(15,35,58,90,42), accessory(7,16,45,87,52),
+  party(0,29,55,102,47), party(2,80,56,48,61)
 ];
 const hats = [
   '',
@@ -99,7 +109,7 @@ export function portrait(p, hungry = false) {
   const y = fit.top;
   const raised = p.outfit ? 'translate(0 5) translate(80 0) scale(.91 .80) translate(-80 0)' : '';
   const offset = p.outfit ? y*.35 : y*.48;
-  const width = p.wings ? 224 : p.hand ? 202 : 178;
+  const width = p.wings ? 224 : p.hat===14 || p.hand ? 202 : 178;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
     return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right?'petWave':'petPaw'}">
@@ -108,7 +118,7 @@ export function portrait(p, hungry = false) {
     </g></g></g>`;
   };
   // Fill the gap below the bangs when clothing raises the face on a wide head.
-  const body = p.shape===2 && p.outfit && p.hair && !(p.hat>=4 && p.hat<=10)
+  const body = p.shape===2 && p.outfit && p.hair && !(p.hat>=4 && p.hat<=10 || p.hat>=13)
     ? 'M16 98C16 65 43 29 80 29S144 65 144 98Q144 138 80 138T16 98'
     : bodies[p.shape];
   const onForehead = !p.hair && (p.hat===3 || p.hat===11);
@@ -120,7 +130,7 @@ export function portrait(p, hungry = false) {
     <ellipse rx="11" ry="13" fill="#291932" cy="-1"/>
     <circle cx="-5" cy="-7" r="5.2" fill="white"/><circle cx="5" cy="5" r="2.2" fill="#fff"/></g>
     </g>`;
-  return `<svg class="petFigure" viewBox="${80-width/2} ${62-width/2} ${width} ${width}" aria-hidden="true">
+  return `<svg class="petFigure" viewBox="${80-width/2} ${(p.hat===14?50:62)-width/2} ${width} ${width}" aria-hidden="true">
     <defs>
       <radialGradient id="IDbody" cx=".4" cy=".35" r=".65">
         <stop stop-color="${light}"/><stop offset=".54" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
