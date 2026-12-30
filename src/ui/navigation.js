@@ -1,3 +1,4 @@
+import { bindPet, syncPet } from './pet.js';
 import { challengeFor } from '../core/daily.js';
 import { refreshBalance } from './shop.js';
 import { bindMenu, updateHome, startNew } from './menu.js';
@@ -41,6 +42,7 @@ function page(name, fromHome = false, requested = null) {
   if (name === 'home') updateHome();
   if (name === 'map') openMap(fromHome, requested);
   else leaveMap();
+  syncPet();
 }
 
 function setGameTheme() {
@@ -103,6 +105,7 @@ export function bindNavigation() {
   bindMenu(play, resumeSavedGame, area => page('map', true, area), playDaily);
   bindMap(play, returnToModes, () => page('home'));
   bindResults();
+  bindPet();
   $('levels').onclick = () => page('map', true);
   $('infinite').onclick = () => startNew(() => play(0));
   $('mainMenu').onclick = () => {

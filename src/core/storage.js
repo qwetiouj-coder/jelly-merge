@@ -28,7 +28,7 @@ export { tools };
 export const { rewardHistory, stockChanges, saveStock, collectReward, toolCount, grantTool } = inventory;
 const shop = createShop(store, player, preferences, rewardHistory, stars);
 export const {
-  diamonds, owns, purchase, selectedEffects, equip, selectedSkin,
+  getPet, updatePet, diamonds, owns, purchase, selectedEffects, equip, selectedSkin,
   unlockCosmic, skinUnlocked, cosmicUnlocked, candyUnlocked,
 } = shop;
 
