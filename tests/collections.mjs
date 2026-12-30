@@ -20,7 +20,7 @@ for (const id of ['reactions','sportBurst','gardenBurst']) assert.ok(isEffect(id
 assert.deepEqual(skins.map(s=>s.id),['emoji','sport','harvest','sakura','bakery','kittens']);
 assert.ok(skins.every((s,i)=>i===0||s.price>skins[i-1].price));
 // Seed an existing wallet, then reload the profile just as after a restart.
-values.set('jelly.test.v2.jelly.endless.gems',JSON.stringify({total:1200,run:'test',paid:600}));
+values.set('jelly.test.v3.jelly.endless.gems',JSON.stringify({total:1200,run:'test',paid:600}));
 const store=await import('../src/core/storage.js?collections');
 let balance=store.diamonds();
 for (const item of [...skins.slice(0,3),...effects.slice(0,3)]) {

@@ -60,7 +60,7 @@ assert.ok(rows.every(row=>row.split(';').length===22));
 assert.equal(rows[1].split(';')[13],'0');
 assert.equal(rows[2].split(';')[9],'');
 assert.equal(rows[72].split(';')[1],'Сладкая зима 6');
-assert.ok(!values.has('jelly.attempts.v1.1'));
+assert.ok(!values.has('jelly.player.v3.jelly.attempts.v1.1'));
 
 screen.page='';
 s.mode=1;

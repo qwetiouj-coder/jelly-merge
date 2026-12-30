@@ -46,21 +46,11 @@ function parse(key, raw) {
 }
 
 export function createPersistence(testMap) {
-  // A stale tab can still write the retired keys. Never read them or seed
-  // a new test account from a real player's progress.
-  const slot = testMap ? 'preview.v2' : 'release';
-  const storageKey = key => testMap ? 'jelly.test.v2.' + key : key;
-  const resetKey = 'jelly.test.v2.migrated';
-  let cleanup = false;
-  try {
-    cleanup = localStorage.getItem(resetKey) !== '1';
-    if (cleanup) {
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const name = localStorage.key(i);
-        if (name?.startsWith('jelly.preview.')) localStorage.removeItem(name);
-      }
-    }
-  } catch { cleanup = false; saveWarning(); }
+  // Keep the new profiles isolated even if an old tab writes after cleanup.
+  const slot = testMap ? 'preview.v3' : 'release.v3';
+  const prefix = testMap ? 'jelly.test.v3.' : 'jelly.player.v3.';
+  const storageKey = key => prefix + key;
+  const resetKey = 'jelly.reset.v3';
 
   // The browser can acknowledge a localStorage write several seconds before
   // flushing it to disk. Keep a compact receipt with the game save, including
@@ -75,6 +65,25 @@ export function createPersistence(testMap) {
     tracked.add('jelly.best.' + i);
     tracked.add('jelly.attempts.v1.' + i);
   }
+  // Only retire Jelly Merge data. Other games can share this origin.
+  let cleanup = false;
+  try {
+    if (localStorage.getItem(resetKey) !== '1') {
+      const oldKeys = new Set([...tracked, 'jelly.dailyInvite', 'jelly.guide.v1',
+        'jelly.seenModes', 'jelly.profile.revision', 'jelly.best.daily', 'jelly.best.blitz',
+        ...chapters.map(chapter => 'jelly.reveal.' + chapter.first)]);
+      oldKeys.delete('wins'); // Only ever written with a preview prefix.
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const name = localStorage.key(i);
+        if (!name) continue;
+        if (name.startsWith('jelly.preview.') ||
+            name.startsWith('jelly.test.v2.') || oldKeys.has(name.replace(/\.backup$/, ''))) {
+          localStorage.removeItem(name);
+        }
+      }
+      cleanup = true;
+    }
+  } catch { saveWarning(); }
   let database, queued = false;
   function revision() {
     const value = Number(localStorage.getItem(revisionKey));
@@ -105,7 +114,9 @@ export function createPersistence(testMap) {
             try {
               const tx = db.transaction('runs', 'readwrite');
               const runs = tx.objectStore('runs');
-              for (const key of ['preview', 'preview.backup', 'preview.profile']) runs.delete(key);
+              for (const old of ['release', 'preview', 'preview.v2']) {
+                for (const suffix of ['', '.backup', '.profile']) runs.delete(old + suffix);
+              }
               tx.oncomplete = () => {
                 try { localStorage.setItem(resetKey, '1'); } catch { saveWarning(); }
               };

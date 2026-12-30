@@ -5,7 +5,7 @@ import { setupBrowser } from './helpers/browser.mjs';
 
 const { node, values } = setupBrowser();
 const runs = new Map();
-const runCount = () => ['preview.v2','preview.v2.backup'].filter(key=>runs.has(key)).length;
+const runCount = () => ['preview.v3','preview.v3.backup'].filter(key=>runs.has(key)).length;
 let abort = false;
 const db = {
   transaction() {
@@ -32,22 +32,42 @@ globalThis.indexedDB = {
     return req;
   },
 };
-// The release page also cleans old preview records, even if the player
-// never opens another test build. Neither profile may inherit the other.
-for (const key of ['preview','preview.backup','preview.profile','release','release.backup'])
-  runs.set(key, {revision: 99, values: { wins: '[1,2]' }});
-values.set('jelly.preview.wins','[1,2]');
-values.set('jelly.preview.jelly.endless.gems.backup','{"total":60,"run":"old","paid":30}');
-values.set('jelly.campaign.v1','3');
-values.set('jelly.endless.gems','{"total":2,"run":"real","paid":1}');
+// Upgrade a completed Ocean profile and both old test layouts. Even a
+// newer IndexedDB journal or a stale tab must not resurrect old balances.
+for (const prefix of ['', 'jelly.preview.', 'jelly.test.v2.']) {
+  for (const suffix of ['', '.backup']) {
+    values.set(prefix+'jelly.campaign.v1'+suffix,'27');
+    values.set(prefix+'jelly.endless.gems'+suffix,'{"total":60,"run":"old","paid":30}');
+    values.set(prefix+'jtools'+suffix,'[50,60,70]');
+  }
+}
+for (const old of ['preview','preview.v2','release'])
+  for (const suffix of ['', '.backup', '.profile'])
+    runs.set(old+suffix,{revision:99, values:{'jelly.campaign.v1':'27'}});
+values.set('jelly.test.v2.migrated','1');
+values.set('other.game','keep');
 node.dataset.openLevels = undefined;
 const real = await import('../src/core/storage.js?migration');
-assert.equal(real.player.completed,3);
-assert.equal(real.diamonds(),32);
-assert.ok(![...values.keys()].some(key=>key.startsWith('jelly.preview.')));
-assert.ok(![...runs.keys()].some(key=>key.startsWith('preview')));
-assert.ok(runs.has('release') && runs.has('release.backup'));
-assert.equal(values.get('jelly.test.v2.migrated'),'1');
+assert.equal(real.player.completed,0);
+assert.equal(real.campaignStats().total,0);
+assert.equal(real.diamonds(),0);
+assert.deepEqual(real.player.stock,[3,3,3]);
+assert.ok(real.unlocked(1) && !real.unlocked(2));
+assert.equal(values.get('other.game'),'keep');
+assert.equal(values.get('jelly.reset.v3'),'1');
+assert.ok(![...values.keys()].some(k=>k !== 'other.game' && k !== 'jelly.reset.v3' && !k.startsWith('jelly.player.v3.')));
+assert.ok(![...runs.keys()].some(k=>!k.startsWith('release.v3')));
+const {session} = await import('../src/core/state.js');
+Object.assign(session,{mode:1,shots:20,ultra:{}});
+real.saveVictory();
+values.set('jelly.campaign.v1','27');
+runs.set('release.profile',{revision:999,values:{'jelly.campaign.v1':'27'}});
+const reopened = await import('../src/core/storage.js?afterReset');
+assert.equal(reopened.player.completed,1);
+assert.equal(reopened.diamonds(),20);
+assert.equal(reopened.chapterStars(1),3);
+assert.ok(reopened.unlocked(2) && !reopened.unlocked(3));
+console.log('One-time reset, stale-tab isolation and new victory persistence passed');
 node.dataset.openLevels = 'all';
 const cp = await import('../src/play/checkpoint.js');
 const {session:s, screen, time} = await import('../src/core/state.js');
@@ -110,7 +130,7 @@ delete old.revision;
 delete old.state.playTicks;
 delete old.state.boostersUsed;
 runs.clear();
-runs.set('preview.v2',old);
+runs.set('preview.v3',old);
 await load();
 assert.ok(cp.restoreCheckpoint());
 assert.equal(s.mode,lastLevel);
@@ -151,19 +171,19 @@ s.finishing=true;
 cp.autoSave(performance.now());
 assert.equal(runCount(),0);
 storage.completeLevel(1);
-values.set('jelly.test.v2.wins','{');
+values.set('jelly.test.v3.wins','{');
 assert.deepEqual(storage.readValue('wins',[]),[1]);
-values.set('jelly.test.v2.jtools','[]');
+values.set('jelly.test.v3.jtools','[]');
 assert.deepEqual(storage.readValue('jtools',[]),storage.player.stock);
-assert.ok(!values.has('jtools'));
+assert.ok(!values.has('jelly.player.v3.jtools'));
 // The release profile must never pick up an arbitrary preview victory.
 node.dataset.openLevels=undefined;
-values.set('jelly.campaign.v1','4');
+reopened.saveValue('jelly.campaign.v1',4);
 const release=await import('../src/core/storage.js?release');
 assert.equal(release.player.completed,4);
 assert.ok(!release.cleared(5));
-assert.equal(values.get('jelly.campaign.v1.backup'),'4');
-assert.equal(values.get('jelly.test.v2.wins'),'[1]');
+assert.equal(values.get('jelly.player.v3.jelly.campaign.v1.backup'),'4');
+assert.equal(values.get('jelly.test.v3.wins'),'[1]');
 const {createBlob,addBody}=await import('../src/physics/blobs.js');
 const {updateGuide}=await import('../src/play/shots.js');
 for(const mode of [0,7,51,66,70]){
