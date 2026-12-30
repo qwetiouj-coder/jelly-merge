@@ -44,9 +44,17 @@ for(let i=1;i<7;i++,offset++){
   assert.equal(board.index,i);
   assert.ok(!owns('jewels') && !owns('glitter'));
   assert.ok(claimTask(board.day,false,1));
-  assert.equal(diamonds(), [10,30,60,100,150,210,210][i]);
-  assert.deepEqual(player.stock,i<5?[4,3,2]:[5,4,3]);
+  assert.equal(diamonds(), [10,30,30,70,70,130,130][i]);
+  assert.deepEqual(player.stock,[4+Number(i>=3),4,2+Number(i>=5)]);
   assert.equal(taskBoard().index,i);
+}
+const dragon=await import('../src/core/storage.js?dragon');
+assert.deepEqual(dragon.rewardHistory().dragon,{3:1,5:1,7:1});
+assert.ok(!owns('jewels'));
+for(let i=0;i<7;i++,offset++){
+  const board=taskBoard();
+  assert.ok(board.week[6].crystals);
+  assert.ok(claimTask(board.day,false,1));
 }
 assert.ok(owns('jewels') && owns('glitter'));
 assert.ok(equip('jewels') && equip('glitter'));
@@ -59,14 +67,14 @@ for(let i=0;i<7;i++,offset++){
   assert.ok(claimTask(board.day,false,1));
   assert.ok(!claimTask(board.day,false,1));
 }
-assert.equal(diamonds(),520);
+assert.equal(diamonds(),650);
 assert.ok(purchase('kittens'));
 assert.ok(!purchase('kittens') && !purchase('bakery'));
 assert.ok(purchase('paws'));
-assert.equal(diamonds(),10);
+assert.equal(diamonds(),140);
 assert.ok(equip('kittens') && equip('paws'));
 const saved=await import('../src/core/storage.js?shop');
-assert.equal(saved.diamonds(),10);
+assert.equal(saved.diamonds(),140);
 assert.equal(saved.selectedSkin(),'kittens');
 assert.deepEqual(saved.selectedEffects(),['glitter','paws']);
 const {rollEffect}=await import('../src/core/catalog.js');
@@ -85,7 +93,7 @@ values.set('jelly.test.v3.jelly.options',JSON.stringify({effect:'paws'}));
 const migrated=await import('../src/core/storage.js?oneEffect');
 assert.deepEqual(migrated.selectedEffects(),['paws']);
 assert.ok(!values.has('jelly.player.v3.jelly.shop.v1'));
-for(const [shots,delta,balance] of [[100,10,20],[50,0,20],[38,5,25],[30,5,30],[4,0,30]]) {
+for(const [shots,delta,balance] of [[100,10,150],[50,0,150],[38,5,155],[30,5,160],[4,0,160]]) {
   Object.assign(session,{mode:1,shots,ultra:{}});
   saveVictory();
   assert.equal(session.ultra.diamonds,delta);

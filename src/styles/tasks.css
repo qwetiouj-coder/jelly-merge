@@ -138,3 +138,7 @@
   100%{transform:scale(1)}
 }
 @keyframes streakRing{from{transform:scale(.75);opacity:1}to{transform:scale(1.75);opacity:0}}
+.week .dragonGift{height:20cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;font:1000 2.85cqw/1.1 Nunito;color:#49307b;gap:.45cqw}
+.week .dragonGift img{width:20cqw;height:13cqw;object-fit:contain}
+.week>div:last-child .dragonGift{height:16cqw;flex-direction:row;font-size:4cqw;gap:2cqw}
+.week .dragonGift svg{width:18cqw;overflow:visible}

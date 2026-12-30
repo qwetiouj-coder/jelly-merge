@@ -31,10 +31,10 @@ body:has(.withPet){background:#9cd7e7}
   background-size:100% 100%;background-position:center top;background-repeat:no-repeat}
 #petView:before{content:'';position:absolute;inset:0;
   background:linear-gradient(#fff4d8c9,#fffae700 20%),radial-gradient(ellipse at 50% 46%,#fff5df56,transparent 58%)}
-.place0{background:#acd3ef url(../../assets/pet-bedroom.webp?v=4)}
-.place1{background:#ffd88d url(../../assets/pet-playroom.webp?v=4)}
-.place2{background:#626aa2 url(../../assets/pet-stars.webp?v=4)}
-.place3{background:#f2b68d url(../../assets/pet-hearth.webp?v=4)}
+.place0{background:#acd3ef url(../../assets/pet-bedroom.webp?v=5)}
+.place1{background:#ffd88d url(../../assets/pet-playroom.webp?v=5)}
+.place2{background:#626aa2 url(../../assets/pet-stars.webp?v=5)}
+.place3{background:#f2b68d url(../../assets/pet-hearth.webp?v=5)}
 @media(min-aspect-ratio:3/4){
   #petView{top:0;width:100%;height:90%}
   body:has(.withPet){background:linear-gradient(180deg,#784681,#b6708f)}
@@ -78,7 +78,7 @@ body:has(.withPet){background:#9cd7e7}
 #petToast{top:66%}
 #petRoom:not([data-panel=""]) #petToast{top:39%}
 #petRoom[data-panel="garden"] #petToast{top:23%}
-#petCompanion{position:absolute;pointer-events:none;top:46%;left:2%;opacity:.8;filter:drop-shadow(0 1px 2px #28265b44)}
+#petCompanion{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;top:46%;left:2%;opacity:.96;filter:drop-shadow(0 1px 2px #28265b44)}
 #petSheet,#petDock{position:absolute;width:100%;left:0;background:#fffdfa;box-shadow:0 -1cqw 4cqw #9a5b4212}
 #petDock{display:grid;grid-template-columns:repeat(4,1fr);bottom:0;height:13%;border-radius:6cqw 6cqw 0 0;padding:1.75cqw 1cqw 2.45cqw}
 #petDock button,#petSheet button{color:inherit;background:none;border-radius:4cqw}
@@ -126,10 +126,8 @@ body:has(.withPet){background:#9cd7e7}
 .cropIcon{display:block;aspect-ratio:1;background:url(../../assets/garden.webp) no-repeat;background-size:400% 400%;pointer-events:none}
 .seedTray{display:flex;gap:2cqw;margin:2.5cqw 0 1cqw}
 #petSheet .seedTray button{display:flex;flex:1;align-items:center;justify-content:center;gap:1cqw;font-size:4cqw;padding:.5cqw}
-.seedTray i,.gardenHelp i{width:11cqw}
+.seedTray i{width:11cqw}
 #petSheet .seedTray button:last-child{flex:0 0 12cqw;font-size:7cqw;color:#e57735}
-.gardenHelp{display:flex;justify-content:center;align-items:center;font-size:3.3cqw;gap:1cqw}
-.gardenHelp i{width:8cqw}
 .potRow{position:relative;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;
   background:linear-gradient(transparent 78%,#fce5b5 78% 89%,#eab174 89% 97%,#bf794d 97%) center/100% 100% no-repeat;border-radius:1.5cqw}
 .potRow :is(div,button):not(.unlockRow){position:relative;width:22.5cqw;height:23cqw;padding-bottom:1cqw}
@@ -199,7 +197,7 @@ html[data-motion=full] #petActor.hungry .petArm{animation-duration:5.7s}
 }
 @keyframes petDrift{0%,100%{translate:-50% -50%}25%{translate:-87% -77%}52%{translate:-47% -18%}78%{translate:-32% -82%}}
 @keyframes petFloat{50%{translate:-50% -60%}}
-@keyframes petBuddy{0%,100%{translate:0 0}29%{translate:81cqw 22cqw}51%{translate:75cqw 58cqw}79%{translate:3cqw 42cqw}}
+@keyframes petBuddy{0%,100%{translate:0 0}29%{translate:70cqw 22cqw}51%{translate:64cqw 58cqw}79%{translate:3cqw 42cqw}}
 @keyframes petNudge{0%,55%,100%{translate:0}68%,88%{translate:-1.6cqw 0}78%{translate:0}}
 .tile0{background-position:0% 0%}
 .tile1{background-position:33.333333333333336% 0%}
@@ -320,20 +318,26 @@ html[data-motion=full] #petActor:is([data-emotion="joy"],[data-emotion="wink"],[
   76%{transform:skewX(2deg) scale(1.015,.965)}
 }
 
-/* Care lessons share the panel's instruction row, leaving the drag path free. */
+/* The speech bubble and demonstration glove never intercept play. */
 #petRoom #petHelp{
   position:absolute;left:6.5%;top:8%;width:8cqw;height:8cqw;z-index:2;
   color:#764176;font-size:5.2cqw;background:#fff9ed;box-shadow:0 .6cqw #a77c8699
 }
-#petLesson{position:absolute;bottom:15%;left:5%;width:90%;pointer-events:none;z-index:3}
-.petCoach{display:flex;align-items:center;text-align:left;justify-content:space-between;
-  background:#fff0d6;color:#783f38;border-radius:4cqw;padding:0 0 0 3cqw;font-size:3.55cqw;gap:1cqw}
-#petLesson .petCoach{padding:1.5cqw 1cqw 1.5cqw 4cqw;background:#fffaf0;
-  box-shadow:0 .9cqw 2cqw #693f4840,inset 0 0 0 .55cqw white;font-size:3.95cqw}
+#petLesson{position:absolute;inset:0;pointer-events:none;z-index:5}
+.petCoach{position:absolute;top:0;left:0;display:flex;align-items:center;text-align:center;
+  width:max-content;max-width:65cqw;background:#fffdf6;color:#713d48;border-radius:5cqw;
+  padding:2cqw 3cqw;font-size:3.85cqw;line-height:1.15;filter:drop-shadow(0 .8cqw 1cqw #63344c38)}
+.petCoach:after{content:'';position:absolute;bottom:-1.55cqw;left:var(--tail);margin-left:-2cqw;
+  width:4cqw;height:4cqw;rotate:45deg;border-radius:.6cqw;background:inherit;z-index:-1}
+.petCoach.below:after{bottom:auto;top:-1.55cqw}
 #petRoom .petCoach button{pointer-events:auto;font:700 5cqw/1 Nunito,sans-serif;
-  color:#935d56;flex:0 0 9cqw;height:9cqw;border-radius:50%;background:none}
-#petSheet .petCoach{margin:1cqw 0;min-height:10cqw}
-.petCoach + :is(.gardenHelp,.foodHelp){display:none}
+  color:#aa7976;flex:0 0 8cqw;height:8cqw;border-radius:50%;background:none;margin:-1cqw -2cqw -1cqw 0}
+#petRoom[data-panel="garden"] .petCoach{max-width:42cqw;font-size:3.45cqw}
+#petRoom[data-panel="garden"] .petCoach:after{left:auto;right:-1.4cqw;bottom:40%}
+#petRoom[data-panel="garden"]:has(#petLesson:not([hidden])) #petActor{left:58%;top:21%}
+.petFinger{position:absolute;width:15cqw;left:0;top:0;pointer-events:none;filter:drop-shadow(0 1cqw .8cqw #20436960)}
+.petFinger svg{position:absolute;width:100%;left:-38.89%;top:-2.5cqw;overflow:visible}
+#petRoom.carrying .petFinger,#petActor:active~#petLesson .petFinger{visibility:hidden}
 #petRoom .guideFocus:not(#petActor),#petRoom .guideDrop:not(#petActor){
   outline:.7cqw solid #ff9046;outline-offset:-.3cqw;background-color:#ffedc8}
 #petRoom .guideDrop:not(#petActor){outline-style:dashed}
@@ -342,3 +346,9 @@ html[data-motion=full] #petRoom:not(.carrying) :is(.guideFocus,.guideDrop):not(#
   animation:petPrompt 1.35s ease-in-out infinite}
 html[data-motion=full] #petRoom .guideDrop:not(#petActor){animation-delay:.45s}
 @keyframes petPrompt{50%{box-shadow:0 0 0 .8cqw #ffbd5c66;outline-color:#ed5b12}}
+#petCompanion:active{cursor:grabbing}
+html[data-motion=full] #petCompanion.caught{animation:petHover 4s ease-in-out infinite}
+html[data-motion=full] #petCompanion.caught:active{animation:none}
+@keyframes petHover{50%{translate:0 -2cqw}}
+#petCompanion.happy :is(.petEyes,.petFrown){opacity:0}
+#petCompanion.happy :is(.petJoy,.petGrin){opacity:1}

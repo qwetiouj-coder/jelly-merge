@@ -1,5 +1,5 @@
 import { hole } from '../physics/space.js';
-import { ruleFor, comboRule, dangerRule, toolRules, unlockTool } from '../core/guide.js';
+import { guideHand, ruleFor, comboRule, dangerRule, toolRules, unlockTool } from '../core/guide.js';
 import { LINE, extra, toolCenter } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
@@ -171,9 +171,7 @@ function tutorial() {
   C.shadowColor = '#04428588';
   C.shadowBlur = 8;
   C.shadowOffsetY = 6;
-  const hand = new Path2D(
-    'M-8 34 L-8 2 Q-8 -11 1 -10 Q9 -10 9 2 L9 20 Q17 14 23 23 Q32 19 36 29 Q47 26 47 41 Q47 60 32 68 L4 68 Q-4 58 -24 51 Q-35 45 -29 38 Q-24 32 -8 40Z',
-  );
+  const hand = new Path2D(guideHand);
   C.fillStyle = grad(-9, 78, 'white', '#fff', '#9fcff0');
   C.fill(hand);
   C.shadowBlur = 0;

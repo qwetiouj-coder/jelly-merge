@@ -1,3 +1,4 @@
+import { petSound } from '../sound/effects.js';
 import { $, S } from '../core/viewport.js';
 import { reduced, getPet, readValue, saveValue } from '../core/storage.js';
 import { calendarDay } from '../core/daily.js';
@@ -22,6 +23,7 @@ export function welcome() {
   const el = $('petActor');
   const today = calendarDay();
   const first = getPet() && readValue('jelly.pet.hello',-1)!==today;
+  if (first) petSound('hello');
   if (first) saveValue('jelly.pet.hello',today);
   flight = animate(el, first ? [
     {transform:'translate(60vw,-13vh) scale(.08) rotate(-17deg)',opacity:.25},
@@ -61,6 +63,7 @@ function specks(rect, kind) {
 }
 export function splash(rect) { specks(rect,'water'); }
 export function eat(tile, start) {
+  petSound('eat');
   const el = $('petActor'), rect = el.getBoundingClientRect();
   expression('chew',1050);
   if (reduced.matches) return;
@@ -213,6 +216,7 @@ function pickUp(e) {
 }
 
 function pinch(d,e) {
+  petSound('pinch');
   const [a]=d.fingers.values();
   d.fingers.set(e.pointerId,e);
   d.moved=true;
@@ -230,7 +234,7 @@ function movePet(d,e) {
   const dx=(b?(a.clientX+b.clientX)/2:a.clientX)-d.startX;
   const dy=(b?(a.clientY+b.clientY)/2:a.clientY)-d.startY;
   if (!d.moved && Math.hypot(dx,dy)<6*S) return;
-  if (!d.moved) expression('surprise');
+  if (!d.moved) { expression('surprise'); petSound('drag'); }
   d.moved=true;
   if (b) {
     const vx=b.clientX-a.clientX, vy=b.clientY-a.clientY;
@@ -251,9 +255,11 @@ function letGo(d,e) {
     d.originY=d.y.goal;
   } else if (d.moved || d.squeeze.pos<-.08) {
     d.released=performance.now();
+    petSound('release');
     expression('joy',720);
   } else {
     resetPosition();
+    petSound('tap');
     reactToTap($('petActor'));
   }
 }

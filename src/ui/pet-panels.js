@@ -1,4 +1,4 @@
-import { crops, items, side, hairNames, rowPrices, growTime, plantStage, condition } from '../core/pet.js';
+import { dragonSet, hasDragonSet, crops, items, side, hairNames, rowPrices, growTime, plantStage } from '../core/pet.js';
 import { colors, eyes, portrait } from '../render/pet.js';
 
 export const icon = i => `<i class="cropIcon tile${i}" aria-hidden="true"></i>`;
@@ -52,24 +52,26 @@ export function garden(p) {
     <div class="seedTray">${crops.map(({name},i) =>
       `<button data-seed="${i}" aria-label="${name}, семян ${p.seeds[i]}" ${p.seeds[i]?"":"disabled"}>${icon(i+5)}×${p.seeds[i]}</button>`).join('')}
       <button data-panel="shop" aria-label="Купить семена">+</button></div>
-    <div class="gardenHelp">${icon(1)}Перетащи семена и нажми на лейку · 20 с</div>
+
     ${grid}`;
 }
 export function pantry(p) {
   return `${close}<strong>Еда</strong><div class="petCards">
     ${crops.map((c,i) => `<button data-feed="${i}" ${!p.food[i]?'disabled':''}>${icon(i+2)}
       ${c.name} ×${p.food[i]}<b>+${c.nutrition}%</b></button>`).join('')}</div>
-    <div class="foodHelp">${p.food.some(Boolean) ? (condition(p).full===100?'Блобик сыт':'Перетащи овощ на блобика') :
-    '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}</div>`;
+    ${p.food.some(Boolean) ? '' : '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}`;
 }
 export function boutique(p, tab, place) {
   const categories = place ? {place:'Окружение',frame:'Рамки'} :
     {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку'};
   const list = tab === 'seed' ? crops.map(c => [c.name,c.price]) : items[tab];
+  const set = tab==='outfit' && hasDragonSet(p)
+    ? `<button data-action="dragon">${portrait({...p,...dragonSet})}Дракончик<b>Весь комплект</b></button>` : '';
   return `${close}<strong>${place?'Оформление':'Магазин'}</strong>${tabs(categories,tab)}
-    <div class="petCards petCatalog" style="--cols:${tab==='place'?4:Math.min(3,list.length)}">${list.map(([name,cost],i)=>{
+    <div class="petCards petCatalog" style="--cols:${tab==='place'?4:Math.min(3,list.length)}">${set}${list.map(([name,cost],i)=>{
       const seeds = tab === 'seed', on = p[tab]===i;
       const owned = !seeds && (!i || p.owned.includes(tab+i));
+      if (cost===null && !owned) return '';
       const art = seeds ? icon(i+5) : tab === 'place' ? `<i class="samplePlace place${i}"></i>` :
         tab === 'frame' ? `<i class="petFrame frame${i}">Аа</i>` : portrait({...p,[tab]:i});
       return `<button data-item="${i}" aria-pressed="${on}">${art}${name}

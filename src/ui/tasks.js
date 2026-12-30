@@ -1,3 +1,5 @@
+import { portrait } from '../render/pet.js';
+import { initialLook, dragonSet } from '../core/pet.js';
 import { showFinale } from './finale.js';
 import { setFlame } from './streak.js';
 import { checkpoint } from '../play/checkpoint.js';
@@ -95,7 +97,8 @@ function claim(board, task) {
     }
     const reward = task === board.gift && board.week[board.index];
     const message = reward?.crystals ? 'Самоцветы и Сияние добавлены в «Мои»' :
-      reward ? '+' + reward.gems + ' алмазов' + (reward.amounts.some(Boolean) ? ' и три бустера' : '') :
+      reward?.dragon ? reward.name+' · в гардеробе блобика' :
+      reward ? '+' + reward.gems + ' алмазов' + (reward.amounts.some(Boolean) ? ' и '+tools[reward.amounts.findIndex(Boolean)].name : '') :
       task.gems ? '+' + task.gems + ' алмазов' : 'Получено · ' + task.title;
     paint(ok ? message : 'Проверь дату и доступ к хранилищу');
     if (ok && source && (reward?.gems || task.gems)) collectGems(source);
@@ -109,14 +112,26 @@ function week(board, list) {
     const cell = node('div', '', taken ? 'taken' : i === board.index ? 'current' : '');
     if (i === board.index) cell.setAttribute('aria-current', 'date');
     cell.append(node('b', 'День ' + (i + 1)));
-    if (reward.crystals) cell.append(weeklyPreview());
+    if (reward.dragon) {
+      const gift = node('span','','dragonGift');
+      if (reward.dragon===7) gift.innerHTML=portrait({...initialLook,shape:1,color:3,...dragonSet});
+      else {
+        const image=node('img');
+        image.src='assets/dragon-'+(i===2?'wings':'hat')+'.webp';
+        image.alt='';
+        gift.append(image);
+      }
+      gift.append(node('span',reward.name));
+      cell.append(gift);
+    } else if (reward.crystals) cell.append(weeklyPreview());
     else {
       const amount = node('span', '', 'gemGift');
       amount.append(diamondIcon(), '+' + reward.gems);
       cell.append(amount);
       if (reward.amounts.some(Boolean)) {
         const boosters = node('span', '', 'giftTools');
-        for (const tool of tools) {
+        for (const [j,tool] of tools.entries()) {
+          if (!reward.amounts[j]) continue;
           const image = node('img');
           image.src = 'assets/' + tool.icon + '.webp';
           image.alt = '+1 ' + tool.name;

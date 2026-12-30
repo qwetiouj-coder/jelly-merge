@@ -45,10 +45,22 @@ export function trackWin(mode) {
 const knife=[1,0,0], hammer=[0,1,0], magnet=[0,0,1], set=[1,1,1];
 const none = [0,0,0];
 function calendar(history, day) {
-  const days = [10,20,30,40,50,60].map((gems,i) => ({gems, amounts: i === 5 ? set : none}));
-  days.push(history.crystalDay && history.crystalDay !== day
-    ? {gems:100, amounts:none} : {crystals:true, amounts:none});
-  return days;
+  // Keep the claimed prize visible through the end of its calendar week.
+  const start = history.gifts - Number(!!(history.claims & 1));
+  const cycle = Math.floor(start / 7);
+  const prize = (n, name, fallback) => {
+    const earned = history.dragon[n];
+    return !earned || earned===cycle+1 ? {dragon:n, name, amounts:none} : fallback;
+  };
+  return [
+    {gems:10, amounts:none}, {gems:20, amounts:hammer},
+    prize(3,'Крылья дракона',{gems:30, amounts:none}),
+    {gems:40, amounts:knife},
+    prize(5,'Шапка дракончика',{gems:50, amounts:none}),
+    {gems:60, amounts:magnet},
+    prize(7,'Комплект «Дракончик»',history.crystalDay && history.crystalDay!==day
+      ? {gems:100, amounts:none} : {crystals:true, amounts:none}),
+  ];
 }
 export function taskBoard() {
   const day=today(), history=rewardHistory();
@@ -109,6 +121,15 @@ export function claimTask(day,permanent,bit) {
       const reward = board.week[board.index];
       history.gifts++;
       history.dailyGems += reward.gems || 0;
+      if (reward.dragon) {
+        const cycle = Math.ceil(history.gifts/7);
+        history.dragon[reward.dragon] = cycle;
+        // A player upgrading midweek may have missed either earlier piece.
+        if (reward.dragon===7) {
+          history.dragon[3] ||= cycle;
+          history.dragon[5] ||= cycle;
+        }
+      }
       if (reward.crystals) history.crystalDay = day;
     }
   }

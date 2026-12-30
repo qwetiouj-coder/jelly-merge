@@ -310,7 +310,7 @@ export function bindSound() {
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('click', e => {
     const button = e.target.closest('button');
-    if (!button || button === toggle || button.disabled) return;
+    if (!button || button.id==='petActor' || button === toggle || button.disabled) return;
     unlock();
     tap();
   }, true);
@@ -318,4 +318,41 @@ export function bindSound() {
     if (document.hidden) release();
     update();
   });
+}
+
+// Short voiced squeaks, rounded chirps and mouth pops. Use the same effects
+// bus as the board, but keep the pet independent of the slingshot oscillator.
+const petCues = {
+  hello:[[0,430,810,620,.19],[.19,480,940,790,.22]],
+  tap:[[0,510,920,650,.16]],
+  drag:[[0,285,510,730,.26]],
+  pinch:[[0,655,390,540,.21]],
+  release:[[0,620,890,550,.14],[.13,480,700,390,.15]],
+  eat:[[0,320,530,155,.1],[.19,390,610,175,.12],[.43,350,480,410,.25],[.64,430,680,550,.2]],
+  water:[[0,350,740,700,.09],[.09,425,910,845,.09],[.17,590,1150,995,.1]],
+  pick:[[0,430,880,770,.11],[.1,670,1080,970,.13]]
+};
+let lastPet=-1;
+export function petSound(cue) {
+  if (!audible() || ctx.state!=='running') return;
+  const now=ctx.currentTime;
+  if (now-lastPet<.09 && cue!=='eat') return;
+  lastPet=now;
+  const pitch=.94+Math.random()*.12;
+  for (const [delay,from,peak,to,len] of petCues[cue]) {
+    const t=now+delay;
+    for (const harmonic of [1,2]) {
+      const voice=ctx.createOscillator(), gain=ctx.createGain();
+      const f=voice.frequency, scale=pitch*harmonic;
+      f.setValueAtTime(from*scale,t);
+      f.exponentialRampToValueAtTime(peak*scale,t+len*.45);
+      f.exponentialRampToValueAtTime(to*scale,t+len);
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(harmonic===1 ? .092 : .016,t+.016);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+      voice.connect(gain).connect(effects);
+      voice.start(t);
+      voice.stop(t+len);
+    }
+  }
 }

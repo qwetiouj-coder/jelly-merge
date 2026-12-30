@@ -1,4 +1,4 @@
-import { petAction, migrateGarden } from '../pet.js';
+import { petAction, migrateGarden, withGifts } from '../pet.js';
 import { products, isExtraSkin, isEffect, jewels, glitter } from '../catalog.js';
 import { clouds, winter, lastLevel } from '../cloud.js';
 
@@ -54,11 +54,11 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     orders = next;
     return true;
   }
-  function getPet() { return orders.pet; }
+  function getPet() { return withGifts(orders.pet,rewardHistory().dragon); }
   function updatePet(action) {
     if (!stars(1)) return false;
     orders = readOrders(orders);
-    const change = petAction(orders.pet, action);
+    const change = petAction(getPet(), action);
     if (!change || change.cost > diamonds()) return false;
     const next = {...orders, spent:orders.spent + change.cost, pet:change.pet};
     if (!saveValue(shopKey, next)) return false;

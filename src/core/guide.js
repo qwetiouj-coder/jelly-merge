@@ -99,3 +99,5 @@ export function guideThrow(power) {
   saveValue(key, [...seen]);
   session.learning = false;
 }
+
+export const guideHand = 'M-8 34 L-8 2 Q-8 -11 1 -10 Q9 -10 9 2 L9 20 Q17 14 23 23 Q32 19 36 29 Q47 26 47 41 Q47 60 32 68 L4 68 Q-4 58 -24 51 Q-35 45 -29 38 Q-24 32 -8 40Z';
