@@ -1,34 +1,97 @@
 import { $ } from '../core/viewport.js';
 import { guideHand } from '../core/guide.js';
-import { readValue, saveValue, reduced } from '../core/storage.js';
+import { readValue, saveValue, reduced, diamonds, getPet } from '../core/storage.js';
 import { condition, plantStage } from '../core/pet.js';
+import { ownsRoomItem } from '../core/room.js';
 
-// Derive the next action from the real inventory, including after a reload.
-// The guide never creates crops, consumes items, or purchases anything.
-const key = 'jelly.pet.guide.v1';
+// Persist lessons, not purchases. The active target is always derived from
+// the actual inventory and visible panel, including after a reload.
+const key = 'jelly.pet.guide.v2';
 let phase = readValue(key,'hello');
 let target, destination, hint;
+let appearanceStep=0;
+const choices=['shape','color','hair','eyes'];
+const labels=['форму','цвет','причёску','глаза'];
 const dock = name => '#petDock [data-panel="'+name+'"]';
+const category = name => '#petSheet [data-tab="'+name+'"]';
+const close = '#petSheet [data-action="close"]';
 
-export function guideEvent(action) {
-  let next = phase;
+export function guideEvent(action,value) {
+  let next=phase;
+  if (action==='editor') appearanceStep=0;
+  if (action==='choice' && choices.includes(value)) appearanceStep=choices.indexOf(value)+1;
   if (action==='skip') next='done';
   else if (action==='guide') next='hello';
   else if (phase!=='done') {
-    if (action==='feed') next='room';
-    else if (action==='place' && target?.matches(dock('place'))) next='done';
-    else if (phase==='hello' && action==='play') next='care';
+    if (action==='saved' && ['room','walls','floor','save'].includes(phase)) next='done';
+    else if (action==='feed' && ['hello','move','care'].includes(phase)) next='seed';
+    else if (action==='drag' && ['hello','move'].includes(phase)) next='care';
+    else if (action==='play' && phase==='hello') next='move';
+    else if (action==='garden' && ['hello','move'].includes(phase)) next='care';
+    else if (['bought','cancel'].includes(action)) {
+      if (value.type==='seed' && ['care','seed'].includes(phase)) {
+        next=phase==='care' && action==='bought' && condition(getPet()).full<100 ? 'care' : 'dress';
+      } else if (value.type==='wear' && phase==='dress') next='room';
+      else if (value.type==='decor') {
+        if (phase==='room' && (value.point || action==='cancel')) next='walls';
+        else if (phase==='walls' && value.key.startsWith('wall')) next='floor';
+        else if (phase==='floor' && value.key.startsWith('floor')) next='save';
+      }
+    } else if (phase==='room' && action==='position') next='walls';
+    else if (action==='finish' && phase==='walls' && value==='wall') next='floor';
+    else if (action==='finish' && phase==='floor' && value==='floor') next='save';
   }
   if (phase===next) return;
   phase=next;
   saveValue(key,phase);
-  return action==='place';
+  return action==='saved';
 }
 
-function lesson(p,panel) {
-  if (phase==='hello' && panel) return ['Вернёмся в комнату?',dock(panel)];
-  if (phase==='hello') return ['Привет! Коснись меня','#petActor'];
-  if (phase==='room') return ['Спасибо! Нажми «Окружение»',dock('place')];
+function shopLesson(panel,tab,dress) {
+  if (panel!=='shop') return [dress?'Открой магазин для примерки':'За семенами — в магазин!',dock('shop')];
+  if (dress) {
+    if (tab!=='hat') return ['Примерим шапку? Нажми «Шапки»',category('hat')];
+    return ['Примерь ромашку или другую вещь','#petSheet [data-item="1"]'];
+  }
+  if (tab!=='seed') return ['Здесь продаются семена',category('seed')];
+  return ['Выбери пакетик семян','#petSheet [data-item="0"]'];
+}
+
+function lesson(p,panel,pending,tab) {
+  if (pending) {
+    const canBuy=diamonds()>=pending.cost;
+    return canBuy ? ['Купить за алмазы или вернуться без покупки?','[data-action="buy"]']
+      : ['Алмазы дают за уровни. Нажми «Назад»','#petSheet .petCancel'];
+  }
+  if (panel==='editor') {
+    const next=choices[appearanceStep];
+    if (!next) return ['Введи имя или оставь моё и сохрани','#petSheet [data-action="save"]'];
+    if (tab!==next) return ['Теперь выбери '+labels[appearanceStep],category(next)];
+    return ['Выбери '+labels[appearanceStep]+' на свой вкус','#petSheet [data-choice="1"]'];
+  }
+  if (panel==='place') {
+    if (phase==='save') return ['Сохрани комнату. Всё можно переставить!', '[data-action="roomSave"]'];
+    if (phase==='floor') return tab==='floor'
+      ? ['Примерь другой цвет пола','[data-decor="floor1"]']
+      : ['Выбери цвет досок во вкладке «Пол»',category('floor')];
+    if (phase==='walls') return tab==='wall'
+      ? ['Посмотри, как выглядят другие обои','[data-decor="wall1"]']
+      : ['Поменяем обои? Здесь можно их примерить',category('wall')];
+    if (phase!=='room') return ['Вернёмся к обучению?', '#roomTop [data-action="close"]'];
+    if (tab!=='furniture') return ['Открой вкладку «Мебель»',category('furniture')];
+    if (document.querySelector('.roomPiece')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece','.roomTarget'];
+    if (ownsRoomItem(p,'rug')) return ['Перетащи коврик на пол','[data-decor="rug"]','.roomTarget'];
+    const owned=document.querySelector('[data-decor][data-owned="true"]');
+    if (owned) return ['Перетащи покупку на пол','[data-decor][data-owned="true"]','.roomTarget'];
+    return ['Посмотри, как будет выглядеть коврик','[data-decor="rug"]'];
+  }
+  if (phase==='hello' || phase==='move') {
+    if (panel) return ['Вернёмся в комнату?',close];
+    if (phase==='move') return ['Перетащи меня. Двумя пальцами можно растянуть!','#petActor','#petMoveTarget'];
+    return ['Привет! Коснись меня','#petActor'];
+  }
+  if (phase==='seed' || phase==='dress') return shopLesson(panel,tab,phase==='dress');
+  if (['room','walls','floor','save'].includes(phase)) return ['Обустроим комнату! Нажми «Окружение»',dock('place')];
   const full = condition(p).full===100;
   const food = p.food.findIndex(Boolean);
   if (!full && food>=0) {
@@ -38,14 +101,12 @@ function lesson(p,panel) {
   const now=Date.now();
   const stages=p.pots.map(pot=>plantStage(pot,now));
   const seed=p.seeds.findIndex(Boolean);
-  if (full || (seed<0 && stages.every(n=>n<0))) {
-    return [full?'Я сыт! Открой «Окружение»':'Семена есть в магазине. Загляни в «Окружение»',dock('place')];
-  }
+  if (full || (seed<0 && stages.every(n=>n<0))) return shopLesson(panel,tab,false);
   if (panel!=='garden') return ['Вырастим овощ! Нажми «Грядка»',dock('garden')];
   const pot = i => `[data-pot="${i}"]`;
   if (stages.includes(3)) return ['Собери урожай!',pot(stages.indexOf(3))];
   if (stages.includes(0)) return ['Нажми на лейку',pot(stages.indexOf(0))+' em'];
-  if (stages.some(n=>n>0)) return ['Подождём, пока вырастет!',null];
+  if (stages.some(n=>n>0)) return ['Овощ растёт 20 секунд. Подождём!',null];
   return ['Перетащи семена в горшок',`[data-seed="${seed}"]`,pot(stages.indexOf(-1))];
 }
 
@@ -81,7 +142,10 @@ function follow(bubble,hand) {
     const below=!side && a.top-r.top-h<r.height*.11 && !room.dataset.panel;
     let x=clamp(cx-w/2,pad,r.width-w-pad);
     let y=below ? a.bottom-r.top+pad : Math.max(r.height*.115,a.top-r.top-h);
-    if (side) {
+    if (room.dataset.panel==='place') {
+      x=(r.width-w)/2;
+      y=r.width*.165;
+    } else if (side) {
       x=pad;
       y=clamp(cy-h/2,r.height*.116,$('petSheet').getBoundingClientRect().top-r.top-h-pad);
     }
@@ -96,6 +160,14 @@ function follow(bubble,hand) {
     const px=src.left+src.width/2+(dest.left+dest.width/2-src.left-src.width/2)*k-r.left;
     const py=src.top+src.height/2+(dest.top+dest.height/2-src.top-src.height/2)*k-r.top;
     const s=reduced.matches?1:1-.16*Math.sin(Math.PI*clamp((t-.08)*3,0,1));
+    const catalog=target.closest('.petCatalog,.petChoices');
+    if (catalog) {
+      const area=catalog.getBoundingClientRect();
+      if (py+r.top<area.top || py+r.top>area.bottom) {
+        hand.style.opacity=0;
+        return;
+      }
+    }
     hand.style.opacity=reduced.matches?1:clamp(Math.min(t*9,(1-t)*7),0,1);
     hand.style.transform=`translate(${px}px,${py}px) scale(${px>r.width*.74?-s:s},${s}) rotate(${py>r.height*.86?202:-24}deg)`;
   }
@@ -138,13 +210,13 @@ export function say(text) {
   speechTimer=setTimeout(clearHint,2400);
 }
 
-export function renderGuide(p,panel,pending) {
+export function renderGuide(p,panel,pending,tab) {
   $('petHelp').hidden=!p || !!panel || phase!=='done';
-  if (!p || panel==='editor' || pending || phase==='done') {
+  if ((!p && panel!=='editor') || phase==='done') {
     if (hint && (!speechTimer || !p || pending || panel==='editor')) clearHint();
     return;
   }
-  const [text,from,to]=lesson(p,panel);
+  const [text,from,to]=lesson(p,panel,pending,tab);
   const find=selector=>selector ? $('petRoom').querySelector(selector) : null;
   const src=find(from), dest=find(to);
   if (hint?.dataset.text===text && src===target && dest===destination) return;

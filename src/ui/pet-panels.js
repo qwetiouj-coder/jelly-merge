@@ -61,18 +61,18 @@ export function pantry(p) {
       ${c.name} ×${p.food[i]}<b>+${c.nutrition}%</b></button>`).join('')}</div>
     ${p.food.some(Boolean) ? '' : '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}`;
 }
-export function boutique(p, tab, place) {
-  const categories = place ? {place:'Окружение',frame:'Рамки'} :
-    {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку'};
+export function boutique(p, tab) {
+  const categories =
+    {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку',frame:'Рамки'};
   const list = tab === 'seed' ? crops.map(c => [c.name,c.price]) : items[tab];
   const set = tab==='outfit' && hasDragonSet(p)
     ? `<button data-action="dragon">${portrait({...p,...dragonSet})}Дракончик<b>Весь комплект</b></button>` : '';
-  return `${close}<strong>${place?'Оформление':'Магазин'}</strong>${tabs(categories,tab)}
-    <div class="petCards petCatalog" style="--cols:${tab==='place'?4:Math.min(3,list.length)}">${set}${list.map(([name,cost],i)=>{
+  return `${close}<strong>Магазин</strong>${tabs(categories,tab)}
+    <div class="petCards petCatalog" style="--cols:${Math.min(3,list.length)}">${set}${list.map(([name,cost],i)=>{
       const seeds = tab === 'seed', on = p[tab]===i;
       const owned = !seeds && (!i || p.owned.includes(tab+i));
       if (cost===null && !owned) return '';
-      const art = seeds ? icon(i+5) : tab === 'place' ? `<i class="samplePlace place${i}"></i>` :
+      const art = seeds ? icon(i+5) :
         tab === 'frame' ? `<i class="petFrame frame${i}">Аа</i>` : portrait({...p,[tab]:i});
       return `<button data-item="${i}" aria-pressed="${on}">${art}${name}
         ${on?'<b>Выбрано</b>':owned?'<b>Выбрать</b>':price(cost)}</button>`;

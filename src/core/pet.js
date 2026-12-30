@@ -1,3 +1,4 @@
+import { validRoom, roomCost, ownsRoomItem, roomDraft } from './room.js';
 export const day = 86400000;
 export const growTime = 20000;
 export const crops = [
@@ -43,6 +44,7 @@ export function validPet(p) {
     validIndex(p.rows-1,old ? 4 : side) && Array.isArray(p.pots) && (old || p.pots.length === side*side) &&
     p.pots.every(s => s === null || (validIndex(s.crop,3) && count(s.water))) &&
     Array.isArray(p.owned) && p.owned.every(x => typeof x === 'string') &&
+    (p.room===undefined || validRoom(p.room,p)) &&
     slots.every(k => validIndex(p[k],items[k].length) && (!p[k] || p.owned.includes(k+p[k])));
 }
 
@@ -113,6 +115,15 @@ export function petAction(current, action, now = Date.now()) {
       p.grown = state.grown;
       p.fed = now;
     }
+  } else if (type === 'decor') {
+    if (typeof key!=='string' || ownsRoomItem(p,key)) return;
+    cost=roomCost(key);
+    if (!cost) return;
+    p.owned=[...p.owned,'room:'+key];
+  } else if (type === 'layout') {
+    if (!validRoom(action.room,p) || !validIndex(i,items.place.length) || (i && !p.owned.includes('place'+i))) return;
+    p.place=i;
+    p.room=roomDraft({room:action.room});
   } else if (type === 'row') {
     if (i !== p.rows || i >= side) return;
     cost = rowPrices[p.rows++];
