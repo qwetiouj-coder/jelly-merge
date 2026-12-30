@@ -124,6 +124,7 @@ export function resetPosition() {
   const el=$('petActor');
   el.style.removeProperty('animation-play-state');
   el.style.removeProperty('transform');
+  el.style.removeProperty('--hem-tilt');
 }
 
 // Motion follows a damped spring while held and carries release velocity.
@@ -152,6 +153,7 @@ function step(now) {
   const stretch=1+Math.min(reduced.matches ? .05 : .42, Math.hypot(dx,dy)/d.size*.65);
   if (d.moved) lookAt(dx*.12,dy*.1);
   const tilt=reduced.matches?0:clamp(x.v/d.size*2,-11,11);
+  el.style.setProperty('--hem-tilt',clamp(tilt*.23,-1.7,1.7)+'deg');
   el.style.transform=`translate(${x.pos}px,${y.pos}px) rotate(${angle}rad) scale(${stretch},${1/Math.sqrt(stretch)}) rotate(${-angle}rad) rotate(${tilt}deg)`;
   if (d.released && (reduced.matches || Math.hypot(dx,dy)+Math.hypot(x.v,y.v)*.05<.8 || now-d.released>1250)) {
     resetPosition();
