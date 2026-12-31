@@ -48,6 +48,11 @@ function held(item) {
   switch (item) {
     case 2: return `<g transform="rotate(12)">${sprite('pet-book',-10,-33,36,40)}</g>`;
     case 3: return `<g transform="rotate(17)">${sprite('pet-pizza',-19,-36,38,42)}</g>`;
+    case 10: return `<g transform="rotate(14)">${sprite('pet-star-wand',-14,-57,28,66)}</g>`;
+    case 11: return `<g transform="rotate(17)">${sprite('pet-sword',-18,-53,36,69)}</g>`;
+    case 12: return `<g transform="rotate(9)">${sprite('pet-staff',-18,-66,37,82)}</g>`;
+    case 13: return `<g transform="rotate(10)">${sprite('pet-donut',-16,-30,37,37)}</g>`;
+    case 14: return `<g transform="rotate(12)">${sprite('pet-ice-cream',-15,-44,29,53)}</g>`;
     case 5: return `<g transform="rotate(10)">${sprite('pet-extinguisher',-13,-34,30,43)}</g>`;
     case 6: return `<g transform="rotate(10)">${sprite('pet-radio',-12,-36,27,44)}</g>`;
     case 7: return `<g transform="rotate(6)">${sprite('pet-medkit',-14,-28,38,36)}</g>`;
@@ -102,6 +107,8 @@ function head(p,fit) {
     const [name,extra,h,brim]=[
       ['fire',26,72,54],['police',17,75,54],['doctor',10,66,51],
       ['vampire',23,77,54],['clown',21,79,64],
+      ['sun',19,85,54],['sea',19,85,54],['leaf',19,85,54],['moon',19,85,54],
+      ['knight',12,104,55],['wizard',32,105,54],['donut',30,79,55],
     ][hat-18];
     const w=crown+extra;
     return tucked+sprite('pet-'+name+'-hat',80-w/2,brim-h-lift,w,h);
@@ -123,9 +130,10 @@ function head(p,fit) {
 function wardrobe(p,fit) {
   if (!p.outfit) return '';
   if (p.outfit>=14) {
-    const name=['fire','police','doctor','vampire','clown'][p.outfit-14];
+    const name=['fire','police','doctor','vampire','clown',
+      'sun','sea','leaf','moon','knight','wizard','donut'][p.outfit-14];
     const width=fit.waist+6;
-    const top=89+fit.top*.32;
+    const top=(p.outfit>=19 && p.outfit<=22 ? 93 : 89)+fit.top*.32;
     return `<g class="petFabric">${sprite('pet-'+name+'-suit',80-width/2,top,width,145-top)}</g>`;
   }
   if (p.outfit>=12) {
@@ -163,14 +171,14 @@ const hats = [
   '<g transform="rotate(-12 74 14)">'+detail(2,43,-17,62,49)+'</g>',
 ];
 let serial = 0;
-export function portrait(p, hungry = false) {
+export function portrait(p, hungry = false, selfie = false) {
   const id = 'jpet'+(++serial);
   const [light,dark] = colors[p.color];
   const fit = shapes[p.shape];
   const y = fit.top;
   const raised = p.outfit ? 'translate(80 67.4) scale(.88) translate(-80 -78)' : '';
   const offset = p.outfit ? y*.35 : y*.48;
-  const tall = p.hat===14 || p.hat===16;
+  const tall = [14,16,27,28].includes(p.hat);
   // Keep the lifted brim, horn and held objects inside shop thumbnails as well.
   const raisedHat = (p.hat>=4 && p.hat<=10) || p.hat>=13;
   const centerX = p.hand ? (p.wings ? 94 : 100) : 80;
@@ -178,6 +186,16 @@ export function portrait(p, hungry = false) {
   const centerY = tall ? 45 : raisedHat ? 52 : 62;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
+    if (selfie && !right) {
+      // The free hand faces the camera. Keep the equipped prop in the other hand.
+      return `<g transform="translate(${x} 88) rotate(-12)">
+        <path d="M5 -4 Q-9 -9 -16 -22 C-24 -33 -39 -23 -32 -9 Q-20 12 -3 12 Q9 12 5 -4" fill="url(#IDbody)"/>
+        <g transform="translate(-28 -20)">
+          <path d="M-19 -3 C-20 -9 -17 -11 -14 -11 L-24 -30 C-29 -41 -16 -45 -11 -35 L-1 -15 L6 -36 C10 -47 23 -43 20 -32 L13 -9 Q24 -3 16 11 C9 24 -14 24 -18 9Z" fill="url(#IDbody)"/>
+          <path d="M-15 -6Q-10 -11 -6 -3L-2 2M-5 -7Q-1 -11 4 -5M15 -6Q10 -10 3 -2Q-4 5 5 8" stroke="${dark}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".66"/>
+          <path d="M-18 -33L-12 -21M13 -35L10 -26" stroke="white" opacity=".36" stroke-linecap="round" stroke-width="3"/>
+        </g></g>`;
+    }
     if (right && p.hand) return `<g transform="translate(${x} 88)">${carryingArm(p.hand)}</g>`;
     return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right || p.hand?'petWave':'petPaw'}">
       <ellipse cx="${right?6:-6}" cy="10" rx="10" ry="19" fill="url(#IDbody)" transform="rotate(${right?-28:28})"/>
@@ -217,7 +235,7 @@ export function portrait(p, hungry = false) {
         <g class="petSmile">
           ${hungry ? '<path class="petFrown" stroke="#7f3b3b" fill="none" stroke-width="4" stroke-linecap="round" d="M71 110Q80 101 89 110M46 58L63 52M97 52L114 58"/>' : ''}
           <g class="petGrin"${hungry?' opacity="0"':''}>
-            <path fill="#78223a" d="M65 102Q80 106 95 102Q91 115 80 115Q69 115 65 102"/>
+            <path fill="#78223a" d="${selfie?'M62 100 Q80 107 98 100 Q94 117 80 117 Q66 117 62 100':'M65 102Q80 106 95 102Q91 115 80 115Q69 115 65 102'}" />
             <path fill="#ff6a7c" d="M71 112Q80 105 89 112Q80 119 71 112"/>
           </g>
         </g>

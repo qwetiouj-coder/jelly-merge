@@ -1,3 +1,4 @@
+import { bindPhoto } from './pet-photo.js';
 import { furniture, finishes, ownsRoomItem } from '../core/room.js';
 import { bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
 import { bindCompanion } from './pet-companion.js';
@@ -44,6 +45,7 @@ function buddy() {
 }
 export function syncPet() {
   clearInterval(timer);
+  if ($('petPhoto').open) $('petPhoto').close();
   $('petRoom').hidden = true;
   $('petLink').hidden = screen.page!=='home' || !cleared(1);
   const home=$('petHome');
@@ -345,6 +347,7 @@ function actionClick(button) {
 export function bindPet(navigate) {
   page=navigate;
   bindCompanion();
+  bindPhoto();
   bindRoom(decorate,drawPanel);
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
@@ -375,7 +378,7 @@ export function bindPet(navigate) {
   },true);
   document.addEventListener('keydown',e=>{
     if (canEnter() && e.key==='ArrowLeft') return enter();
-    if (!room() || $('petRoom').classList.contains('carrying')) return;
+    if (!room() || $('petPhoto').open || $('petRoom').classList.contains('carrying')) return;
     if (e.key==='Escape') {
       if (pending) {guideEvent('cancel',pending.action);pending=null;drawPanel();}
       else if (panel && getPet()) showPanel('');
@@ -383,7 +386,7 @@ export function bindPet(navigate) {
     } else if (e.key==='ArrowRight' && e.target!==$('petInput') && panel!=='place') exit();
   });
   document.addEventListener('wheel',e=>{
-    if (Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;
+    if ($('petPhoto').open || Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;
     if (canEnter() && e.deltaX<0) enter();
     else if (room() && panel!=='place' && e.deltaX>0) exit();
   });

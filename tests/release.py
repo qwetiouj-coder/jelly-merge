@@ -47,6 +47,37 @@ def check_panels(page):
         print(width, height, 'menu flows passed')
 
 
+def check_photo(page):
+    # This profile lives only in the temporary browser context.
+    page.evaluate("""async () => {
+        const s=await import('./src/core/storage.js');
+        for (let i=1;i<=10;i++) s.completeLevel(i);
+        s.updatePet({type:'create',look:{name:'Плюша',color:1,shape:2,hair:5,eyes:1}});
+        s.updatePet({type:'wizard'});
+        s.updatePet({type:'decor',key:'sofa'});
+        s.updatePet({type:'layout',index:0,room:{wall:0,floor:0,pieces:{sofa:{x:68,y:50}}}});
+    }""")
+    page.reload()
+    if page.locator('#closeTasks').is_visible():
+        page.click('#closeTasks')
+    page.click('#petLink')
+    if page.locator('#petLesson [data-action=skip]').is_visible():
+        page.click('#petLesson [data-action=skip]')
+    page.click('#petCamera')
+    page.click('#photoCancel')
+    assert not page.locator('#petPhoto').is_visible()
+    page.click('#petCamera')
+    page.click('#photoYes')
+    page.wait_for_selector('#selfie')
+    with page.expect_download() as save:
+        page.click('#photoYes')
+    header = save.value.path().read_bytes()[:24]
+    assert header[1:4] == b'PNG' and int.from_bytes(header[16:20], 'big') == 1080
+    assert int.from_bytes(header[20:24], 'big') == 1350
+    page.click('#photoCancel')
+    assert page.locator('#petActor image[href*="wizard-hat"]').count() == 1
+
+
 def check_archive(browser, base, name):
     page = browser.new_page(viewport=dict(width=360, height=710), has_touch=True)
     page.set_default_timeout(10000)
@@ -94,6 +125,8 @@ def check_archive(browser, base, name):
     page.click('#continueRun')
     page.wait_for_selector('#pause')
     assert page.evaluate("import('./src/core/state.js').then(m => m.session.shots)") == 1
+    if name == 'Web':
+        check_photo(page)
     assert not issues, issues
     print(name, 'restored after reload, no script or HTTP errors')
     page.close()

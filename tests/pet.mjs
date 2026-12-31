@@ -57,7 +57,7 @@ for (let hand=1;hand<items.hand.length;hand++) {
   assert.equal(view.match(/petWave/g).length,1);
 }
 // Every set can be bought in parts, previewed on every shape and re-equipped.
-for (const type of ['fire','police','doctor','vampire','clown']) {
+for (const type of ['fire','police','doctor','vampire','clown','sun','sea','leaf','moon','wizard','knight','donut']) {
   const {parts}=costumes[type];
   const one=petAction(p,{type:'wear',key:'hat',index:parts.hat});
   const rest=petAction(one.pet,{type});
@@ -72,6 +72,20 @@ for (const type of ['fire','police','doctor','vampire','clown']) {
     assert.ok(svg.includes('petArm right holding'));
   }
 }
+// One wand serves all four schools. A portrait does not change the live pet.
+const academy=petAction(p,{type:'sun'}).pet;
+for (const type of ['sea','leaf','moon']) {
+  assert.equal(costumePrice(academy,type),costumePrice(p,type)-items.hand[10][1]);
+  const {pet}=petAction(academy,{type});
+  assert.equal(pet.owned.filter(i=>i==='hand10').length,1);
+}
+const ice=petAction(academy,{type:'wear',key:'hand',index:14}).pet;
+const selfie=portrait(ice,false,true);
+assert.match(selfie,/pet-ice-cream.webp/);
+assert.match(selfie,/pet-sun-suit.webp/);
+assert.ok(!selfie.includes('petWave'));
+assert.equal(ice.hand,14);
+assert.equal(academy.hand,10);
 const clown=petAction(p,{type:'clown'}).pet;
 assert.equal(clown.face,6);
 assert.equal(petAction(clown,{type:'fire'}).pet.face,0);
