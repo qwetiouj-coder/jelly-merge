@@ -48,7 +48,7 @@ function held(item) {
   switch (item) {
     case 2: return `<g transform="rotate(12)">${sprite('pet-book',-10,-33,36,40)}</g>`;
     case 3: return `<g transform="rotate(17)">${sprite('pet-pizza',-19,-36,38,42)}</g>`;
-    case 4: return `<g transform="rotate(9)">${sprite('pet-gamepad',-11,-25,45,31)}</g>`;
+    case 4: return `<g transform="rotate(9)">${sprite('pet-gamepad',-14,-25,45,31)}</g>`;
     default: return `<g transform="rotate(-8)">${accessory(11,-10,-53,39,68)}</g>`;
   }
 }
@@ -57,7 +57,7 @@ function carryingArm(item) {
   return `<g class="petArm right holding">
     <path d="M-5 5C-9-5 1-10 9-4Q16 3 26 3C42 2 41 22 26 23Q4 23-5 5" fill="url(#IDbody)"/>
     <g transform="translate(28 12)">
-      ${held(item)}
+      <g transform="scale(1.35)">${held(item)}</g>
       <ellipse cx="-3" cy="3" rx="9" ry="7" transform="rotate(-22)" fill="url(#IDbody)"/>
     </g>
   </g>`;
@@ -153,8 +153,8 @@ export function portrait(p, hungry = false) {
   const tall = p.hat===14 || p.hat===16;
   // Keep the lifted brim, horn and held objects inside shop thumbnails as well.
   const raisedHat = (p.hat>=4 && p.hat<=10) || p.hat>=13;
-  const centerX = p.hand ? 92 : 80;
-  const width = p.wings ? (p.hand ? 248 : 224) : p.hand ? 232 : tall ? 216 : raisedHat ? 200 : 178;
+  const centerX = p.hand ? (p.wings ? 94 : 100) : 80;
+  const width = p.wings ? (p.hand ? 256 : 224) : p.hand ? 232 : tall ? 216 : raisedHat ? 200 : 178;
   const centerY = tall ? 45 : raisedHat ? 52 : 62;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
