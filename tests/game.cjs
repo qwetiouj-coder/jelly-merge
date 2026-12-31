@@ -688,7 +688,10 @@ async function run() {
     for (let mode = 0; mode <= 72; mode++) {
       play(mode);
       if (mode===7) s.puzzle.cells=[2,2,...Array(14).fill(0)];
-      if (mode===14) {
+      if (mode===48) {
+        pointer('down',70,300);
+        pointer('up',180,300);
+      } else if (mode===14) {
         pointer('down',180,460);
         pointer('up',180,460);
       } else if (mode===21) {
@@ -698,8 +701,8 @@ async function run() {
         pointer('down', 165, 332);
         pointer('up', 178, 415);
       }
-      const cells=s.puzzle && structuredClone(s.puzzle.cells ?? s.puzzle.jars);
       step(45);
+      const cells=structuredClone(s.puzzle?.cells);
       updateGuide();
       render();
       show(false);
@@ -731,13 +734,16 @@ async function run() {
       step(42);
       assert.ok(s.items.every(j => Number.isFinite(j.x + j.y)));
       if (cells) {
-        assert.deepEqual(s.puzzle.cells ?? s.puzzle.jars,cells);
+        assert.deepEqual(s.puzzle.cells,cells);
         if (mode===14) {
           pointer('down',180,345);
           pointer('up',180,345);
         } else if (mode===21) {
           pointer('down',244,412);
           pointer('up',180,412);
+        } else if (mode===48) {
+          pointer('down',70,300);
+          pointer('up',290,300);
         } else {
           pointer('down',310,410);
           pointer('up',310,330);
@@ -970,6 +976,7 @@ async function run() {
       play(mode);
       s.shots = shots;
       if (s.vessels) s.vessels.fill(time.now);
+      else if (mode===41) s.puzzle.cells=[];
       else s.score = goal(mode);
       if (mode === 32 || mode === 53) s.bestBlob = 2048;
       step();
@@ -1343,7 +1350,10 @@ async function run() {
           pointer('up',u,v);
           step();
         };
-        if (mode===7) {
+        if (mode===34) gesture(29,243,29,243);
+        else if (mode===41) gesture(100,203,100,203);
+        else if (mode===48) gesture(70,300,180,300);
+        else if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           gesture(200,300,100,300);
           assert.equal(s.score,4);
@@ -1363,7 +1373,22 @@ async function run() {
         events.blur();
         get('rb').onclick();
         assert.equal(s.shots,0);
-        if (mode===7) {
+        if (mode===34) {
+          s.score=600-(s.puzzle.current+64)*2;
+          s.puzzle.cells.fill(s.puzzle.current);
+          gesture(29,243,29,243);
+        } else if (mode===41) {
+          s.puzzle.cells=[2,2];
+          s.puzzle.current=2;
+          gesture(95,203,95,203);
+          step(30);
+        } else if (mode===48) {
+          const {towerHint,pegX}=await import('../src/core/jungle-puzzles.js');
+          for(let k=0;k<255;k++){
+            const {from,to}=towerHint(s.puzzle.cells);
+            gesture(pegX(from),300,pegX(to),300);
+          }
+        } else if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           s.score=1020;
           gesture(200,300,100,300);
@@ -1373,7 +1398,7 @@ async function run() {
           for (const [from,to] of routes[mode]) gesture(x(from),y(from),x(to),y(to));
         }
         finishSequence();
-        assert.ok(s.won && s.score===goal(mode));
+        assert.ok(s.won && s.score===(mode===41?30:goal(mode)));
         get('advance').onclick();
         assert.equal(s.mode,mode+1);
         continue;
@@ -1472,8 +1497,8 @@ async function run() {
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
     assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
-    assert.equal(actions, 50 + 48 + 46 - 8); // Levels 5, 7 and 9 through 54.
-    console.log('Passed 51 win/loss pairs, three puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
+    assert.equal(actions, 50 + 48 + 46 - 17); // Levels 5, 7 and 9 through 54.
+    console.log('Passed 48 win/loss pairs, six puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
     return;
   }
   // Home uses a real-time clock for each toy, independently of paused game time.
@@ -1653,8 +1678,9 @@ async function run() {
   step(140);
   assert.ok(hanging.y > 580);
   assert.equal(s.items.filter(j => j.suspended).length, 2);
+  const {activeGoal} = await import('../src/core/rules.js');
   const nextJungle = () => {
-    s.score = goal(s.mode);
+    s.score = activeGoal();
     finishSequence();
     assert.ok(s.won);
     get('advance').onclick();
@@ -1698,6 +1724,8 @@ async function run() {
   }
   nextJungle();
   assert.equal(s.mode, 34);
+  assert.equal(s.puzzle.kind,'grid');
+  reset(); // Exercise physics for legacy saves.
   const tiers = s.engine.stones.slice();
   for (let i = 1; i <= 4; i++) {
     s.score = i * 2000 - 4;
@@ -1780,6 +1808,8 @@ async function run() {
   assert.ok(s.items.some(j => j.lit) && s.items.some(j => !j.lit));
   nextJungle();
   assert.equal(s.mode, 41);
+  assert.equal(s.puzzle.kind,'chain');
+  reset(); // Exercise physics for legacy saves.
   const marked = s.engine.wild.mark;
   s.shots = 4;
   step(100);
@@ -1879,6 +1909,8 @@ async function run() {
   assert.ok(!s.engine.wild.shake && !s.engine.gravity.x);
   nextJungle();
   assert.equal(s.mode, 48);
+  assert.equal(s.puzzle.kind,'tower');
+  reset(); // Exercise physics for legacy saves.
   step(stormPeriod - 60);
   assert.equal(s.engine.wild.bolt.length, 25);
   render();

@@ -44,6 +44,7 @@ function progressValue() {
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
 }
 function goalReached() {
+  if (session.puzzle?.kind==='chain') return session.puzzle.cells.length===0;
   if (session.daily) return session.score - (session.ultra?.points || 0) >= session.daily.target;
   return session.mode !== Mode.ENDLESS && progressValue() >= activeGoal();
 }

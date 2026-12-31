@@ -39,6 +39,10 @@ for (let m=1; m<=lastLevel; m++) {
     assert.equal(goal(m),5);
     continue;
   }
+  if ([34,41,48].includes(m)) {
+    assert.ok(createPuzzle(m).kind); // Full playthroughs in jungle-puzzles.mjs.
+    continue;
+  }
   if (isPuzzle(m)) {
     // Replay the actual board instead of using historical launcher samples.
     if (m===7) {

@@ -1,3 +1,4 @@
+import { drawJunglePuzzle } from './jungle-puzzles.js';
 import { guidePointer } from './hud.js';
 import { board } from '../core/puzzles.js';
 import { session, time, clamp, input } from '../core/state.js';
@@ -84,6 +85,7 @@ function tile(x,y,w,h,tint,value,marked=false) {
 
 export function drawPuzzle() {
   const {puzzle:p,mode,score,shots}=session;
+  if (p.kind) return drawJunglePuzzle(p);
   const {n,cells,animation:a}=p;
   const {x,y,width}=board, size=width/n;
   const [title,hint]=ruleFor(mode);

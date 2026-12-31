@@ -88,7 +88,7 @@ function sea() {
   if (forest) {
     if (session.mode === Mode.WATER) lagoon();
     if (session.mode === Mode.HOVER) hangingVines();
-    if (session.mode !== Mode.TARGET) lossLine();
+    if (!session.puzzle && session.mode !== Mode.TARGET) lossLine();
     C.restore();
     return;
   }

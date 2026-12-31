@@ -290,14 +290,15 @@ function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
-  label(session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  const chain=session.puzzle?.kind==='chain';
+  label(session.puzzle?.targets || session.puzzle?.kind==='tower' ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
   const age = session.recordAt == null || session.finishing ? Infinity : time.now - session.recordAt;
   recordCup(age);
-  label(session.vessels ? 'СОСУДЫ' : collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
+  label(chain ? 'В ЦЕПОЧКЕ' : session.vessels ? 'СОСУДЫ' : collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
     152, 20, 10, age < 2 ? '#ffeb73' : '#abe3ff', 'left', 700, 88);
   label(
-    session.vessels ? progressValue()+' / '+activeGoal() : session.daily ? session.daily.target : collecting ? 2048 : session.mode ? formatPoints(activeGoal()) : bestFor(recordKey()),
+    chain ? session.puzzle.cells.length : session.vessels ? progressValue()+' / '+activeGoal() : session.daily ? session.daily.target : collecting ? 2048 : session.mode ? formatPoints(activeGoal()) : bestFor(recordKey()),
     151,
     40,
     !session.mode && bestFor(recordKey()) > 99999 ? 16 : 21,

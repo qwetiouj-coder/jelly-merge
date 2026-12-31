@@ -1,9 +1,10 @@
 import { checkVessels } from '../physics/vessels.js';
+import { advanceChain } from '../core/jungle-puzzles.js';
 import { matched } from '../core/puzzles.js';
 import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
-import { bestFor, selectedSkin, selectedEffects, recordKey } from '../core/storage.js';
+import { addScore, bestFor, selectedSkin, selectedEffects, recordKey } from '../core/storage.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
 import { fanLevel, goalReached, movingLevel } from '../core/rules.js';
 import { FPS, LOSS_TICKS, SUBSTEPS, createSession, screen, session, time } from '../core/state.js';
@@ -26,7 +27,7 @@ import { smoothSkin } from '../render/blobs.js';
 import { rewards } from '../render/rewards.js';
 
 import { winterTick, stick } from '../physics/winter.js';
-import { impactSound } from '../sound/effects.js';
+import { impactSound, mergeSound } from '../sound/effects.js';
 
 // Pause already owns a separate snapshot. Detach the live world when
 // leaving the game so its collision tables and forecast can be collected.
@@ -152,6 +153,16 @@ function advanceSession() {
       return;
     }
     session.playTicks++;
+    const p=session.puzzle;
+    if (p.kind==='chain') {
+      const result=advanceChain(p,1/FPS);
+      if (result?.bursts?.length) {
+        p.burst={start:time.now,items:result.bursts};
+        mergeSound(result.bursts[0].value,1);
+        addScore(result.bursts.length*10);
+      }
+      if (result?.stuck) session.outOfMoves=true;
+    }
     if (session.outOfMoves || goalReached()) {
       session.puzzle.finishAt = time.now;
       beginUltra();

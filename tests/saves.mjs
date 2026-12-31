@@ -95,7 +95,9 @@ function shot(){
   if (s.puzzle) {
     const p=s.puzzle;
     if (p.n===4) p.cells=[2,2,...Array(14).fill(0)];
-    const result=p.n===3?movePuzzle(p,180,460,0,0):p.n===4?movePuzzle(p,180,350,-80,0):movePuzzle(p,310,480,-64,0);
+    const result=p.kind==='grid'?movePuzzle(p,29,243,0,0):
+      p.kind==='chain'?movePuzzle(p,110,203,0,0):
+      p.kind==='tower'?movePuzzle(p,70,300,110,0):p.n===3?movePuzzle(p,180,460,0,0):p.n===4?movePuzzle(p,180,350,-80,0):movePuzzle(p,310,480,-64,0);
     assert.ok(result);
     p.animation.start=time.now;
     s.score=result.matched??result.points;
