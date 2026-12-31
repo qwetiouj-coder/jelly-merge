@@ -61,12 +61,14 @@ export function pantry(p) {
       ${c.name} ×${p.food[i]}<b>+${c.nutrition}%</b></button>`).join('')}</div>
     ${p.food.some(Boolean) ? '' : '<button class="petPrimary" data-panel="garden">Вырастить еду</button>'}`;
 }
+export function availableSets(p) {
+  return hasDragonSet(p) ? {...costumes,dragon:{name:'Дракончик',parts:dragonSet}} : costumes;
+}
 export function boutique(p, tab, phase) {
   const categories =
     {seed:'Семена',sets:'Наборы',outfit:'Одежда',hat:'Шапки',face:'Лицо',wings:'Крылья',hand:'В руку',frame:'Рамки'};
   if (tab==='sets') {
-    const all={...costumes};
-    if (hasDragonSet(p)) all.dragon={name:'Дракончик',parts:dragonSet};
+    const all=availableSets(p);
     const cards=Object.entries(all).map(([type,{name,parts}])=>{
       const cost=type==='dragon'?0:costumePrice(p,type);
       const look=tryCostume(p,parts);
@@ -91,9 +93,9 @@ export function boutique(p, tab, phase) {
     }).join('')}</div>
     ${tab==='seed'?'Цена за одно семечко. Еда растёт на грядке':'Выбери вещь для примерки'}`;
 }
-export function confirmBuy(title,cost,shortage) {
-  return `${close}<strong>${title}</strong>${shortage>0 ?
+export function confirmBuy(title,cost,shortage,verb) {
+  return `${close}<strong aria-live="polite">${title}</strong>${shortage>0 ?
     '<span class="petShort">Не хватает '+shortage+' '+gem+'</span>' :
-    `<button class="petPrimary" data-action="buy">${cost?'Купить за '+cost+' '+gem:'Забрать бесплатно'}</button>`}
+    `<button class="petPrimary" data-action="buy">${cost?'Купить за '+cost+' '+gem:verb||'Забрать бесплатно'}</button>`}
     <button class="petCancel" data-action="close">Назад</button>`;
 }

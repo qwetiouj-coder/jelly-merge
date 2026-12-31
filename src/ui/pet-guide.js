@@ -61,6 +61,7 @@ function shopLesson(panel,tab,dress) {
 
 function lesson(p,panel,pending,tab) {
   if (pending) {
+    if (pending.verb) return ['Можно выбрать эту вещь','[data-action="buy"]'];
     if (pending.cost===0) return ['Это подарок! Забирай бесплатно','[data-action="buy"]'];
     const canBuy=diamonds()>=pending.cost;
     return canBuy ? ['Купить за алмазы или вернуться без покупки?','[data-action="buy"]']

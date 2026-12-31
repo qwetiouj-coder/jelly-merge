@@ -1,6 +1,6 @@
 import { bindPhoto } from './pet-photo.js';
 import { furniture, finishes, ownsRoomItem } from '../core/room.js';
-import { bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
+import { decorKeys, bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
 import { bindCompanion } from './pet-companion.js';
 import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
@@ -8,17 +8,19 @@ import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
 import { costumes, costumePrice, tryCostume, initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
 import { homeInteracting } from './home.js';
-import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
+import { animate, bindTouch, followRoom, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { guideEvent, renderGuide, say, guidePhase } from './pet-guide.js';
 import { portrait } from '../render/pet.js';
-import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
+import { availableSets, editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
 let panel, tab, draft, pending, toastTimer, timer, lastPortrait, lastBuddy, page;
 let scroll = 0;
 function equipped() {
   const p=getPet(), action=pending?.action;
-  if (action && Object.hasOwn(costumes,action.type)) return tryCostume(p,costumes[action.type].parts);
-  if (action?.type==='wear') return {...p,[action.key]:action.index};
+  if (!action) return p;
+  const sets=availableSets(p);
+  if (Object.hasOwn(sets,action.type)) return tryCostume(p,sets[action.type].parts);
+  if (action.type==='wear') return {...p,[action.key]:action.index};
   return p;
 }
 const room = () => screen.page === 'pet';
@@ -121,7 +123,8 @@ function drawPanel() {
   paintRoom(p || initialLook,panel==='place',pending?.action.type==='decor'?pending.action:null);
   for (const b of $('petDock').children) b.setAttribute('aria-pressed',String(b.dataset.panel===panel));
   sheet.hidden = !panel;
-  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds());
+  $('petBrowse').hidden=!pending || pending.action.type==='row';
+  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds(),pending.verb);
   else if (panel==='editor') {
     sheet.innerHTML = editor(draft,tab,!!p);
     const field = $('petInput');
@@ -197,10 +200,40 @@ function saveLook() {
   bounce();
   if (created) welcome();
 }
-function ask(action,title,cost) {
+// Browsing never equips a piece, moves furniture or spends currency.
+function browse(delta) {
+  if (!pending || $('petBrowse').hidden) return;
+  const p=getPet(),current=pending.action;
+  const next=(list,value)=>list[(list.indexOf(value)+delta+list.length)%list.length];
+  if (panel==='place') {
+    const key=next(decorKeys(tab),current.key);
+    const item=furniture[key];
+    const [name,cost]=item?[item.name,item.cost]:finishes[tab][+key.at(-1)];
+    const owned=ownsRoomItem(p,key);
+    ask({type:'decor',key},name,owned?0:cost,owned?'Выбрать':null);
+  } else if (tab==='sets') {
+    const sets=availableSets(p);
+    const type=next(Object.keys(sets),current.type);
+    const cost=type==='dragon'?0:costumePrice(p,type);
+    ask({type},'Комплект «'+sets[type].name+'»',cost,cost?null:'Надеть');
+  } else if (tab==='seed') {
+    const index=(current.index+delta+crops.length)%crops.length;
+    ask({type:'seed',index},crops[index].name+' · 1 семечко',crops[index].price);
+  } else {
+    const list=items[tab].flatMap(([,price],i)=>i && (price!==null || p.owned.includes(tab+i))?[i]:[]);
+    const index=next(list,current.index);
+    const [name,cost]=items[tab][index];
+    const owned=p.owned.includes(tab+index);
+    ask({type:'wear',key:tab,index},name,owned?0:cost,owned?'Выбрать':null);
+  }
+  if (panel==='shop' && tab!=='seed') animate($('petActor').firstElementChild,[
+    {transform:'translateX('+delta*12+'%) scale(.91)',opacity:.5},{transform:'none',opacity:1}
+  ],210);
+}
+function ask(action,title,cost,verb=null) {
   resetPosition();
   if (guideGift(getPet(),guidePhase(),action)) cost=0;
-  pending = {action:{...action,expectedCost:cost},title,cost};
+  pending = {action:{...action,expectedCost:cost},title,cost,verb};
   drawPanel();
 }
 function drop(food,crop,button,point) {
@@ -275,6 +308,7 @@ function decorate(key,point=null) {
 
 function actionClick(button) {
   const data = button.dataset;
+  if (button.id==='petNext' || button.id==='petPrev') return browse(button.id==='petNext'?1:-1);
   $('petToast').hidden=true;
   if (data.action==='guide' || data.action==='skip') {
     guideEvent(data.action);
@@ -329,7 +363,12 @@ function actionClick(button) {
     guideEvent('bought',action);
     bounce();
   } else if (data.action==='buy' && pending) {
-    const {action,cost}=pending;
+    const {action,cost,verb}=pending;
+    if (verb && action.type==='decor') {
+      pending=null;
+      if (!layoutAction().room.pieces[action.key]) applyDecor(action);
+      return drawPanel();
+    }
     if (cost>diamonds()) return toast('Не хватает алмазов');
     if (!commit(action)) return;
     pending=null;
@@ -348,7 +387,7 @@ export function bindPet(navigate) {
   page=navigate;
   bindCompanion();
   bindPhoto();
-  bindRoom(decorate,drawPanel);
+  bindRoom(decorate,drawPanel,followRoom);
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
     const button=e.target.closest('button');
@@ -379,11 +418,15 @@ export function bindPet(navigate) {
   document.addEventListener('keydown',e=>{
     if (canEnter() && e.key==='ArrowLeft') return enter();
     if (!room() || $('petPhoto').open || $('petRoom').classList.contains('carrying')) return;
+    if (pending && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      return browse(e.key==='ArrowLeft'?-1:1);
+    }
     if (e.key==='Escape') {
       if (pending) {guideEvent('cancel',pending.action);pending=null;drawPanel();}
       else if (panel && getPet()) showPanel('');
       else exit();
-    } else if (e.key==='ArrowRight' && e.target!==$('petInput') && panel!=='place') exit();
+    } else if (e.key==='ArrowRight' && e.target!==$('petInput') && e.target!==$('roomScroll') && panel!=='place') exit();
   });
   document.addEventListener('wheel',e=>{
     if ($('petPhoto').open || Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;

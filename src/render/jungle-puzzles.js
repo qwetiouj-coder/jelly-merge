@@ -4,7 +4,7 @@ import { session,time,input,clamp } from '../core/state.js';
 import { ruleFor } from '../core/guide.js';
 import { goal } from '../core/balance.js';
 import { reduced } from '../core/storage.js';
-import { starLimits } from '../core/stars.js';
+import { puzzleFooter, ripple } from './puzzle-fx.js';
 import { C,box,dot,grad,label,star } from './drawing.js';
 import { jellyBar } from './art.js';
 
@@ -85,7 +85,11 @@ function drawGrid(p,d,t) {
     const {x,y}=cell(i);
     const f=falling && a.falls.find(m=>m.to===i);
     const r=before && a.popped.includes(i) ? 15*(1-unit((t-.1)/.06)) : 15;
-    if (r>0) marble(x,y-(f?f.rows*grid.step*drop:0),v,r,lit.has(i));
+    const miss=a && !a.points && a.index===i && t<.34 && t>.11;
+    const shake=miss?Math.sin((t-.11)*54)*3:0;
+    const landing=a && t>.42 && t<.55 && a.falls.some(m=>m.to===i);
+    const bounce=landing?Math.sin((t-.42)/.13*Math.PI)*2.8:0;
+    if (r>0) marble(x+shake,y-(f?f.rows*grid.step*drop:0)-bounce,v,r,lit.has(i));
   });
   C.restore();
   if (aimed || before) {
@@ -100,16 +104,19 @@ function drawGrid(p,d,t) {
       sparkle(x,y,a.value,(t-.12)/.35);
     }
     const {x,y}=cell(a.index);
-    if(a.points && t>.1) text('+'+a.points,x,y-6-33*t,20,'#fff390');
+    if (a.points) {
+      ripple(x,y,(t-.1)/.4,25,tint(a.value)[0]);
+      if (t>.1) text('+'+a.points,x,y-6-33*t,20,'#fff390');
+    }
   }
   if (!session.finishing) {
     text('Бросок',83,560,16);
     marble(137,558,p.current,21);
     text('Далее',218,560,14,'#d7ffe9');
     marble(263,558,p.next,16);
-    const note=aimed ? (match?'Лопнет '+lit.size+'   +'+(p.current+lit.size)*2:'На краю другой цвет') :
-      a && t<1.6 ? (a.points?'('+a.value+' + '+a.popped.length+') × 2 = '+a.points:'Мимо! Выбери стрелку своего цвета') :
-      'Нажимай на стрелки или смахивай вдоль ряда';
+    const note=aimed ? (match?'В группе '+lit.size+'   +'+(p.current+lit.size)*2:'На краю другой цвет') :
+      a && t<1.6 ? (a.points?'('+a.value+' + '+a.popped.length+') × 2 = '+a.points:'Мимо! Ищи подсвеченную стрелку') :
+      session.shots<2?'Нажми на стрелку или проведи по ряду':'';
     text(note,180,589,13,'#fff9b7');
   }
 }
@@ -144,10 +151,29 @@ function drawChain(p,d) {
       dot(tx,ty,2.4,'#fff7c0');
     }
   }
-  if (p.shot) marble(p.shot.x,p.shot.y,p.shot.value,12);
+  if (p.shot) {
+    const {x,y,dx,dy,value}=p.shot;
+    if (!reduced.matches) {
+      C.save();
+      for (let i=1;i<=5;i++) {
+        C.globalAlpha=.7-i*.11;
+        dot(x-dx*i*7,y-dy*i*7,9-i*1.35,tint(value)[0]);
+      }
+      C.restore();
+    }
+    marble(x,y,value,12);
+  }
   if (p.burst) {
     const t=(time.now-p.burst.start)/.38;
-    for(const b of p.burst.items) sparkle(b.x,b.y,b.value,t);
+    if (t<1) for(const b of p.burst.items) sparkle(b.x,b.y,b.value,t);
+    if (!reduced.matches && t<1.6) {
+      const b=p.burst.items[0];
+      ripple(b.x,b.y,t,30,tint(b.value)[0]);
+      C.save();
+      C.globalAlpha=1-(t/1.6)**2;
+      text('+'+p.burst.items.length*10,clamp(b.x,35,325),b.y-10-t*19,20,'#fff6a0');
+      C.restore();
+    }
   }
   // Leaf-shaped petals surround a brass seed launcher.
   C.save();
@@ -166,7 +192,7 @@ function drawChain(p,d) {
   if (!session.finishing) {
     text('Далее',146,448,14,'#d7ffe9');
     marble(192,447,p.next,15);
-    text(danger?'Скорее, финиш рядом!':p.started?'Стреляй в пары одного цвета':'Коснись тропы, чтобы выстрелить',180,576,16,'#fff4a8');
+    if (danger || !p.started) text(danger?'Финиш рядом!':'Коснись тропы для выстрела',180,575,15,'#fff4a8');
   }
 }
 function disc(x,y,size,selected=false) {
@@ -211,6 +237,12 @@ function drawTower(p,d,t) {
     const end=pegBase-(p.cells[a.to].length-.5)*discHeight;
     disc(pegX(a.from)*(1-u)+pegX(a.to)*u,start*(1-u)+end*u-48*Math.sin(Math.PI*u),a.size);
   }
+  if (a && !drag && t>=.2 && t<.62) {
+    const y=pegBase-(p.cells[a.to].length-.5)*discHeight;
+    const k=(t-.2)/.42;
+    const dx=14+a.size*4.4;
+    for(const side of [-1,1]) sparkle(pegX(a.to)+side*dx,y,2**a.size,k);
+  }
   if (drag) disc(clamp(d.u,45,315),clamp(d.v-12,190,500),p.cells[src].at(-1),true);
   if (p.hint?.from!=null) {
     const {from,to}=p.hint,x=pegX(from),tx=pegX(to),y=202;
@@ -225,26 +257,19 @@ function drawTower(p,d,t) {
   }
 }
 export function drawJunglePuzzle(p) {
-  const {mode,shots,score}=session;
+  const {mode,score}=session;
   const [title,hint]=ruleFor(mode);
-  const [two,three]=starLimits(mode);
   const progress=p.kind==='chain'?1-p.cells.length/initialChain:score/goal(mode);
   const t=p.animation && !reduced.matches?time.now-p.animation.start:2;
   C.save();
   jellyBar(20,54,320,18,unit(progress));
-  text('ДЖУНГЛИ  •  '+(mode-27),180,104,13,'#d2ffce');
-  text(title,180,131,24);
-  text(hint,180,160,15);
+  text('ДЖУНГЛИ  •  '+(mode-27),180,101,12,'#d2ffce');
+  text(title,180,129,23);
+  text(hint,180,159,15);
   if (p.kind==='grid') drawGrid(p,input.drag,t);
   if (p.kind==='chain') drawChain(p,input.drag);
   if (p.kind==='tower') drawTower(p,input.drag,t);
   if (session.finishing) text(session.won?'Получилось!':'Змейка дошла до финиша',180,572,17,'#fff5ad');
-  box(45,604,270,43,20,'#073345cc','#9be6c2');
-  label('Ходы  '+shots,105,626,18);
-  for(let i=0;i<3;i++) {
-    const earned=shots<=[Infinity,two,three][i];
-    star(200+34*i,627,15,earned?'#dc6707':'#14294a',5);
-    star(200+34*i,625,14,earned?grad(611,28,'#ffffb3','#ffda19','#ff9109'):'#57748c',5);
-  }
+  puzzleFooter(true);
   C.restore();
 }

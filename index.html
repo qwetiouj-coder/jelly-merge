@@ -13,8 +13,8 @@
     <link rel="stylesheet" href="src/styles/menus.css?v=ad41af89a482" />
     <link rel="stylesheet" href="src/styles/results.css?v=765d27059540" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=b77c16f7dd6f" />
-    <link rel="stylesheet" href="src/styles/shop.css?v=b36905fdad89" />
-    <link rel="stylesheet" href="src/styles/pet.css?v=e126aebaccf1" />
+    <link rel="stylesheet" href="src/styles/shop.css?v=a238030dde56" />
+    <link rel="stylesheet" href="src/styles/pet.css?v=a63fa4918940" />
     <link rel="stylesheet" href="src/styles/room.css?v=ff1ef28be4a6" />
   </head>
   <body>
@@ -207,6 +207,10 @@
         <button id="petActor" aria-label="Поиграть с блобиком"></button>
         <button id="petBack" data-action="back" class="petArrow">В меню<i aria-hidden="true"></i></button>
         <i id="petMoveTarget" aria-hidden="true"></i>
+        <div id="petBrowse" hidden>
+            <button id="petPrev" class="browseArrow" aria-label="Предыдущий предмет"></button>
+            <button id="petNext" class="browseArrow next" aria-label="Следующий предмет"></button>
+        </div>
         <div id="petLesson" hidden></div>
         <div id="petToast" role="status" hidden></div>
         <div id="petSheet" hidden></div>
@@ -374,7 +378,11 @@
             <span id="purchaseStatus"></span>
           </div>
           <div id="tryOn" hidden>
-            <h3 id="packName"></h3>
+            <div id="packBrowse">
+            <button id="packPrev" class="browseArrow" aria-label="Предыдущий предмет"></button>
+            <button id="packNext" class="browseArrow next" aria-label="Следующий предмет"></button>
+              <h3 id="packName" aria-live="polite"></h3>
+            </div>
             <canvas id="packDemo" width="640" height="400" aria-hidden="true"></canvas>
             <p id="packInfo"></p>
             <div id="offerHint" role="status"></div>
@@ -484,18 +492,19 @@
           "./src/render/finale.js": "./src/render/finale.js?v=4bb9a208944e",
           "./src/render/hazards.js": "./src/render/hazards.js?v=76786a5482d9",
           "./src/render/hud.js": "./src/render/hud.js?v=4ad6736b0237",
-          "./src/render/jungle-puzzles.js": "./src/render/jungle-puzzles.js?v=31598b637ceb",
+          "./src/render/jungle-puzzles.js": "./src/render/jungle-puzzles.js?v=24ebdce33f8a",
           "./src/render/jungle.js": "./src/render/jungle.js?v=fed3bcb83936",
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
           "./src/render/pet.js": "./src/render/pet.js?v=dd1bcad783ba",
-          "./src/render/puzzles.js": "./src/render/puzzles.js?v=8227e1899c9b",
+          "./src/render/puzzle-fx.js": "./src/render/puzzle-fx.js?v=0a4060ea5ac2",
+          "./src/render/puzzles.js": "./src/render/puzzles.js?v=42b11cb4f449",
           "./src/render/rewards.js": "./src/render/rewards.js?v=61395ef92587",
           "./src/render/scene.js": "./src/render/scene.js?v=c25a91b73e16",
           "./src/render/space.js": "./src/render/space.js?v=a2f26ba0b3a7",
           "./src/render/sparkles.js": "./src/render/sparkles.js?v=fa1478f67283",
           "./src/render/tiles.js": "./src/render/tiles.js?v=38efe51dc509",
-          "./src/render/vessels.js": "./src/render/vessels.js?v=bcb53e990cff",
+          "./src/render/vessels.js": "./src/render/vessels.js?v=53ccb2c29d88",
           "./src/render/wild.js": "./src/render/wild.js?v=f8d57a4c608f",
           "./src/render/winter.js": "./src/render/winter.js?v=1df8f73bf210",
           "./src/render/wow.js": "./src/render/wow.js?v=b1c657022303",
@@ -511,14 +520,14 @@
           "./src/ui/menu.js": "./src/ui/menu.js?v=d27906a000e7",
           "./src/ui/navigation.js": "./src/ui/navigation.js?v=7ce64c2a499d",
           "./src/ui/pet-companion.js": "./src/ui/pet-companion.js?v=e8c41bcd63ac",
-          "./src/ui/pet-guide.js": "./src/ui/pet-guide.js?v=ab64aaba77c9",
-          "./src/ui/pet-motion.js": "./src/ui/pet-motion.js?v=4e8ae66b0d5b",
-          "./src/ui/pet-panels.js": "./src/ui/pet-panels.js?v=43db12992155",
+          "./src/ui/pet-guide.js": "./src/ui/pet-guide.js?v=9b047cb0f28d",
+          "./src/ui/pet-motion.js": "./src/ui/pet-motion.js?v=c68a22a2e243",
+          "./src/ui/pet-panels.js": "./src/ui/pet-panels.js?v=5965f2efb123",
           "./src/ui/pet-photo.js": "./src/ui/pet-photo.js?v=88385aa96c96",
-          "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=70f787b77fe6",
-          "./src/ui/pet.js": "./src/ui/pet.js?v=9596888faa54",
+          "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=56311be6ff6b",
+          "./src/ui/pet.js": "./src/ui/pet.js?v=b5ce8685f82b",
           "./src/ui/results.js": "./src/ui/results.js?v=043be2c2a6f1",
-          "./src/ui/shop.js": "./src/ui/shop.js?v=7e6d3dfab2f5",
+          "./src/ui/shop.js": "./src/ui/shop.js?v=660f42ec6167",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=a0d177daf0be",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",
           "./src/ui/tasks.js": "./src/ui/tasks.js?v=a4627278a3b7"

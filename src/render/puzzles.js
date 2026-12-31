@@ -5,7 +5,7 @@ import { session, time, clamp, input } from '../core/state.js';
 import { ruleFor } from '../core/guide.js';
 import { goal } from '../core/balance.js';
 import { reduced } from '../core/storage.js';
-import { starLimits } from '../core/stars.js';
+import { puzzleFooter, ripple } from './puzzle-fx.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 import { jellyBar } from './art.js';
 
@@ -89,17 +89,16 @@ export function drawPuzzle() {
   const {n,cells,animation:a}=p;
   const {x,y,width}=board, size=width/n;
   const [title,hint]=ruleFor(mode);
-  const [two,three]=starLimits(mode);
   const elapsed=a && !reduced.matches ? time.now-a.start : 1;
   const t=1-(1-clamp(elapsed/.13,0,1))**3;
   const pop=Math.sin(Math.PI*clamp((elapsed-.13)/.16,0,1));
   C.save();
   jellyBar(20,54,320,18,score/goal(mode));
-  label('ОКЕАН  •  '+mode,180,105,13,'#c4f6ff');
+  label('ОКЕАН  •  '+mode,180,101,12,'#bdeaff');
   C.shadowColor='#182b78';
   C.shadowOffsetY=2;
-  label(title,180,135,25,'white','center',700,292);
-  label(hint,180,166,16,'#fff','center',600,292);
+  label(title,180,129,23,'white','center',700,292);
+  label(hint,180,159,15,'#fff','center',600,292);
   C.shadowOffsetY=0;
   box(x-6,y-5,width+12,width+16,24,'#252065');
   box(x-6,y-7,width+12,width+14,24,grad(y,width,'#58edff','#3497f6','#644fce'),'#b6faff');
@@ -122,7 +121,7 @@ export function drawPuzzle() {
     const [w,h]=p.sizes?.[i]??[1,1];
     const col=(1-t)*(from%n)+t*(to%n), row=(1-t)*Math.floor(from/n)+t*Math.floor(to/n);
     const tint=p.sizes?Math.min(i,3):p.targets?i:(Math.log2(v)+1)%colors.length;
-    const marked=p.sizes && to===p.targets[i];
+    const marked=p.targets && to===p.targets[i];
     C.save();
     C.translate(x+(col+w/2)*size,y+(row+h/2)*size);
     C.scale(scale,scale);
@@ -178,15 +177,24 @@ export function drawPuzzle() {
     symbol(i,0,0,colors[i][1]);
     C.restore();
   });
-  const note = p.sizes ? 'Большие блобы тоже двигаются' : p.targets ?
-    'По рядам слева направо, пустая клетка внизу справа' : 'За каждую пару получаешь сумму её чисел';
-  label(session.finishing ? (session.won?'Получилось!':'Нет ходов') : note,180,553,15,'#fff','center',600,300);
-  box(45,582,270,54,20,'#0b226aaa','#86dcff88');
-  label('Ходы  '+shots,102,609,19);
-  for(let i=0;i<3;i++) {
-    const earned=shots<=[Infinity,two,three][i];
-    star(200+34*i,610,16,earned?'#dc6707':'#162360',5);
-    star(200+34*i,608,15,earned?grad(593,30,'#ffffb3','#ffda19','#ff9109'):'#637fae',5);
+  if (a && elapsed>=.13 && elapsed<.63) {
+    const k=(elapsed-.13)/.5;
+    const landed=p.targets && a.to===p.targets[a.i];
+    const hits=p.targets ? (landed?[a.to]:[]) : a.merges;
+    for (const cell of hits) {
+      const px=x+(cell%n+.5)*size,py=y+(Math.floor(cell/n)+.5)*size;
+      ripple(px,py,k,size*.57,'#acffff',true);
+      if (!p.targets) {
+        C.save();
+        C.globalAlpha=1-k*k;
+        C.shadowOffsetY=2;
+        label('+'+cells[cell],px,py-size*.35-22*k,19,'#fffa8a');
+        C.restore();
+      }
+    }
   }
+  const note=p.sizes?'Большие блоки можно сдвигать':p.targets?'Оставь пустую клетку внизу справа':'Пара даёт очки по сумме чисел';
+  if (session.finishing || shots<2) label(session.finishing ? (session.won?'Получилось!':'Нет ходов') : note,180,562,15,'#fff','center',600,300);
+  puzzleFooter(false);
   C.restore();
 }

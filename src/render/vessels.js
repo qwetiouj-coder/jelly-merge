@@ -1,7 +1,8 @@
+import { ripple } from './puzzle-fx.js';
 import { vessels, glassWidth } from '../core/vessels.js';
 import { session, time, clamp } from '../core/state.js';
 import { reduced } from '../core/storage.js';
-import { C, box, dot, label, grad, star } from './drawing.js';
+import { C, box, dot, label, grad } from './drawing.js';
 
 const palette = {
   32: ['#89ffe8','#08dbb5','#007f91'],
@@ -70,10 +71,7 @@ export function drawVessels() {
     C.translate(v.x,v.y+v.h/2);
     if (t) {
       C.globalAlpha=1-t;
-      for(let k=0;k<8;k++) {
-        const a=k*Math.PI/4, r=v.w*(.3+t*.46);
-        star(Math.cos(a)*r,Math.sin(a)*r,8,'#fff8bc');
-      }
+      ripple(0,0,t,v.w*.75,palette[v.target][0],true);
       const scale=1+.09*Math.sin(t*Math.PI)-t*t;
       C.scale(scale,scale);
     }
