@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
-import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames } from '../src/core/pet.js';
+import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames, unicornSet, unicornPrice } from '../src/core/pet.js';
+
+import { portrait } from '../src/render/pet.js';
 
 const start = 1736000000000;
 const create = {type:'create', look:initialLook};
@@ -30,6 +32,33 @@ assert.equal(p.pots.length,9);
 assert.equal(petAction(p,{type:'plant',index:3,crop:0}),undefined);
 for (let hair=0;hair<hairNames.length;hair++) {
   for (let shape=0;shape<4;shape++) assert.ok(validPet(petAction(p,{type:'edit',look:{...p,hair,shape}}).pet));
+}
+// A mixed wardrobe must only pay for missing parts, in a single transaction.
+const book = petAction(p,{type:'wear',key:'hand',index:2});
+const bundle = petAction(book.pet,{type:'unicorn'});
+assert.equal(bundle.cost+book.cost,unicornPrice(p));
+assert.equal(bundle.cost,items.hat[16][1]+items.outfit[13][1]);
+assert.ok(validPet(bundle.pet));
+assert.equal(book.pet.owned.length,1);
+for (const [key,index] of Object.entries(unicornSet)) assert.equal(bundle.pet[key],index);
+const againUnicorn = petAction(bundle.pet,{type:'unicorn'});
+assert.equal(againUnicorn.cost,0);
+assert.deepEqual(againUnicorn.pet,bundle.pet);
+for (const hat of [4,5,6,7,8,9,10,13,14,15,16,17]) {
+  const look = {...bundle.pet,hat,hair:2};
+  assert.ok(portrait(look).includes('pet-details.webp'));
+  assert.ok(!portrait({...look,hair:0}).includes('pet-details.webp'));
+}
+const cozy={wall:0,floor:0,pieces:{}};
+let owner=p;
+for (const [key,x] of [['chair',74],['shelf',20],['plant',52]]) {
+  cozy.pieces[key]={x,y:45};
+  const save={type:'layout',room:cozy,index:0};
+  assert.equal(petAction(owner,save),undefined);
+  const purchased=petAction(owner,{type:'decor',key});
+  assert.ok(purchased.cost>0);
+  owner=petAction(purchased.pet,save).pet;
+  assert.ok(validPet(owner));
 }
 let dressed = p;
 for (const [key,list] of Object.entries(items)) {

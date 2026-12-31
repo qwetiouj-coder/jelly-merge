@@ -4,6 +4,9 @@ export const furniture = {
   bed:   {name:'Кровать', cost:8, width:34, x:24, y:58},
   stand: {name:'Тумбочка', cost:5, width:24, x:78, y:37},
   rug:   {name:'Коврик', cost:3, width:58, x:51, y:88},
+  chair: {name:'Кресло', cost:9, width:34, x:76, y:74, tab:'cozy'},
+  shelf: {name:'Стеллаж', cost:12, width:32, x:19, y:30, tab:'cozy'},
+  plant: {name:'Фикус', cost:5, width:21, x:51, y:29, tab:'cozy'},
 };
 export const finishes = {
   wall:[['Ромашки',0],['Сердечки',5],['Сирень',5]],

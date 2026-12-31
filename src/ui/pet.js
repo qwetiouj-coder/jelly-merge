@@ -5,7 +5,7 @@ import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
 import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
-import { initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
+import { unicornSet, unicornPrice, initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
 import { homeInteracting } from './home.js';
 import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { guideEvent, renderGuide, say, guidePhase } from './pet-guide.js';
@@ -14,8 +14,12 @@ import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from 
 
 let panel, tab, draft, pending, toastTimer, timer, lastPortrait, lastBuddy, page;
 let scroll = 0;
-const equipped = () => pending?.action.type==='wear' ?
-  {...getPet(),[pending.action.key]:pending.action.index} : getPet();
+function equipped() {
+  const p=getPet(), action=pending?.action;
+  if (action?.type==='unicorn') return {...p,...unicornSet};
+  if (action?.type==='wear') return {...p,[action.key]:action.index};
+  return p;
+}
 const room = () => screen.page === 'pet';
 const state = () => draft ? {...draft,hat:tab==='hair'?0:draft.hat,face:tab==='eyes'?0:draft.face} : equipped();
 function toast(message) {
@@ -302,8 +306,13 @@ function actionClick(button) {
   else if (data.row!==undefined) {
     const index = +data.row;
     return ask({type:'row',index},'Открыть ряд '+(index+1)+'?',rowPrices[index]);
-  } else if (data.action==='dragon') {
-    if (!commit({type:'dragon'})) return;
+  } else if (data.action==='dragon' || data.action==='unicorn') {
+    const action={type:data.action};
+    if (action.type==='unicorn') {
+      const cost=unicornPrice(getPet());
+      if (cost) return ask(action,'Комплект «Единорог»',cost);
+    }
+    if (!commit(action)) return;
     scroll=0;
     bounce();
     petSound('hello');
