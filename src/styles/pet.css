@@ -82,19 +82,17 @@ body:has(.withPet){background:#9cd7e7}
 #petRoom[data-panel="garden"] #petToast{top:23%}
 #petCompanion{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;top:46%;left:2%;opacity:.96;filter:drop-shadow(0 1px 2px #28265b44)}
 /* Match the result panel, menu keys and the skin shop cards. */
-#petSheet,#petDock{position:absolute;width:100%;left:0;background:linear-gradient(#fffaff,#f3eaff 68%,#e0cfff);
+#petSheet{position:absolute;width:100%;left:0;background:linear-gradient(#fffaff,#f3eaff 68%,#e0cfff);
   box-shadow:inset 0 .6cqw white,0 -.85cqw #df8dff,0 -1.65cqw #a536e2,0 -2.15cqw #551788,0 -3cqw 3cqw #35176236}
-#petDock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.55cqw;bottom:0;height:13%;
-  border-radius:6cqw 6cqw 0 0;padding:1.9cqw 2.4cqw 3.2cqw}
 #petSheet button:where([data-choice],[data-item],[data-feed],[data-pot],[data-seed],[data-decor],[data-dragon]){color:inherit;background:none;border-radius:3.5cqw}
-#petRoom #petDock button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
-  --depth:1cqw;gap:.45cqw;padding:0 0 .75cqw;font-size:3.35cqw;border-radius:4cqw}
-#petRoom #petDock button:before,#petRoom #petHelp:before{width:1.7cqw;height:.9cqw;right:9%}
-#petDock i{width:12.7cqw;height:12.7cqw;pointer-events:none;filter:drop-shadow(0 .55cqw .22cqw #41105769)}
+#petRoom #petHelp:before{width:1.7cqw;height:.9cqw;right:9%}
+#petDock{position:absolute;width:100%;left:0;background:#fffdfa;color:#693f48;box-shadow:0 -1cqw 4cqw #9a5b4212;display:grid;grid-template-columns:repeat(4,1fr);bottom:0;height:13%;border-radius:6cqw 6cqw 0 0;padding:1.75cqw 1cqw 2.45cqw}
+#petDock button{color:inherit;background:none;border-radius:4cqw}
+#petDock button{font-size:3.45cqw;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:.8cqw;padding-bottom:.85cqw}
+#petDock i{width:12.5cqw;height:12.5cqw;pointer-events:none}
 #petDock .tile8{clip-path:inset(0 0 6%)}
 .petStoreIcon{background:url(../../assets/pet-details.webp) 100% 0 / 400% 400% no-repeat}
-#petRoom #petDock button[aria-pressed=true]{outline:.72cqw solid #fff5a2;outline-offset:-1.05cqw;translate:0 -.85cqw}
-#petRoom #petDock button:active{--depth:.25cqw}
+#petDock button[aria-pressed=true]{background:#ffebd4;color:#ad481a}
 #petSheet{bottom:12.6%;border-radius:6.5cqw 6.5cqw 0 0;padding:4cqw 4cqw 5cqw;font-size:3.6cqw}
 #petRoom[data-panel="editor"] #petSheet{bottom:0;min-height:44%;padding:5.5cqw 4cqw}
 #petRoom[data-panel="garden"] #petSheet{padding:3cqw 4cqw 4cqw}
@@ -240,10 +238,11 @@ html[data-motion=full] #petActor.hungry .petArm{animation-duration:5.7s}
 #unlocked>svg{width:14cqw;flex:none}
 html[data-motion=full] #unlocked>svg{animation:petHello .7s .3s backwards}
 @keyframes petHello{from{transform:translateY(25%) scale(.3)}55%{transform:translateY(-8%) rotate(9deg) scale(1.15)}}
-#petSheet:not([hidden])+#petDock{border-radius:0;box-shadow:0 -.45cqw #be91eb;background:linear-gradient(#f4eaff,#dfccff)}
+#petSheet:not([hidden])+#petDock{border-radius:0;box-shadow:0 -.4cqw #f4e3ce}
 @media(max-aspect-ratio:3/4) {
   #petDock:after,#petRoom[data-panel="editor"] #petSheet:after{
     content:'';position:absolute;left:0;top:99%;height:1%;width:100%;background:inherit;box-shadow:0 14dvh 0 14dvh #e0cfff}
+  #petDock:after{box-shadow:0 14dvh 0 14dvh #fffdfa}
   #petSheet,#petDock{width:100vw;left:50%;margin-left:-50vw}
   #petSheet{padding-inline:max(4cqw,calc(50vw - 46cqw))!important}
 }

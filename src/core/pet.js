@@ -11,13 +11,14 @@ export const rowPrices = [0, 15, 30];
 export const hairNames = ['Без волос','Чубчик','Чёлка','Хвостики','Пучки','Шоколад','Кудряшки','Бантики','Иголки','Каре'];
 export const items = {
   outfit: [['Без одежды',0],['Морячок',10],['Алый шарф',12],['Синий шарф',12],['Жёлтый шарф',12],
-    ['Горошек',18],['Принцесса',25],['Кружево',20],['Листочки',22],['Кактус',24],['Рыбка',26],['Дракончик',null,7]],
+    ['Горошек',18],['Принцесса',25],['Кружево',20],['Листочки',22],['Кактус',24],['Рыбка',26],['Дракончик',null,7],
+    ['Смокинг',24],['Радуга',22]],
   hat: [['Снять',0],['Ромашка',6],['Бант',8],['Корона',18],['Кепка со звездой',12],['Кепка с сердцем',12],
     ['Помпон',15],['Ушки',15],['Носок',10],['Облачко',18],['Пират',22],['Рожки',20],['Нимб',20],
-    ['Федора',18],['Цилиндр-торт',24],['Шапка дракончика',null,5]],
+    ['Федора',18],['Цилиндр-торт',24],['Шапка дракончика',null,5],['Единорог',24],['Кактус',18]],
   face: [['Снять',0],['Очки',10],['Сердечки',14],['Повязка',12],['Тёмные очки',14],['Монокль',16]],
   wings: [['Снять',0],['Фея',30],['Ангел',35],['Демон',35],['Крылья дракона',null,3]],
-  hand: [['Снять',0],['Палочка',15]],
+  hand: [['Снять',0],['Палочка',15],['Книга магии',16],['Пицца',10],['Геймпад',14]],
   frame: [['Ваниль',0],['Ягоды',8],['Золото',16]],
 };
 // The tutorial only sponsors the exact item indicated by the hand.
@@ -40,6 +41,12 @@ export function retireRooms(order) {
     pet:{...p,place:0,owned:p.owned.filter(k=>!Object.hasOwn(prices,k))}};
 }
 
+export const unicornSet = {hat:16,outfit:13,hand:2};
+// A set only charges for the pieces still missing from the wardrobe.
+export function unicornPrice(p) {
+  return Object.entries(unicornSet).reduce((sum,[key,index]) =>
+    sum + (p.owned.includes(key+index) ? 0 : items[key][index][1]),0);
+}
 export const dragonSet = {wings:4,hat:15,outfit:11};
 export const hasDragonSet = p => Object.entries(dragonSet).every(([key,i])=>p.owned.includes(key+i));
 export function withGifts(pet,dragon) {
@@ -146,6 +153,11 @@ export function petAction(current, action, now = Date.now(), phase = 'done') {
   } else if (type === 'row') {
     if (i !== p.rows || i >= side) return;
     cost = rowPrices[p.rows++];
+  } else if (type === 'unicorn') {
+    cost = unicornPrice(p);
+    const parts = Object.entries(unicornSet).map(([key,index])=>key+index);
+    p.owned = [...new Set([...p.owned,...parts])];
+    Object.assign(p,unicornSet);
   } else if (type === 'dragon') {
     if (!hasDragonSet(p)) return;
     Object.assign(p,dragonSet);

@@ -39,19 +39,20 @@ function party(i,x,y,w,h) {
   </svg>`;
 }
 
-function dragon(part,x,y,w,h) {
-  return `<image href="assets/dragon-${part}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+function sprite(name,x,y,w,h) {
+  return `<image href="assets/${name}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+}
+
+function held(item) {
+  if (item===2) return sprite('pet-book',0,-30,36,40);
+  if (item===3) return sprite('pet-pizza',-1,-31,39,42);
+  if (item===4) return sprite('pet-gamepad',-6,-27,50,34);
+  return accessory(11,1,-45,39,68);
 }
 
 function head(p,fit) {
   const {crown} = fit;
   const hat = p.hat || 0;
-  if (hat===15) {
-    const w=crown+22;
-    return dragon('hat',80-w/2,-24,w,80);
-  }
-  if (hat===13) return party(1,80-(crown+18)/2,-22,crown+18,75);
-  if (hat===14) return party(3,80-crown*.46,-46,crown*.92,94);
   let hair = '';
   // Tiles 6–13 contain the tuft in body palette order.
   if (p.hair===1) hair = detail(6+p.color,46,3,68,46);
@@ -68,11 +69,20 @@ function head(p,fit) {
     const w = crown + (wide ? 33 : 12);
     hair = clothing(p.hair+6,80-w/2,wide?-10:0,w,wide?73:62);
   }
+  // Compress tall styles under the crown, leaving bangs and side locks below the brim.
+  const tucked = hair ? `<g transform="translate(0 ${p.hair===1?17:11}) scale(1 .82)">${hair}</g>` : '';
+  const lift = hair ? 11 : 0;
   if (hat>=4 && hat<=10) {
     const w = crown + (hat===10 ? 32 : 10);
     const h = [74,74,78,76,80,65,68][hat-4];
-    // Tuck tall hair under a brim. Keep the saved hairstyle for when it comes off.
-    return accessory(hat-4,80-w/2,54-h,w,h);
+    return tucked+accessory(hat-4,80-w/2,54-h-lift,w,h);
+  }
+  if (hat===13) return tucked+party(1,80-(crown+18)/2,-22-lift,crown+18,75);
+  if (hat===14) return tucked+party(3,80-crown*.46,-46-lift,crown*.92,94);
+  if (hat>=15) {
+    const [name,w,h]=hat===15 ? ['dragon-hat',crown+22,80] :
+      hat===16 ? ['pet-unicorn-hat',crown+14,95] : ['pet-cactus-hat',crown+24,84];
+    return tucked+sprite(name,80-w/2,56-h-lift,w,h);
   }
   if (hat===11) {
     // Without hair the bases need to rest directly on the forehead.
@@ -85,9 +95,15 @@ function head(p,fit) {
 // Each sprite includes both curved sides, the collar and the hem.
 function wardrobe(p,fit) {
   if (!p.outfit) return '';
+  if (p.outfit>=12) {
+    const width=fit.waist+9;
+    const top=91+fit.top*.32;
+    const name=p.outfit===12 ? 'pet-tuxedo' : 'pet-unicorn-suit';
+    return `<g class="petFabric">${sprite(name,80-width/2,top,width,146-top)}</g>`;
+  }
   if (p.outfit===11) {
     const width=fit.waist+10;
-    return `<g class="petFabric">${dragon('suit',80-width/2,96+fit.top*.32,width,49-fit.top*.32)}</g>`;
+    return `<g class="petFabric">${sprite('dragon-suit',80-width/2,96+fit.top*.32,width,49-fit.top*.32)}</g>`;
   }
   const i = p.outfit-1;
   const scarf = i>=1 && i<=3;
@@ -121,16 +137,20 @@ export function portrait(p, hungry = false) {
   const y = fit.top;
   const raised = p.outfit ? 'translate(80 67.4) scale(.88) translate(-80 -78)' : '';
   const offset = p.outfit ? y*.35 : y*.48;
-  const width = p.wings ? 224 : p.hat===14 || p.hand ? 202 : 178;
+  const tall = p.hat===14 || p.hat===16;
+  // Keep the lifted brim, horn and held objects inside shop thumbnails as well.
+  const raisedHat = p.hair && ((p.hat>=4 && p.hat<=10) || p.hat>=13);
+  const width = p.wings ? 224 : tall || p.hand ? 216 : raisedHat ? 200 : 178;
+  const centerY = tall ? 45 : raisedHat ? 52 : 62;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
     return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right?'petWave':'petPaw'}">
-      ${right && p.hand ? accessory(11,1,-45,39,68) : ''}
+      ${right && p.hand ? held(p.hand) : ''}
       <ellipse cx="${right?6:-6}" cy="10" rx="10" ry="19" fill="url(#IDbody)" transform="rotate(${right?-28:28})"/>
     </g></g></g>`;
   };
   // Fill the gap below the bangs when clothing raises the face on a wide head.
-  const body = p.shape===2 && p.outfit && p.hair && !(p.hat>=4 && p.hat<=10 || p.hat>=13)
+  const body = p.shape===2 && p.outfit && p.hair
     ? 'M16 98C16 65 43 29 80 29S144 65 144 98Q144 138 80 138T16 98'
     : bodies[p.shape];
   const onForehead = !p.hair && (p.hat===3 || p.hat===11);
@@ -142,13 +162,13 @@ export function portrait(p, hungry = false) {
     <ellipse rx="11" ry="13" fill="#291932" cy="-1"/>
     <circle cx="-5" cy="-7" r="5.2" fill="white"/><circle cx="5" cy="5" r="2.2" fill="#fff"/></g>
     </g>`;
-  return `<svg class="petFigure" viewBox="${80-width/2} ${(p.hat===14?50:62)-width/2} ${width} ${width}" aria-hidden="true">
+  return `<svg class="petFigure" viewBox="${80-width/2} ${centerY-width/2} ${width} ${width}" aria-hidden="true">
     <defs>
       <radialGradient id="IDbody" cx=".4" cy=".35" r=".65">
         <stop stop-color="${light}"/><stop offset=".54" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
       </radialGradient>
     </defs>
-    ${p.wings ? '<g class="petWings">'+(p.wings===4 ? dragon('wings',-32,21,224,91) : accessory(11+p.wings,-30,36,220,102))+'</g>' : ''}
+    ${p.wings ? '<g class="petWings">'+(p.wings===4 ? sprite('dragon-wings',-32,21,224,91) : accessory(11+p.wings,-30,36,220,102))+'</g>' : ''}
     <g class="petBodyMotion">
       <path d="${body}" fill="url(#IDbody)"/>
       ${wardrobe(p,fit)}
