@@ -1,3 +1,4 @@
+import { drawPuzzle } from './puzzles.js';
 import { syncTiles } from './tiles.js';
 import { motif } from './cosmetics.js';
 import { spaceArt } from './space.js';
@@ -7,7 +8,7 @@ import { shakeField } from './hazards.js';
 import { Mode } from '../core/modes.js';
 import { drawWild, wildOverlay } from './wild.js';
 import { reflections } from './jungle.js';
-import { goal, places, progressValue } from '../core/rules.js';
+import { activeGoal, places, progressValue } from '../core/rules.js';
 import { input, screen, session } from '../core/state.js';
 import { bestFor, toolCount, reduced } from '../core/storage.js';
 import { resetAutoQuality, particleBudget, adaptQuality, L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
@@ -125,13 +126,19 @@ function drawPile() {
 function render() {
   adaptQuality(session.items, session.vortex);
   beginFrame();
+  if (session.puzzle) {
+    sea();
+    panel();
+    drawPuzzle();
+    return;
+  }
   C.save();
   shakeField(session.engine.wild);
   sea();
   panel();
   if (session.mode) {
     label(session.daily ? 'Уровень дня' : 'Ур. ' + (session.winter ? session.mode - Mode.SNOW + 1 : session.mode >= Mode.ORBIT ? session.mode - Mode.ORBIT + 1 : (session.mode - 1) % 27 + 1), toolCount() === 3 ? 196 : 180, 106, 13);
-    jellyBar(20, 54, 320, 18, progressValue() / (session.daily?.target ?? goal(session.mode)));
+    jellyBar(20, 54, 320, 18, progressValue() / (session.daily?.target ?? activeGoal()));
   }
   if (session.current && !session.finishing && !session.magnet && !session.sweep && !session.dead && input.tool < 0) {
     if (!session.vortex) trajectory(session.winter?.center ?? session.current, session.guide);

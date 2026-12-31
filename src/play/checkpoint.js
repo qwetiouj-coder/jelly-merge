@@ -197,7 +197,7 @@ export function restoreCheckpoint() {
 function rebuild(data) {
   boardWidth(data.width);
   session.mode = data.state.mode;
-  reset(data.state.blitz, data.state.daily);
+  reset(data.state.blitz, data.state.daily, 1, data.state.puzzle);
   const { engine: e, faces, cosmic, candy, outfit, effectPool } = session;
   // Convert the former combined finale to the round cup on first resume.
   if (session.winter?.ice && !data.state.winter?.ice) {

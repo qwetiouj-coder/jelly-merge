@@ -114,7 +114,7 @@ function sea() {
     C.restore();
     return;
   }
-  lossLine();
+  if (!session.puzzle) lossLine();
   C.restore();
 }
 

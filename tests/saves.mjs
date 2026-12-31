@@ -84,13 +84,24 @@ async function load(){
   cp.loadCheckpoint(()=>{});
   await cp.pendingCheckpoint();
 }
+const {createPuzzle,movePuzzle}=await import('../src/core/puzzles.js');
 await load();
 function start(mode){
   s.mode=mode;
-  reset();
+  reset(false,null,1,createPuzzle(mode));
   cp.discardCheckpoint();
 }
 function shot(){
+  if (s.puzzle) {
+    const p=s.puzzle;
+    if (p.n===4) p.cells=[2,2,...Array(14).fill(0)];
+    const result=p.n===3?movePuzzle(p,180,460,0,0):p.n===4?movePuzzle(p,180,350,-80,0):movePuzzle(p,310,480,0,-64);
+    assert.ok(result);
+    p.animation.start=time.now;
+    s.score=result.matched??result.points;
+    s.shots++;
+    return;
+  }
   const a=launch(s.engine.world,s.current);
   const b=s.twin && launch(s.engine.world,s.twin);
   s.shots++;
@@ -99,7 +110,7 @@ function shot(){
   s.cooldown=34;
 }
 function state(){
-  return [s.mode,s.score,s.shots,s.playTicks,s.boostersUsed,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
+  return [s.puzzle,s.mode,s.score,s.shots,s.playTicks,s.boostersUsed,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
     s.engine.world.bodies.length,s.engine.world.constraints.length,time.now];
 }
 for(let mode=0;mode<=lastLevel;mode++){
@@ -186,7 +197,7 @@ assert.equal(values.get('jelly.player.v3.jelly.campaign.v1.backup'),'4');
 assert.equal(values.get('jelly.test.v3.wins'),'[1]');
 const {createBlob,addBody}=await import('../src/physics/blobs.js');
 const {updateGuide}=await import('../src/play/shots.js');
-for(const mode of [0,7,51,66,70]){
+for(const mode of [0,8,51,66,70]){
   start(mode);
   for(let i=0;i<30;i++){
     const j=createBlob(40+40*(i%8),545-40*Math.floor(i/8),2,false);
@@ -206,7 +217,7 @@ console.log('Dense saves after returning to menu passed');
 console.log('Rotation, recovery, failed transaction, end and progress checks passed');
 
 // Pause with the second patterned value visible in the preview.
-start(14);
+start(15);
 for (let i=0;i<13;i++) {
   shot();
   for(let t=0;t<34;t++) tick();

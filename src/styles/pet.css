@@ -377,3 +377,4 @@ html[data-motion=full] #petCompanion.caught:active{animation:none}
 @keyframes petHover{50%{translate:0 -2cqw}}
 #petCompanion.happy :is(.petEyes,.petFrown){opacity:0}
 #petCompanion.happy :is(.petJoy,.petGrin){opacity:1}
+.puzzleGame #petCompanion{display:none}

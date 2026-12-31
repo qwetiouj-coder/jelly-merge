@@ -47,6 +47,7 @@ function build(preview = false) {
     Bodies.rectangle(L - 20, H / 2, 40, H * 2, o),
     Bodies.rectangle(W - L + 20, H / 2, 40, H * 2, o),
   ]);
+  if (session.puzzle) return e;
   if (session.mode === Mode.CHRISTMAS) {
     const points = iceContour();
     const rim = [ {x:points[0].x,y:70}, ...points, {x:points.at(-1).x,y:70} ];

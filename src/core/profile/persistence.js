@@ -1,3 +1,4 @@
+import { puzzleModes } from '../puzzles.js';
 import { validPet } from '../pet.js';
 import { saveNotice, saveWarning } from '../save-status.js';
 import { lastLevel } from '../cloud.js';
@@ -31,6 +32,7 @@ function validValue(key, value) {
     case 'jelly.tasks.v1':
       return value && ['day','merges','blob','combo','today'].every(k => validCount(value[k])) &&
         Array.isArray(value.wins) && value.wins.every(n => validCount(n) && n > 0 && n <= lastLevel);
+    case 'jelly.moves.v1':
     case 'jelly.throws.v1': return Array.isArray(value) && value.every(n => n === null || (validCount(n) && n > 0));
     case 'jelly.triples.202612':
     case 'wins': return Array.isArray(value) && value.every(n => validCount(n) && n > 0 && n <= lastLevel);
@@ -61,13 +63,17 @@ export function createPersistence(testMap) {
   // when victory deletes both run slots. Never restore an older balance.
   const profileKey = slot + '.profile';
   const revisionKey = storageKey('jelly.profile.revision');
-  const critical = new Set([...limits.keys(), 'wins', 'jtools', 'jelly.throws.v1',
+  const critical = new Set([...limits.keys(), 'wins', 'jtools', 'jelly.throws.v1', 'jelly.moves.v1',
     'jelly.triples.202612', 'jelly.skin.cosmic', 'jelly.shop.v1', 'jelly.endless.gems',
     'jelly.endless.cycle', 'jelly.runs.top5']);
   const tracked = new Set([...critical, 'jelly.tasks.v1', 'jelly.options']);
   for (let i = 0; i <= lastLevel; i++) {
     tracked.add('jelly.best.' + i);
     tracked.add('jelly.attempts.v1.' + i);
+  }
+  for (const mode of puzzleModes) {
+    tracked.add('jelly.best.puzzle.' + mode);
+    tracked.add('jelly.attempts.v1.puzzle.' + mode);
   }
   // Only retire Jelly Merge data. Other games can share this origin.
   let cleanup = false;

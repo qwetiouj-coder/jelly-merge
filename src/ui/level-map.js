@@ -1,10 +1,11 @@
+import { isPuzzle } from '../core/puzzles.js';
 import { levelTool } from '../core/profile/inventory.js';
 import { showCriteria } from './statistics.js';
 import { bindGestures, cancelDrag, onSky } from './chapter-gestures.js';
 import { startNew } from './menu.js';
 import { chapterFor, maxStars } from '../core/chapters.js';
 import {
-  readValue, saveValue, unlocked, nextLevel, availableStars, regionOpen, bestThrows, chapterStars, stars,
+  readValue, saveValue, unlocked, nextLevel, availableStars, regionOpen, bestMoves, bestThrows, chapterStars, stars,
   bestFor, chapterCount, cleared, player, reduced,
 } from '../core/storage.js';
 import { $, main } from '../core/viewport.js';
@@ -22,9 +23,12 @@ let jungleSelected = jungleFirst, skySelected = cloudFirst;
 function criteria(n) {
   const upper = n >= jungleFirst, sky = n >= cloudFirst;
   const el = $(sky ? 'skyStars' : upper ? 'jungleStars' : 'oceanStars');
-  const best = bestThrows(n);
+  const best = isPuzzle(n) ? bestMoves(n) : bestThrows(n);
   showCriteria(el, n);
-  if (bestFor(n) || best) el.append('Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : ''));
+  if (isPuzzle(n)) {
+    const record = bestFor('puzzle.'+n);
+    if (record) el.append('Рекорд ' + record + (best ? '  ·  Мин. ходов ' + best : ''));
+  } else if (bestFor(n) || best) el.append('Рекорд ' + bestFor(n) + (best ? '  ·  Мин. бросков ' + best : ''));
   const counter = $(sky ? 'skyProgress' : upper ? 'jungleProgress' : 'progress');
   const chapter = chapterFor(n);
   const count = chapterStars(chapter.first);
@@ -114,8 +118,10 @@ function chooseJungle(n) {
 function choose(n) {
   if (!unlocked(n)) return;
   screen.selected = n;
-  $('goal').textContent = targetText(n);
-  $('goal').setAttribute('aria-label', 'Цель ' + targetText(n) + ' очков');
+  const task = n === Mode.ICE ? 'Порядок 1–8' : n === Mode.BUBBLE ? 'Три цвета' :
+    n === Mode.CROSS ? '1 024 очка' : null;
+  $('goal').textContent = task ?? targetText(n);
+  $('goal').setAttribute('aria-label', 'Цель ' + (task ?? targetText(n) + ' очков'));
   ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;
   $('progress').textContent = 'Пройдено ' + chapterCount(1) + ' из ' + places.length;
   criteria(n);

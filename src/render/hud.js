@@ -3,7 +3,7 @@ import { guideHand, ruleFor, comboRule, dangerRule, toolRules, unlockTool } from
 import { LINE, extra, toolCenter } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
-import { fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
+import { activeGoal, fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
 import { bestFor, player, toolCount, recordKey, reduced } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
@@ -38,7 +38,7 @@ function stockCount(value, x, y) {
 }
 
 function buttons() {
-  if (session.finishing) return;
+  if (session.finishing || session.puzzle) return;
   for (let i = 0, count = toolCount(); i < count; i++) {
     const x = toolCenter(i),
       y = 108;
@@ -284,14 +284,14 @@ function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
-  label('СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  label(session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
   const age = session.recordAt == null || session.finishing ? Infinity : time.now - session.recordAt;
   recordCup(age);
   label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
     152, 20, 10, age < 2 ? '#ffeb73' : '#abe3ff', 'left', 700, 88);
   label(
-    session.daily ? session.daily.target : collecting ? 2048 : session.mode ? targetText(session.mode) : bestFor(recordKey()),
+    session.daily ? session.daily.target : collecting ? 2048 : session.mode ? formatPoints(activeGoal()) : bestFor(recordKey()),
     151,
     40,
     !session.mode && bestFor(recordKey()) > 99999 ? 16 : 21,
@@ -302,7 +302,7 @@ function panel() {
     const progress = session.blitz ? (MOVE_LIMIT - session.shots) / MOVE_LIMIT : session.sweep ? 1 : 1 - (session.nextClear + session.sweepPoints - session.score) / session.clearStep;
     jellyBar(20, 54, 320, 18, progress);
   }
-  if (session.finishing) return;
+  if (session.finishing || session.puzzle) return;
   if (session.wind) {
     C.save();
     C.translate(0, 55);

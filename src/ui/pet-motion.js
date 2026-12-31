@@ -307,7 +307,7 @@ export function bindTouch({drop,exit,toast,play}) {
       box.setPointerCapture(e.pointerId);
       aim(e);
     } else if (el.contains(e.target)) pickUp(e);
-    else if (!e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+    else if ($('roomScroll').value==='100' && !e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
   };
   box.onpointermove=e=>{
     if (carry?.id===e.pointerId) return aim(e);

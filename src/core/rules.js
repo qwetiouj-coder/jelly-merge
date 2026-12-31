@@ -1,3 +1,4 @@
+import { originalGoals } from './puzzles.js';
 import { specialLevel } from './cloud.js';
 import { goal, endlessRadius } from './balance.js';
 import { Mode, SPLIT_DELAY } from './modes.js';
@@ -43,7 +44,11 @@ function progressValue() {
 }
 function goalReached() {
   if (session.daily) return session.score - (session.ultra?.points || 0) >= session.daily.target;
-  return session.mode !== Mode.ENDLESS && progressValue() >= goal(session.mode);
+  return session.mode !== Mode.ENDLESS && progressValue() >= activeGoal();
+}
+// Interrupted games from before the board update keep their original goals.
+export function activeGoal() {
+  return (!session.puzzle && originalGoals[session.mode]) || goal(session.mode);
 }
 
 const stages = [

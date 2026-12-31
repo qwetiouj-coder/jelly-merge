@@ -1,4 +1,4 @@
-// Floor coordinates are percentages of the walkable area. The y coordinate
+// Floor coordinates are percentages of one screen. The left half spans -100 to 0. The y coordinate
 // marks the foot of a piece so depth ordering survives changes in aspect ratio.
 export const furniture = {
   bed:   {name:'Кровать', cost:8, width:34, x:24, y:58},
@@ -31,7 +31,7 @@ export function validRoom(room,p) {
   return Object.entries(room.pieces).every(([id,a])=>{
     if (!Object.hasOwn(furniture,id) || !ownsRoomItem(p,id) || !a) return false;
     const edge=furniture[id].width/2;
-    return Number.isFinite(a.x) && a.x>=edge && a.x<=100-edge &&
+    return Number.isFinite(a.x) && a.x>=edge-100 && a.x<=100-edge &&
       Number.isFinite(a.y) && a.y>=(id==='rug'?54:16) && a.y<=95;
   });
 }

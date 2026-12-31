@@ -1,3 +1,4 @@
+import { puzzleModes, isPuzzle } from '../puzzles.js';
 import { cloudFirst, galaxy, lastLevel, winter } from '../cloud.js';
 import { rating } from '../stars.js';
 import { chapterFor, chapters, chapterSize, ocean, jungle } from '../chapters.js';
@@ -54,7 +55,12 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   const key = 'jelly.throws.v1';
   const saved = readValue(key, []);
   const throws = Array.from({ length: lastLevel }, (_, i) => cleared(i + 1) ? saved[i] ?? null : null);
-  const bestThrows = mode => throws[mode - 1];
+  // Launcher records and board moves use different scales. Preserve the
+  // old star award without silently changing any wallet or chapter gate.
+  const movesKey = 'jelly.moves.v1';
+  const moves = readValue(movesKey, []);
+  const bestMoves = mode => moves[puzzleModes.indexOf(mode)];
+  const bestThrows = mode => bestMoves(mode) ?? throws[mode - 1];
   // The wallet and region gates are derived from ratings. Preserve triples
   // earned before the tighter limits, without changing actual throw records.
   const legacyKey = 'jelly.triples.202612';
@@ -67,16 +73,29 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
     saveValue(legacyKey, previous);
   }
   const retained = new Set(previous);
-  function recordThrows(mode, count) {
-    if (!count || (bestThrows(mode) && count >= bestThrows(mode))) return;
+  function recordThrows(mode, count, legacy = false) {
+    if (!count) return;
+    if (isPuzzle(mode) && !legacy) {
+      if (!bestMoves(mode) || count < bestMoves(mode)) {
+        moves[puzzleModes.indexOf(mode)] = count;
+        saveValue(movesKey, moves);
+      }
+      return;
+    }
+    if (throws[mode-1] && count >= throws[mode-1]) return;
     throws[mode - 1] = count;
     saveValue(key, throws);
   }
 
+  const originalLimits = {7:[90,58],14:[100,70],21:[115,85]};
   function stars(mode) {
-    const count = bestThrows(mode);
+    if (!cleared(mode)) return 0;
+    const count = throws[mode-1];
     if (count && retained.has(mode)) return 3;
-    return count ? rating(mode, count) : Number(cleared(mode));
+    if (!isPuzzle(mode)) return count ? rating(mode, count) : 1;
+    const [two,three] = originalLimits[mode];
+    const previous = !count || count > two ? 1 : count <= three ? 3 : 2;
+    return Math.max(previous, bestMoves(mode) ? rating(mode,bestMoves(mode)) : 1);
   }
   function chapterTotal(first, value) {
     const chapter = chapterFor(first);
@@ -91,7 +110,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   const regionOpen = region => testMap || availableStars(region) >= region.gate;
 
   return {
-    cleared, unlocked, completeLevel, nextLevel, chapterCount, bestThrows, recordThrows,
+    cleared, unlocked, completeLevel, nextLevel, chapterCount, bestMoves, bestThrows, recordThrows,
     stars, chapterStars, gateStars, availableStars, regionOpen,
   };
 }
