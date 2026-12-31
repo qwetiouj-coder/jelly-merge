@@ -38,13 +38,12 @@
 #petRoom[data-panel=place] #petSheet{bottom:0;height:var(--drawer);padding-block:2.4cqw 2cqw}
 #petRoom[data-panel=place] #petSheet:after{content:'';position:absolute;left:0;top:99%;width:100%;height:50vh;background:inherit}
 #roomTop{position:absolute;right:4%;top:1.75%;display:flex;align-items:center;gap:3cqw;z-index:2}
-#roomTop button{height:10cqw;color:#754453;background:#fffaf0;box-shadow:0 1cqw #b4776475;border-radius:8cqw;width:10cqw;font-size:6cqw}
-#roomTop button:first-child{width:auto;padding-inline:4cqw;background:linear-gradient(#84dc72,#47bf66);color:white;box-shadow:0 1cqw #219359;font-size:4cqw;text-shadow:0 .4cqw #23884d}
+#petRoom #roomTop button:first-child{position:relative;height:10cqw;padding-inline:4cqw;font-size:4cqw;--depth:.85cqw;text-transform:uppercase}
 #petRoom.trying #roomTop{visibility:hidden}
-.roomGrip{width:12cqw;height:1.1cqw;border-radius:2cqw;background:#eaded6;margin:auto}
+.roomGrip{width:12cqw;height:1.1cqw;border-radius:2cqw;background:#cca3ed;margin:auto}
 #petRoom[data-panel=place] .petTabs{margin:2cqw 0 0}
 #petRoom[data-panel=place] .roomCards{margin:2cqw 0;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
-#petSheet .roomCards button{padding:1cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;height:35cqw}
+#petSheet .roomCards button{padding:.6cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;height:34cqw}
 #petSheet .roomCards .roomIcon{width:95%;height:19cqw;object-fit:contain;pointer-events:none;background-size:cover;background-position:center 38%;border-radius:3cqw}
 #petRoom[data-panel=place].trying #petSheet{display:flex;flex-direction:column;align-items:center;justify-content:center}
 #petRoom[data-panel=place] #petToast{top:47%}

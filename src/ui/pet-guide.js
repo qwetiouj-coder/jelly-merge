@@ -1,13 +1,13 @@
 import { $ } from '../core/viewport.js';
 import { guideHand } from '../core/guide.js';
-import { readValue, saveValue, reduced, diamonds } from '../core/storage.js';
-import { condition, plantStage, side } from '../core/pet.js';
+import { readValue, saveValue, reduced, diamonds, getPet } from '../core/storage.js';
+import { condition, plantStage, side, guideKey } from '../core/pet.js';
 import { ownsRoomItem } from '../core/room.js';
 
 // Persist lessons, not purchases. The active target is always derived from
 // the actual inventory and visible panel, including after a reload.
-const key = 'jelly.pet.guide.v2';
-let phase = readValue(key,'hello');
+export const guidePhase=()=>phase;
+let phase = readValue(guideKey,'hello');
 if (typeof phase!=='string') phase='hello';
 let target, destination, hint;
 let appearanceStep=0;
@@ -27,7 +27,7 @@ export function guideEvent(action,value) {
     if (action==='saved' && ['room','walls','floor','save'].includes(phase)) next='done';
     else if (action==='plant' && phase==='care') next='grow'+value;
     else if (action==='pick' && phase==='grow'+value) next='meal';
-    else if (action==='feed' && phase==='meal') next='seed';
+    else if (action==='feed' && phase==='meal') next=getPet().owned.includes('lessonSeed')?'dress':'seed';
     else if (action==='drag' && ['hello','move'].includes(phase)) next='care';
     else if (action==='play' && phase==='hello') next='move';
     else if (action==='garden' && ['hello','move'].includes(phase)) next='care';
@@ -45,7 +45,7 @@ export function guideEvent(action,value) {
   }
   if (phase===next) return;
   phase=next;
-  saveValue(key,phase);
+  saveValue(guideKey,phase);
   return action==='saved' || action==='feed';
 }
 
@@ -61,6 +61,7 @@ function shopLesson(panel,tab,dress) {
 
 function lesson(p,panel,pending,tab) {
   if (pending) {
+    if (pending.cost===0) return ['Это подарок! Забирай бесплатно','[data-action="buy"]'];
     const canBuy=diamonds()>=pending.cost;
     return canBuy ? ['Купить за алмазы или вернуться без покупки?','[data-action="buy"]']
       : ['Алмазы дают за уровни. Нажми «Назад»','#petSheet .petCancel'];
@@ -81,11 +82,9 @@ function lesson(p,panel,pending,tab) {
       : ['Поменяем обои? Здесь можно их примерить',category('wall')];
     if (phase!=='room') return ['Вернёмся к обучению?', '#roomTop [data-action="close"]'];
     if (tab!=='furniture') return ['Открой вкладку «Мебель»',category('furniture')];
-    if (document.querySelector('.roomPiece')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece','.roomTarget'];
-    if (ownsRoomItem(p,'rug')) return ['Перетащи коврик на пол','[data-decor="rug"]','.roomTarget'];
-    const owned=document.querySelector('[data-decor][data-owned="true"]');
-    if (owned) return ['Перетащи покупку на пол','[data-decor][data-owned="true"]','.roomTarget'];
-    return ['Посмотри, как будет выглядеть коврик','[data-decor="rug"]'];
+    if (!ownsRoomItem(p,'rug')) return ['Тебе в подарок коврик! Нажми на него','[data-decor="rug"]'];
+    if (document.querySelector('.roomPiece[data-piece="rug"]')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece[data-piece="rug"]','.roomTarget'];
+    return ['Перетащи коврик на пол','[data-decor="rug"]','.roomTarget'];
   }
   if (phase==='hello' || phase==='move') {
     if (panel) return ['Вернёмся в комнату?',close];
@@ -116,7 +115,7 @@ function gardenLesson(p,panel,tab) {
   if (!(stages[index]>=0)) {
     if (empty>=0) {
       if (seed<0) {
-        if (!diamonds() && panel!=='shop') return ['Для семян нужен алмаз. Получи его за уровень!', '#petBack'];
+        if (!diamonds() && p.owned.includes('lessonSeed') && panel!=='shop') return ['Для семян нужен алмаз. Получи его за уровень!', '#petBack'];
         return shopLesson(panel,tab,false);
       }
       if (panel!=='garden') return ['Посадим семечко! Нажми «Грядка»',dock('garden')];

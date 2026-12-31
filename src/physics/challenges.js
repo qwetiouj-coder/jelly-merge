@@ -110,7 +110,9 @@ function bounce() {
 }
 
 function pulse() {
-  session.fanAt += 1000;
+  // One impulse consumes every threshold crossed by this score jump.
+  session.fanAt = (Math.floor(session.score / 1000) + 1) * 1000;
+  if (session.gust) return; // Do not queue another impulse during this launch.
   session.gust = 45;
   bounceSound(17, true);
   wakePile();

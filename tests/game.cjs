@@ -142,7 +142,7 @@ async function run() {
   const { play, page, finish, show } = await import('../src/ui/navigation.js');
   const { tick, reset } = await import('../src/play/session.js');
   const { spawn, launch, predict, updateGuide } = await import('../src/play/shots.js');
-  const { W, L, S, extra, FLOOR } = await import('../src/core/viewport.js');
+  const { W, H, L, S, extra, FLOOR } = await import('../src/core/viewport.js');
   const { goal, canMerge, launchBound, radiusFor } = await import('../src/core/rules.js');
   const { addBody, createBlob, removeBlob, pruneRemoved } = await import('../src/physics/blobs.js');
   const { build } = await import('../src/physics/world.js');
@@ -150,7 +150,7 @@ async function run() {
   const { touch, doMerges } = await import('../src/play/merges.js');
   const { finishTool } = await import('../src/play/boosters.js');
   const { render, scenery } = await import('../src/render/scene.js');
-  const { rewards } = await import('../src/render/rewards.js');
+  const { rewards, drawUltra } = await import('../src/render/rewards.js');
   // node tests/game.cjs --bench. Measure active physics and geometry separately.
   // Block merges to keep the workload constant. Canvas calls here are mocks.
   if (process.argv.includes('--bench')) {
@@ -780,8 +780,11 @@ async function run() {
       while (!s.dead && ++ticks < 500) step();
       assert.equal(s.score, expected);
       assert.equal(s.shots, 0);
-      if (!fast) normal = ticks;
-      else assert.ok(ticks < normal / 2);
+      // Speed-up applies to pops, never to the final score hold.
+      const hold = Math.round((time.now - s.ultra.lastPop) * 60);
+      assert.ok(hold >= 60 && hold <= 71);
+      if (!fast) normal = ticks - hold;
+      else assert.ok(ticks - hold < normal / 2);
       assert.equal(checkpoint(), undefined);
     }
     assert.equal(JSON.parse(storage.get('jelly.player.v3.jelly.runs.top5')).length, 2);
@@ -2352,18 +2355,34 @@ async function run() {
   // Observe the actual fallback text origin before, during and after a
   // second reward. Its position must not depend on other labels expiring.
   const { withContext } = await import('../src/render/drawing.js');
-  function precisionOrigin() {
+  function labelOrigin(label, render = () => rewards.overlay()) {
     let last, anchor;
+    const stack = [];
     const probe = new Proxy(drawing, {
       get(target, key) {
+        if (key === 'save') return () => stack.push(last);
+        if (key === 'restore') return () => { last = stack.pop(); };
         if (key === 'translate') return (x,y) => { last = [x,y]; };
-        if (key === 'fillText') return text => { if (text === 'ТОЧНО! +50%') anchor = last; };
+        if (key === 'fillText') return text => { if (text === label) anchor = last; };
         return target[key];
       },
     });
-    withContext(probe, () => rewards.overlay());
+    withContext(probe, render);
     return anchor;
   }
+  const precisionOrigin = () => labelOrigin('ТОЧНО! +50%');
+  for (const [rank,label] of ['GREAT!', 'PERFECT!', 'AWESOME!', 'LEGENDARY!'].entries()) {
+    rewards.reset();
+    for (let i=0;i<3;i++) rewards.celebrate(L,615,32,rank);
+    time.now += .4;
+    assert.deepEqual(labelOrigin(label), [W/2,H/2]);
+  }
+  assert.deepEqual(labelOrigin('БОНУС', () => rewards.bonus({
+    index:2, award:60, lastPop:time.now-.4,
+  })), [W/2,H/2]);
+  assert.deepEqual(labelOrigin('УЛЬТРАБОНУС', () => drawUltra({
+    start:time.now-.4, queue:[{}], index:0, hearts:[],
+  })), [W/2,H/2]);
   for (const [x,y] of [[L,620],[W-L,205],[180,470]]) {
     rewards.reset();
     rewards.merge(x,y,38,32,1,48,true);

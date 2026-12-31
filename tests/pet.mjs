@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
-import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, items, hairNames } from '../src/core/pet.js';
+import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames } from '../src/core/pet.js';
 
 const start = 1736000000000;
 const create = {type:'create', look:initialLook};
 let p = petAction(null,create,start).pet;
 assert.ok(validPet(p));
+const lessonCarrot={type:'seed',index:0};
+for (const [phase,action] of [
+  ['seed',lessonCarrot], ['dress',{type:'wear',key:'hat',index:1}],
+  ['room',{type:'decor',key:'rug'}], ['walls',{type:'decor',key:'wall1'}],
+  ['floor',{type:'decor',key:'floor1'}],
+]) {
+  assert.ok(petAction(p,action,start).cost>0);
+  assert.equal(petAction(p,action,start,phase).cost,0);
+}
+assert.ok(petAction(p,{type:'decor',key:'bed'},start,'room').cost>0);
+assert.ok(petAction(p,{type:'wear',key:'hat',index:2},start,'dress').cost>0);
+const firstSeed=petAction({...p,seeds:[0,0,0]},lessonCarrot,start,'care');
+assert.equal(firstSeed.cost,0);
+assert.ok(petAction(firstSeed.pet,lessonCarrot,start,'seed').cost>0);
+const roomRefund=retireRooms({spent:95,pet:{...p,owned:['place1','place2','place3','hat2'],place:2}});
+assert.equal(roomRefund.spent,15);
+assert.deepEqual(roomRefund.pet.owned,['hat2']);
+assert.equal(roomRefund.pet.place,0);
+assert.equal(retireRooms(roomRefund),roomRefund);
 assert.equal(p.rows,1);
 assert.equal(p.pots.length,9);
 assert.equal(petAction(p,{type:'plant',index:3,crop:0}),undefined);

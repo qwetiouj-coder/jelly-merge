@@ -1,4 +1,4 @@
-import { petAction, migrateGarden, withGifts } from '../pet.js';
+import { petAction, migrateGarden, retireRooms, guideKey, withGifts } from '../pet.js';
 import { products, isExtraSkin, isEffect, jewels, glitter } from '../catalog.js';
 import { clouds, winter, lastLevel } from '../cloud.js';
 
@@ -17,7 +17,7 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   const shopKey = 'jelly.shop.v1';
   function readOrders(fallback) {
     const raw = readValue(shopKey, fallback);
-    const order = migrateGarden(raw);
+    const order = retireRooms(migrateGarden(raw));
     if (order!==raw) saveValue(shopKey,order);
     return order;
   }
@@ -58,7 +58,9 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   function updatePet(action) {
     if (!stars(1)) return false;
     orders = readOrders(orders);
-    const change = petAction(getPet(), action);
+    const phase=action.expectedCost===0 ? readValue(guideKey,'done') : 'done';
+    const change = petAction(getPet(), action, Date.now(), phase);
+    if (action.expectedCost!==undefined && action.expectedCost!==change?.cost) return false;
     if (!change || change.cost > diamonds()) return false;
     const next = {...orders, spent:orders.spent + change.cost, pet:change.pet};
     if (!saveValue(shopKey, next)) return false;

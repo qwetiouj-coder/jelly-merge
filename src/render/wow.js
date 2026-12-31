@@ -14,7 +14,7 @@ const sprites = [
 
 export function drawWow(x, y, age, still, star) {
   C.save();
-  C.translate(x, y - (still ? 0 : age * 22));
+  C.translate(x, y);
   const fade = clamp((.72 - age) / .16, 0, 1);
   for (let i = 0; i < sprites.length; i++) {
     const [left, width, dx, dy, tilt] = sprites[i];

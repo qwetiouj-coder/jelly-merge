@@ -97,13 +97,14 @@ section h2::after{transform:rotate(180deg)}
 
 /* Rounded candy faces, a solid lower bevel and two reflected highlights. */
 button{--light:#fff650;--face:#ffb318;--foot:#ff8412;--edge:#bf4907;--ink:#87360a}
-#menu .mint,section button.primary{--light:#adfa44;--face:#61ec22;--foot:#0bc12c;--edge:#068124;--ink:#155202}
-nav #mu,#shortcuts #settings,#menu #choices.saved #levels,section #mainMenu{
+#menu .mint,section button.primary,#petRoom :is(.petPrimary,[data-action=roomSave],[data-panel=garden],.seedTray button:last-child){--light:#adfa44;--face:#61ec22;--foot:#0bc12c;--edge:#068124;--ink:#155202}
+nav #mu,#shortcuts #settings,#menu #choices.saved #levels,section #mainMenu,#petRoom :is(.petCancel,#petHelp,.petTabs button[aria-pressed=false],[data-panel=place]){
   --light:#57ebff;--face:#25c9ff;--foot:#078dfe;--edge:#085ab2;--ink:#08467c
 }
-#menu #back,#menu #special,nav #skins{--light:#f468ff;--face:#c72ff4;--foot:#9202c7;--edge:#65078b;--ink:#510467}
+#menu #back,#menu #special,nav #skins,#petRoom [data-panel=shop]{--light:#f468ff;--face:#c72ff4;--foot:#9202c7;--edge:#65078b;--ink:#510467}
 nav #mu[aria-pressed=false]{--light:#bed6ea;--face:#859cb9;--foot:#577297;--edge:#374971;--ink:#253559}
-#menu .pill,section button,nav button,#map #back,#menu #shortcuts button{
+#menu .pill,section button,nav button,#map #back,#menu #shortcuts button,
+#petRoom :is(#petHelp,#petDock button,#roomTop button,.petClose,.petCancel,.petPrimary,.petTabs button,.unlockRow,.seedTray button:last-child){
   --depth:1.35cqw;
   background:linear-gradient(178deg,var(--light) 2%,var(--face) 47%,var(--foot) 96%);
   color:white;border:.34cqw solid var(--edge);border-radius:4.7cqw;
@@ -125,14 +126,16 @@ nav svg,#back svg,#shortcuts svg{
   filter:drop-shadow(0 .45cqw 0 var(--ink)) drop-shadow(0 0 .18cqw var(--ink))
 }
 #shortcuts svg{fill:white}
-#menu .pill::before,section button::before,nav button::before,#map #back::before,#menu #shortcuts button::before{
+#menu .pill::before,section button::before,nav button::before,#map #back::before,#menu #shortcuts button::before,
+#petRoom :is(.petPrimary,#roomTop button:first-child,#petHelp,#petDock button)::before{
   content:"";pointer-events:none;position:absolute;right:5.2%;top:11%;width:2.65cqw;height:1.23cqw;
   background:#fff;border-radius:100%;transform:rotate(32deg);box-shadow:-1.85cqw .3cqw 0 -.28cqw #fff9
 }
 nav button::before,#map #back::before,#menu #shortcuts button::before{
   right:10%;width:1.8cqw;height:.95cqw;box-shadow:-1.3cqw .14cqw 0 -.25cqw #fff9
 }
-#menu .pill:active,section button:active,nav button:active,#map #back:active,#menu #shortcuts button:active{
+#menu .pill:active,section button:active,nav button:active,#map #back:active,#menu #shortcuts button:active,
+#petRoom :is(#petHelp,#petDock button,#roomTop button,.petClose,.petCancel,.petPrimary,.petTabs button,.unlockRow,.seedTray button:last-child):active{
   --depth:.35cqw;transform:translateY(.82cqw) scale(.98);filter:brightness(.95)
 }
 
