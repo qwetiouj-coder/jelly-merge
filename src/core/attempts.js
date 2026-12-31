@@ -71,7 +71,7 @@ export function exportStats() {
   for (let mode = 1; mode <= lastLevel; mode++) {
     const a = summary(mode);
     rows.push([mode,levelName(mode),[Mode.TARGET, Mode.GOLD].includes(mode) ? 'Блоб' :
-      mode===Mode.ICE ? 'По порядку' : mode===Mode.BUBBLE ? 'По цветам' : 'Очки',
+      mode===Mode.ICE ? 'По порядку' : mode===Mode.BUBBLE ? 'По цветам' : mode===Mode.VESSELS ? 'Сосуды' : 'Очки',
       goal(mode),...starLimits(mode),a.attempts,a.n,a.wins,a.rate,a.seconds,a.meanShots,a.first || null,
       a.attempts ? Number(a.first === 1) : null,a.triples,a.clean,a.cleanWins,a.cleanTriples,
       a.bestClean || null,a.line,a.moves,a.restarts]);

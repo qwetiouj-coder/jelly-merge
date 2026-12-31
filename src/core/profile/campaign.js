@@ -87,7 +87,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
     saveValue(key, throws);
   }
 
-  const originalLimits = {7:[90,58],14:[100,70],21:[115,85]};
+  const originalLimits = {7:[90,58],14:[100,70],21:[115,85],27:[120,90]};
   function stars(mode) {
     if (!cleared(mode)) return 0;
     const count = throws[mode-1];

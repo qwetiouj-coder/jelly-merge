@@ -161,9 +161,14 @@ function tutorial() {
     C.restore();
   }
   if (!drag && !match) return;
+  guidePointer(x,y,u);
+}
+
+export function guidePointer(x,y,u,scale=1) {
   C.save();
-  C.translate(x, y);
-  C.globalAlpha = 0.85;
+  C.translate(x,y);
+  C.scale(scale,scale);
+  C.globalAlpha *= .85;
   dot(0, 0, 20 + 10 * u, '#bbffff55');
   dot(0, 0, 14, '#dcffff99');
   if (x > 280) C.scale(-1, 1);
@@ -284,7 +289,7 @@ function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
-  label(session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  label(session.puzzle?.jars ? 'ЗАКРЫТО' : session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
   const age = session.recordAt == null || session.finishing ? Infinity : time.now - session.recordAt;
   recordCup(age);

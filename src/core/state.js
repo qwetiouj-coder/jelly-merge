@@ -12,6 +12,7 @@ function createSession(level) {
   return {
     mode: level,
     puzzle: null,
+    legacyFan: false,
     blitz: false,
     daily: null,
     faces: level >= Mode.SLEEPY && level <= Mode.HUNGRY,

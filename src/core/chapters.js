@@ -3,7 +3,7 @@ import { Mode } from './modes.js';
 
 // Save keys and level IDs are part of the persisted profile format.
 export const ocean = {
-  name: 'Океан', first: Mode.TUTORIAL, last: Mode.PULSE, progress: 'completed', key: 'jelly.campaign.v1',
+  name: 'Океан', first: Mode.TUTORIAL, last: Mode.VESSELS, progress: 'completed', key: 'jelly.campaign.v1',
 };
 export const jungle = {
   name: 'Джунгли', first: Mode.JUNGLE, last: Mode.CURSE, progress: 'jungleCompleted', key: 'jelly.jungle.completed',

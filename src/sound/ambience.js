@@ -4,7 +4,6 @@ import { audible, bank, ctx, effects, loadEffect } from './mixer.js';
 
 const loops = {
   [Mode.FAN]: ['fan', 0.106],
-  [Mode.MOON_FAN]: ['fan', 0.093],
   [Mode.WIND]: ['wind', 0.12],
   [Mode.CROSS]: ['rotor', 0.092],
 };
@@ -12,7 +11,7 @@ let ambience, loading;
 
 function activeLoop() {
   if (!audible() || session.puzzle || screen.page || session.paused || session.dead || session.finishing) return;
-  return loops[session.mode];
+  return loops[session.legacyFan ? Mode.FAN : session.mode];
 }
 
 // Only decode the current level's loop. Recheck after the asynchronous fetch
