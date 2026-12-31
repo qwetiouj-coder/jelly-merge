@@ -117,7 +117,7 @@ function week(board, list) {
       if (reward.dragon===7) gift.innerHTML=portrait({...initialLook,shape:1,color:3,...dragonSet});
       else {
         const image=node('img');
-        image.src='assets/dragon-'+(i===2?'wings':'hat')+'.webp';
+        image.src=i===2?'assets/dragon-wings.webp':'assets/dragon-hat.webp?v=2';
         image.alt='';
         gift.append(image);
       }

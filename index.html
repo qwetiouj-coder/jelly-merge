@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="src/styles/results.css?v=765d27059540" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=b77c16f7dd6f" />
     <link rel="stylesheet" href="src/styles/shop.css?v=b36905fdad89" />
-    <link rel="stylesheet" href="src/styles/pet.css?v=df4f51b8b146" />
+    <link rel="stylesheet" href="src/styles/pet.css?v=00b78c248859" />
     <link rel="stylesheet" href="src/styles/room.css?v=b208a869bef4" />
   </head>
   <body>
@@ -26,7 +26,7 @@
 
       <div id="menu">
         <div id="home">
-          <button id="petLink" class="petArrow" hidden><span id="petHome"></span>Ваш блоб<i></i></button>
+          <button id="petLink" class="petArrow" hidden><span id="petHome"></span><i aria-hidden="true"></i>К блобу</button>
           <div id="petHint" hidden>Проведи вправо, чтобы создать блобика</div>
           <div id="shortcuts">
             <button id="settings" aria-label="Настройки">
@@ -188,7 +188,7 @@
           </div>
         </div>
         <button id="petActor" aria-label="Поиграть с блобиком"></button>
-        <button id="petBack" data-action="back" class="petArrow">В меню<i></i></button>
+        <button id="petBack" data-action="back" class="petArrow">В меню<i aria-hidden="true"></i></button>
         <i id="petMoveTarget" aria-hidden="true"></i>
         <div id="petLesson" hidden></div>
         <div id="petToast" role="status" hidden></div>
@@ -458,7 +458,7 @@
           "./src/render/collections.js": "./src/render/collections.js?v=7c774d0d3d3a",
           "./src/render/cosmetics.js": "./src/render/cosmetics.js?v=ba3474db490a",
           "./src/render/drawing.js": "./src/render/drawing.js?v=199cea2548b6",
-          "./src/render/faces.js": "./src/render/faces.js?v=e7654abf71ca",
+          "./src/render/faces.js": "./src/render/faces.js?v=b97fa7bb3a53",
           "./src/render/field.js": "./src/render/field.js?v=4b2cc3e35fff",
           "./src/render/finale.js": "./src/render/finale.js?v=4bb9a208944e",
           "./src/render/hazards.js": "./src/render/hazards.js?v=76786a5482d9",
@@ -466,7 +466,7 @@
           "./src/render/jungle.js": "./src/render/jungle.js?v=fed3bcb83936",
           "./src/render/obstacles.js": "./src/render/obstacles.js?v=dd8883b203a5",
           "./src/render/palette.js": "./src/render/palette.js?v=b9586eb004a6",
-          "./src/render/pet.js": "./src/render/pet.js?v=687bc34b2dee",
+          "./src/render/pet.js": "./src/render/pet.js?v=107b80e6bd6e",
           "./src/render/rewards.js": "./src/render/rewards.js?v=61395ef92587",
           "./src/render/scene.js": "./src/render/scene.js?v=bccfdc18db64",
           "./src/render/space.js": "./src/render/space.js?v=a2f26ba0b3a7",
@@ -488,7 +488,7 @@
           "./src/ui/navigation.js": "./src/ui/navigation.js?v=1321cb9c3c9c",
           "./src/ui/pet-companion.js": "./src/ui/pet-companion.js?v=e8c41bcd63ac",
           "./src/ui/pet-guide.js": "./src/ui/pet-guide.js?v=ab64aaba77c9",
-          "./src/ui/pet-motion.js": "./src/ui/pet-motion.js?v=1dd19b874b5b",
+          "./src/ui/pet-motion.js": "./src/ui/pet-motion.js?v=17e71f166f18",
           "./src/ui/pet-panels.js": "./src/ui/pet-panels.js?v=dc42857ace68",
           "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=c40a65368ce1",
           "./src/ui/pet.js": "./src/ui/pet.js?v=887aab3da1c6",
@@ -496,7 +496,7 @@
           "./src/ui/shop.js": "./src/ui/shop.js?v=7e6d3dfab2f5",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=91550a9a74fa",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",
-          "./src/ui/tasks.js": "./src/ui/tasks.js?v=8f5ad9c58e98"
+          "./src/ui/tasks.js": "./src/ui/tasks.js?v=a4627278a3b7"
         }
       }
     </script>

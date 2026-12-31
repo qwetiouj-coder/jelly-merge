@@ -76,7 +76,7 @@ export function face(j, x, y, size) {
     } else {
       oval(u, 0, scared ? 6 : 5, v === 128 ? 4 : 6.7, ink);
       dot(u - 1.3, -2.6, 1.85, 'white');
-      if (angry || (v === 128 && side > 0)) {
+      if (angry || v === 128) {
         C.beginPath(); C.moveTo(u - side * 6, -6); C.lineTo(u + side * 6, -11); C.stroke();
       }
     }
