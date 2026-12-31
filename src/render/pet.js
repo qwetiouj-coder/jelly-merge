@@ -39,15 +39,28 @@ function party(i,x,y,w,h) {
   </svg>`;
 }
 
-function sprite(name,x,y,w,h) {
-  return `<image href="assets/${name}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+function sprite(name,x,y,w,h,version='') {
+  return `<image href="assets/${name}.webp${version}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
 }
 
+// Local origin is the palm. The lower corner or handle passes behind the thumb.
 function held(item) {
-  if (item===2) return sprite('pet-book',0,-30,36,40);
-  if (item===3) return sprite('pet-pizza',-1,-31,39,42);
-  if (item===4) return sprite('pet-gamepad',-6,-27,50,34);
-  return accessory(11,1,-45,39,68);
+  switch (item) {
+    case 2: return `<g transform="rotate(12)">${sprite('pet-book',-10,-33,36,40)}</g>`;
+    case 3: return `<g transform="rotate(17)">${sprite('pet-pizza',-19,-36,38,42)}</g>`;
+    case 4: return `<g transform="rotate(9)">${sprite('pet-gamepad',-11,-25,45,31)}</g>`;
+    default: return `<g transform="rotate(-8)">${accessory(11,-10,-53,39,68)}</g>`;
+  }
+}
+
+function carryingArm(item) {
+  return `<g class="petArm right holding">
+    <path d="M-5 5C-9-5 1-10 9-4Q16 3 26 3C42 2 41 22 26 23Q4 23-5 5" fill="url(#IDbody)"/>
+    <g transform="translate(28 12)">
+      ${held(item)}
+      <ellipse cx="-3" cy="3" rx="9" ry="7" transform="rotate(-22)" fill="url(#IDbody)"/>
+    </g>
+  </g>`;
 }
 
 function head(p,fit) {
@@ -71,7 +84,7 @@ function head(p,fit) {
   }
   // Compress tall styles under the crown, leaving bangs and side locks below the brim.
   const tucked = hair ? `<g transform="translate(0 ${p.hair===1?17:11}) scale(1 .82)">${hair}</g>` : '';
-  const lift = hair ? 11 : 0;
+  const lift = hair ? 9 : 0;
   if (hat>=4 && hat<=10) {
     const w = crown + (hat===10 ? 32 : 10);
     const h = [74,74,78,76,80,65,68][hat-4];
@@ -80,9 +93,9 @@ function head(p,fit) {
   if (hat===13) return tucked+party(1,80-(crown+18)/2,-22-lift,crown+18,75);
   if (hat===14) return tucked+party(3,80-crown*.46,-46-lift,crown*.92,94);
   if (hat>=15) {
-    const [name,w,h]=hat===15 ? ['dragon-hat',crown+22,80] :
-      hat===16 ? ['pet-unicorn-hat',crown+14,95] : ['pet-cactus-hat',crown+24,84];
-    return tucked+sprite(name,80-w/2,56-h-lift,w,h);
+    const [name,w,h]=hat===15 ? ['dragon-hat',crown+18,86] :
+      hat===16 ? ['pet-unicorn-hat',crown+5,95] : ['pet-cactus-hat',crown+17,86];
+    return tucked+sprite(name,80-w/2,53-h-lift,w,h,'?v=2');
   }
   if (hat===11) {
     // Without hair the bases need to rest directly on the forehead.
@@ -139,13 +152,14 @@ export function portrait(p, hungry = false) {
   const offset = p.outfit ? y*.35 : y*.48;
   const tall = p.hat===14 || p.hat===16;
   // Keep the lifted brim, horn and held objects inside shop thumbnails as well.
-  const raisedHat = p.hair && ((p.hat>=4 && p.hat<=10) || p.hat>=13);
-  const width = p.wings ? 224 : tall || p.hand ? 216 : raisedHat ? 200 : 178;
+  const raisedHat = (p.hat>=4 && p.hat<=10) || p.hat>=13;
+  const centerX = p.hand ? 92 : 80;
+  const width = p.wings ? (p.hand ? 248 : 224) : p.hand ? 232 : tall ? 216 : raisedHat ? 200 : 178;
   const centerY = tall ? 45 : raisedHat ? 52 : 62;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
-    return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right?'petWave':'petPaw'}">
-      ${right && p.hand ? held(p.hand) : ''}
+    if (right && p.hand) return `<g transform="translate(${x} 88)">${carryingArm(p.hand)}</g>`;
+    return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right || p.hand?'petWave':'petPaw'}">
       <ellipse cx="${right?6:-6}" cy="10" rx="10" ry="19" fill="url(#IDbody)" transform="rotate(${right?-28:28})"/>
     </g></g></g>`;
   };
@@ -162,7 +176,7 @@ export function portrait(p, hungry = false) {
     <ellipse rx="11" ry="13" fill="#291932" cy="-1"/>
     <circle cx="-5" cy="-7" r="5.2" fill="white"/><circle cx="5" cy="5" r="2.2" fill="#fff"/></g>
     </g>`;
-  return `<svg class="petFigure" viewBox="${80-width/2} ${centerY-width/2} ${width} ${width}" aria-hidden="true">
+  return `<svg class="petFigure" viewBox="${centerX-width/2} ${centerY-width/2} ${width} ${width}" aria-hidden="true">
     <defs>
       <radialGradient id="IDbody" cx=".4" cy=".35" r=".65">
         <stop stop-color="${light}"/><stop offset=".54" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>

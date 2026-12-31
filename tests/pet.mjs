@@ -49,6 +49,13 @@ for (const hat of [4,5,6,7,8,9,10,13,14,15,16,17]) {
   assert.ok(portrait(look).includes('pet-details.webp'));
   assert.ok(!portrait({...look,hair:0}).includes('pet-details.webp'));
 }
+// A wave should use the free arm, even during shop previews.
+for (let hand=1;hand<items.hand.length;hand++) {
+  const view=portrait({...bundle.pet,hand});
+  assert.match(view,/petArm left"><g class="petWave"/);
+  assert.match(view,/petArm right holding/);
+  assert.equal(view.match(/petWave/g).length,1);
+}
 const cozy={wall:0,floor:0,pieces:{}};
 let owner=p;
 for (const [key,x] of [['chair',74],['shelf',20],['plant',52]]) {

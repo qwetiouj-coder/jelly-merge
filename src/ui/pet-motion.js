@@ -34,7 +34,8 @@ export function welcome() {
     {transform:'none'}],first?1050:570);
   if (first && !reduced.matches) {
     const hand = el.querySelector('.petWave');
-    hand?.animate([0,-65,-105,-60,-107,-58,-103,0].map(a=>({transform:'rotate('+a+'deg)'})),
+    const side = hand?.closest('.left') ? -1 : 1;
+    hand?.animate([0,-65,-105,-60,-107,-58,-103,0].map(a=>({transform:'rotate('+side*a+'deg)'})),
       {duration:1270,delay:820,easing:'ease-in-out'});
   }
 }

@@ -17,8 +17,20 @@ document.createElement = () => {
 node.drawImage = () => { blits++; };
 const { session: s, input, time } = await import('../src/core/state.js');
 const { syncTiles, paintTile, outlinedNumber } = await import('../src/render/tiles.js');
-const { facePhase, blinking } = await import('../src/render/faces.js');
+const { face, facePhase, blinking } = await import('../src/render/faces.js');
 const { setQuality } = await import('../src/core/viewport.js');
+
+// The cloud 128 portrait must have a mirrored pair of brows above the eyes.
+const { withContext } = await import('../src/render/drawing.js');
+const { Mode } = await import('../src/core/modes.js');
+const brows = [];
+let from;
+const trace = new Proxy({
+  moveTo(x,y) { from = [x,y]; },
+  lineTo(x,y) { if (y < 0 && from[1] < 0) brows.push([...from,x,y]); },
+}, {get: (target,key) => target[key] ?? (()=>{})});
+withContext(trace,()=>face({v:128,portraitMode:Mode.SHY},0,0,100));
+assert.deepEqual(brows,[[-11,-6,-23,-11],[11,-6,23,-11]]);
 
 const j = {
   id: 1, v: 16384, parts: [{}], skin: [{ x: 10, y: 30 }],
