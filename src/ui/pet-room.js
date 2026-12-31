@@ -4,7 +4,7 @@ import { furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-const artPath=id=>'assets/room-'+id+'.webp'+(id==='bed'?'?v=2':'');
+export const artPath=id=>'assets/room-'+id+'.webp'+(id==='bed'?'?v=2':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag, pan=100;
 function scrollRoom(value) {

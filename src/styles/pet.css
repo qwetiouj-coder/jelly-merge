@@ -378,3 +378,32 @@ html[data-motion=full] #petCompanion.caught:active{animation:none}
 #petCompanion.happy :is(.petEyes,.petFrown){opacity:0}
 #petCompanion.happy :is(.petJoy,.petGrin){opacity:1}
 .puzzleGame #petCompanion{display:none}
+
+/* The camera is part of the room HUD. Keep it clear of the editing tools. */
+#petRoom:not([data-panel=""]) #petCamera{display:none}
+#petRoom #petCamera{
+  pointer-events:auto;position:relative;z-index:2;justify-self:end;display:flex;gap:1cqw;
+  height:9cqw;margin-top:.7cqw;padding:0 2cqw 0 1.2cqw;font-size:3.7cqw;--depth:.72cqw
+}
+#petCamera img{width:7.8cqw;pointer-events:none}
+#petPhoto{
+  border:none;background:transparent;padding:0;margin:auto;inset:0;width:100vw;height:100dvh;
+  max-width:none;max-height:none;overflow:hidden;color:#51266c;font:inherit
+}
+#petPhoto[open]{display:grid;place-items:center}
+#petPhoto::backdrop{background:#210939a8;backdrop-filter:blur(4px)}
+.photoCard{
+  width:min(calc(.89 * var(--game-width)),56dvh);container-type:inline-size;
+  background:linear-gradient(white 65%,#f2e3ff);border-radius:8cqw;
+  border:.9cqw solid #f3b2ff;box-shadow:0 0 0 .72cqw #7822ac,0 1.7cqw #591785,0 3cqw 6cqw #33134e88;
+  padding:4cqw 3.3cqw 5cqw;display:grid;justify-items:center;gap:3.4cqw
+}
+.photoCard .photoIcon{width:26cqw;margin-top:-13cqw;filter:drop-shadow(0 1.3cqw 1cqw #42057e38)}
+.photoCard:has(#selfie:not([hidden])) .photoIcon{display:none}
+#photoTitle{font-size:6.4cqw;max-width:100%;overflow-wrap:anywhere;line-height:1.04}
+#selfie{width:100%;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:4cqw}
+#selfie canvas{inset:0;width:100%;height:100%;cursor:default}
+.photoActions{display:flex;gap:4cqw;width:100%}
+#petRoom #petPhoto button{position:relative;flex:1;height:14cqw;--depth:1cqw;font-size:5.2cqw}
+#petPhoto button:disabled{opacity:.55}
+#photoFlash{position:absolute;inset:0;pointer-events:none;background:white;opacity:0}
