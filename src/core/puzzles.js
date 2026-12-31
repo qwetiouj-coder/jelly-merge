@@ -1,12 +1,16 @@
+import { makeJunglePuzzle, jungleMove } from './jungle-puzzles.js';
 import { Mode } from './modes.js';
 
 // The campaign IDs stay stable so chapter progress and tool unlocks survive.
-export const puzzleModes = [Mode.CROSS, Mode.ICE, Mode.BUBBLE];
+const oceanBoards = [Mode.CROSS, Mode.ICE, Mode.BUBBLE];
+const jungleBoards = [Mode.PYRAMID, Mode.MARK, Mode.LIGHTNING];
+export const puzzleModes = [...oceanBoards, ...jungleBoards];
 // Preserve the separate throw records and stars earned after the first
 // vessel release, independent of the old moving-wall finale.
-export const revisedModes = [...puzzleModes, Mode.VESSELS];
+export const revisedModes = [...oceanBoards, Mode.VESSELS, ...jungleBoards];
 export const isPuzzle = mode => puzzleModes.includes(mode);
-export const originalGoals = {[Mode.CROSS]:10000, [Mode.ICE]:13500, [Mode.BUBBLE]:14000, [Mode.VESSELS]:16000};
+export const originalGoals = {[Mode.CROSS]:10000, [Mode.ICE]:13500, [Mode.BUBBLE]:14000, [Mode.VESSELS]:16000,
+  [Mode.PYRAMID]:14500, [Mode.MARK]:13000, [Mode.LIGHTNING]:15500};
 export const board = { x: 20, y: 198, width: 320 };
 
 function spawn(cells) {
@@ -29,7 +33,7 @@ export function createPuzzle(mode) {
     n:5, cells:[24,20,22,5,7,10,13,14], targets:[0,2,4],
     sizes:[[1,1],[1,1],[1,1],[2,1],[3,1],[2,2],[1,2],[1,2]],
   };
-  return null;
+  return makeJunglePuzzle(mode);
 }
 
 export function canSlide(cells) {
@@ -86,6 +90,7 @@ function fits(p,i,x,y) {
 export const matched = p => p.targets.filter((cell,k)=>p.cells[k]===cell).length;
 
 export function movePuzzle(p, x, y, u, v) {
+  if (p.kind) return jungleMove(p,x,y,u,v);
   const size = board.width/p.n;
   const delta = Math.max(Math.abs(u),Math.abs(v));
   const tap = delta<10;

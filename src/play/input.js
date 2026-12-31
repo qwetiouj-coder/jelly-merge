@@ -44,13 +44,15 @@ function startAim(id, x, y) {
 }
 function puzzleGesture(d,x,y) {
   const p = session.puzzle;
+  if (p.kind==='grid' && p.animation && time.now-p.animation.start<.42) return;
   const result = movePuzzle(p,d.x,d.y,x-d.x,y-d.y);
   if (!result) return;
   session.shots++;
   p.animation.start = time.now;
   const points = result.matched == null ? result.points : result.matched-session.score;
   if (points) addScore(points);
-  if (result.merges) {
+  if (p.kind==='grid' && points) mergeSound(p.animation.value,1);
+  else if (result.merges) {
     session.mergesMade += result.merges;
     mergeSound(Math.max(...p.animation.merges.map(to=>p.cells[to])),1);
   } else petSound(points>0 ? 'pick' : 'tap');
@@ -59,6 +61,9 @@ function puzzleGesture(d,x,y) {
 function move(e) {
   if (session.puzzle) {
     const d = input.drag;
+    if (session.puzzle.kind && d?.id===e.pointerId) {
+      [d.u,d.v]=pos(e);
+    }
     if (session.puzzle.targets && d?.id === e.pointerId) {
       // Preview only a legal destination. A cancelled gesture never changes the save.
       const [x,y] = pos(e);

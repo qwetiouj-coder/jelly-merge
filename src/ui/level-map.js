@@ -109,9 +109,10 @@ function chooseJungle(n) {
   jungleSelected = n;
   criteria(n);
   ($('jungleStart').firstElementChild || $('jungleStart')).textContent = 'Уровень ' + (n - jungleFirst + 1);
-  const target = n === Mode.TARGET ? '2048 за ' + MOVE_LIMIT + ' ходов' : n === Mode.GOLD ? '2048' : targetText(n);
+  const task = n===Mode.MARK ? 'Очисти тропу' : n===Mode.LIGHTNING ? 'Перенеси башню' : null;
+  const target = task ?? (n === Mode.TARGET ? '2048 за ' + MOVE_LIMIT + ' ходов' : n === Mode.GOLD ? '2048' : targetText(n));
   $('chapterStatus').textContent = target;
-  $('chapterStatus').setAttribute('aria-label', n === Mode.TARGET || n === Mode.GOLD ? 'Собери ' + target : 'Цель ' + target + ' очков');
+  $('chapterStatus').setAttribute('aria-label', task ?? (n === Mode.TARGET || n === Mode.GOLD ? 'Собери ' + target : 'Цель ' + target + ' очков'));
   updateNodes('jungleNodes', n, i => 'Джунгли, уровень ' + (i + 1));
 }
 
