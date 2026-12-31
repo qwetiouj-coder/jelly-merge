@@ -5,7 +5,7 @@ import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
 import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
-import { unicornSet, unicornPrice, initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
+import { costumes, costumePrice, tryCostume, initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
 import { homeInteracting } from './home.js';
 import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { guideEvent, renderGuide, say, guidePhase } from './pet-guide.js';
@@ -16,7 +16,7 @@ let panel, tab, draft, pending, toastTimer, timer, lastPortrait, lastBuddy, page
 let scroll = 0;
 function equipped() {
   const p=getPet(), action=pending?.action;
-  if (action?.type==='unicorn') return {...p,...unicornSet};
+  if (action && Object.hasOwn(costumes,action.type)) return tryCostume(p,costumes[action.type].parts);
   if (action?.type==='wear') return {...p,[action.key]:action.index};
   return p;
 }
@@ -306,14 +306,14 @@ function actionClick(button) {
   else if (data.row!==undefined) {
     const index = +data.row;
     return ask({type:'row',index},'Открыть ряд '+(index+1)+'?',rowPrices[index]);
-  } else if (data.action==='dragon' || data.action==='unicorn') {
+  } else if (data.action==='dragon' || Object.hasOwn(costumes,data.action)) {
+    scroll=button.parentElement.scrollTop;
     const action={type:data.action};
-    if (action.type==='unicorn') {
-      const cost=unicornPrice(getPet());
-      if (cost) return ask(action,'Комплект «Единорог»',cost);
+    if (action.type!=='dragon') {
+      const cost=costumePrice(getPet(),action.type);
+      if (cost) return ask(action,'Комплект «'+costumes[action.type].name+'»',cost);
     }
     if (!commit(action)) return;
-    scroll=0;
     bounce();
     petSound('hello');
   } else if (data.item!==undefined) {

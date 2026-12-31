@@ -7,6 +7,12 @@ export const furniture = {
   chair: {name:'Кресло', cost:9, width:34, x:76, y:74, tab:'cozy'},
   shelf: {name:'Стеллаж', cost:12, width:32, x:19, y:30, tab:'cozy'},
   plant: {name:'Фикус', cost:5, width:21, x:51, y:29, tab:'cozy'},
+  sofa:     {name:'Диван', cost:14, width:49, x:47, y:54, tab:'lounge'},
+  piano:    {name:'Пианино', cost:16, width:39, x:78, y:36, tab:'lounge'},
+  clock:    {name:'Часы', cost:9, width:19, x:13, y:26, tab:'lounge'},
+  aquarium: {name:'Аквариум', cost:12, width:24, x:82, y:64, tab:'decor'},
+  lamp:     {name:'Торшер', cost:7, width:21, x:19, y:46, tab:'decor'},
+  kitten:   {name:'Котёнок', cost:10, width:26, x:42, y:82, tab:'decor'},
 };
 export const finishes = {
   wall:[['Ромашки',0],['Сердечки',5],['Сирень',5]],
