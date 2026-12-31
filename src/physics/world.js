@@ -2,6 +2,7 @@ import { snowman, iceContour } from './winter.js';
 import { galaxy, locationFor } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
 import {
+  pulseLevel,
   floorY,
   ground,
   insetAt,
@@ -23,7 +24,7 @@ function build(preview = false) {
   const e = Engine.create({
     gravity: {
       y: session.daily ? session.daily.gravity :
-        session.mode === Mode.MOON_FAN
+        session.legacyFan
           ? 0.18
           : session.mode === Mode.MOON
             ? 0.04
@@ -85,7 +86,7 @@ function build(preview = false) {
       Mode.GRAVITY,
       Mode.BUBBLE,
       Mode.MOVING_LEDGES,
-      Mode.MOON_FAN,
+      Mode.VESSELS,
       Mode.PULSE,
       Mode.FLOAT,
     ].includes(session.mode) || session.daily || session.winter || locationFor(session.mode) === galaxy
@@ -101,7 +102,7 @@ function installMotion(e, o, preview) {
     );
     Composite.add(e.world, e.shelves);
   }
-  if (session.mode === Mode.PULSE) e.sides = e.world.bodies.slice(1, 3);
+  if (pulseLevel()) e.sides = e.world.bodies.slice(1, 3);
   if (session.mode === Mode.BUBBLE && session.bubble && preview) {
     e.float = Bodies.circle(session.bubble.position.x, session.bubble.position.y, 36, o);
     Composite.add(e.world, e.float);
@@ -140,7 +141,7 @@ function updateMotion() {
     Composite.add(session.engine.world, session.bubble);
     wakePile();
   }
-  if (session.mode === Mode.PULSE && session.current) {
+  if (pulseLevel() && session.current) {
     const bound = launchBound(session.current);
     session.current.x = clamp(session.current.x, bound, W - bound);
   }

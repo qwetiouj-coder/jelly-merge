@@ -48,6 +48,7 @@ function goalReached() {
 }
 // Interrupted games from before the board update keep their original goals.
 export function activeGoal() {
+  if (session.legacyFan) return 13500;
   return (!session.puzzle && originalGoals[session.mode]) || goal(session.mode);
 }
 
@@ -70,10 +71,13 @@ const jungleFirst = Mode.JUNGLE;
 const jungleLast = Mode.CURSE;
 const inJungle = () => !screen.page && session.mode >= jungleFirst && session.mode <= jungleLast;
 
-const fanLevel = () => session.mode === Mode.FAN || session.mode === Mode.MOON_FAN;
+const fanLevel = () => session.mode === Mode.FAN || session.legacyFan;
+// Old physical runs can still be resumed until the next restart.
+export const pulseLevel = () => (session.mode === Mode.PULSE && !session.legacyFan) ||
+  (session.mode === Mode.VESSELS && !session.puzzle);
 const movingLevel = () =>
-  [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.PULSE, Mode.GEARS].includes(session.mode);
-const insetAt = (s) => (session.mode === Mode.PULSE ? 27 * (1 - Math.cos(s * 0.66)) : 0);
+  pulseLevel() || [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.GEARS].includes(session.mode);
+const insetAt = (s) => (pulseLevel() ? 27 * (1 - Math.cos(s * 0.66)) : 0);
 function platforms(s) {
   const x = ((W - 2 * L - 76) / 2) * (1 - Math.cos(s * 0.62));
   return [
@@ -123,7 +127,7 @@ const sizes = {
 };
 // Reduce spare space only where moving mechanisms redistribute the pile.
 const mixing = new Set([Mode.FAN, Mode.CROSS, Mode.TRAMPOLINE, Mode.GRAVITY,
-  Mode.BUBBLE, Mode.MOON_FAN, Mode.GEYSER, Mode.QUAKE, Mode.GEARS,
+  Mode.BUBBLE, Mode.GEYSER, Mode.QUAKE, Mode.GEARS,
   Mode.GRUMPY, Mode.BLACK_HOLE, Mode.BLIZZARD, Mode.CHRISTMAS]);
 function radiusFor(v) {
   const base = 15 + 6.6 * Math.log2(v);
@@ -134,7 +138,7 @@ function radiusFor(v) {
     return session.blitz ? base : Math.min(155, base * session.fieldScale * endlessRadius(v));
   }
   const scale = specialLevel(session.mode) ? .82 : sizes[session.mode] ?? 1;
-  return base * scale * (mixing.has(session.mode) ? 1.07 : 1);
+  return base * scale * (mixing.has(session.mode) || session.legacyFan ? 1.07 : 1);
 }
 
 function randomShape() {

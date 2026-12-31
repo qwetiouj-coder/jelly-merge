@@ -1,3 +1,5 @@
+import { drawVessels } from './vessels.js';
+import { guidePointer } from './hud.js';
 import { board } from '../core/puzzles.js';
 import { session, time, clamp, input } from '../core/state.js';
 import { ruleFor } from '../core/guide.js';
@@ -83,6 +85,7 @@ function tile(x,y,w,h,tint,value,marked=false) {
 
 export function drawPuzzle() {
   const {puzzle:p,mode,score,shots}=session;
+  if (p.jars) return drawVessels();
   const {n,cells,animation:a}=p;
   const {x,y,width}=board, size=width/n;
   const [title,hint]=ruleFor(mode);
@@ -137,6 +140,32 @@ export function drawPuzzle() {
   else cells.forEach((v,i)=>{
     if (v) draw(i,i,v,null,a?.spawned===i?clamp((elapsed-.13)/.09,.05,1):a?.merges.includes(i)?1+.095*pop:1);
   });
+  if (n===3) {
+    for (const k of [0,4,7]) {
+      const left=x+k%3*size, top=y+Math.floor(k/3)*size;
+      if (cells.includes(k)) {
+        // Keep a small goal visible above an occupied tile.
+        box(left+size-29,top+6,21,26,8,'#24134a70');
+        label(k+1,left+size-18.5,top+19,19,'#ffffffbd');
+      } else label(k+1,left+size/2,top+size/2,60,'#ffffff68');
+    }
+    if (!shots && !input.drag && !session.finishing) {
+      const phase=reduced.matches ? .25 : session.playTicks/120%1;
+      const slide=clamp((phase-.22)/.48,0,1);
+      const start=x+size*1.5, cy=y+size*2.5;
+      C.save();
+      C.globalAlpha=clamp((1-phase)*5,0,1);
+      box(start+26,cy-2,47,4,2,'#ffffffae');
+      C.beginPath();
+      C.moveTo(start+68,cy-9);
+      C.lineTo(start+83,cy);
+      C.lineTo(start+68,cy+9);
+      C.fillStyle='#fff';
+      C.fill();
+      guidePointer(start+size*slide*slide*(3-2*slide),cy,1-slide,.7);
+      C.restore();
+    }
+  }
   // Keep the destination visible even if a different piece covers it.
   if (p.sizes) p.targets.forEach((cell,i)=>{
     const occupied=cells.some((c,j)=>c<n && cell>=c && cell<c+p.sizes[j][0]);

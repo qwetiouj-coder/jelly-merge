@@ -63,6 +63,41 @@ for (let m=1; m<=lastLevel; m++) {
         assert.equal(p.cells.filter(Boolean).length,3);
         assert.ok(!canSlide([2,4,2,4,4,2,4,2,2,4,2,4,4,2,4,2]));
       } finally { Math.random=random; }
+    } else if (m===27) {
+      const {vessels,spacing}=await import('../src/core/vessels.js');
+      let seed=7;
+      const random=Math.random;
+      try {
+        Math.random=()=> (seed=seed*16807%2147483647)/2147483647;
+        const p=createPuzzle(m);
+        let moves=0;
+        assert.deepEqual(vessels.map(v=>v.target),[32,32,64,128,128]);
+        for (const [i,v] of vessels.entries()) {
+          while(p.jars[i] && moves<250) {
+            assert.ok([2,4].includes(p.current));
+            const col=p.jars[i].findIndex(stack=>stack.length<3);
+            const result=movePuzzle(p,v.x+(col-1)*spacing,v.y+44,0,0);
+            assert.ok(result && !result.stuck);
+            moves++;
+            if (!p.jars[i]) {
+              assert.equal(result.value,v.target);
+              assert.equal(result.matched,i+1);
+            }
+          }
+          assert.equal(p.jars[i],null);
+          assert.equal(movePuzzle(p,v.x,v.y,0,0),null);
+        }
+        assert.equal(rating(m,moves),3);
+        const chain=createPuzzle(m);
+        chain.current=4;
+        chain.jars[0]=[[16,8],[4],[]];
+        assert.equal(movePuzzle(chain,95,205,0,0).merges,3);
+        assert.equal(chain.jars[0],null);
+        chain.jars[4]=[[64,32,8],[16,4,64],[32,8]];
+        chain.current=2;
+        assert.equal(movePuzzle(chain,228,480,0,0),null);
+        assert.equal(movePuzzle(chain,302,480,0,0).stuck,true);
+      } finally { Math.random=random; }
     } else {
       const p=createPuzzle(m), n=p.n, z=320/n;
       assert.equal(movePuzzle(p,30,215,100,0),null);
@@ -80,9 +115,9 @@ for (let m=1; m<=lastLevel; m++) {
     }
     continue;
   }
-  // A recorded win on the current objective must fit the top tier.
+  // The pulse layout was recorded in slot 27 before moving to 24.
   assert.ok(samples.some(([mode,seed,result,shots,seconds,score,blob,target]) =>
-    Number(mode)===m && result==='win' && Number(target)===goal(m) &&
+    Number(mode)===(m===24?27:m) && result==='win' && Number(target)===goal(m) &&
     Number(shots)<=three && Number([32,53].includes(m)?blob:score)>=goal(m)), 'level '+m);
 }
 assert.equal(starLimits(32)[0],19);

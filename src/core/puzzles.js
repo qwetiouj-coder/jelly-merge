@@ -1,9 +1,10 @@
+import { createVessels, dropVessel } from './vessels.js';
 import { Mode } from './modes.js';
 
 // The campaign IDs stay stable so chapter progress and tool unlocks survive.
-export const puzzleModes = [Mode.CROSS, Mode.ICE, Mode.BUBBLE];
+export const puzzleModes = [Mode.CROSS, Mode.ICE, Mode.BUBBLE, Mode.VESSELS];
 export const isPuzzle = mode => puzzleModes.includes(mode);
-export const originalGoals = {[Mode.CROSS]:10000, [Mode.ICE]:13500, [Mode.BUBBLE]:14000};
+export const originalGoals = {[Mode.CROSS]:10000, [Mode.ICE]:13500, [Mode.BUBBLE]:14000, [Mode.VESSELS]:16000};
 export const board = { x: 20, y: 198, width: 320 };
 
 function spawn(cells) {
@@ -14,6 +15,7 @@ function spawn(cells) {
 }
 
 export function createPuzzle(mode) {
+  if (mode === Mode.VESSELS) return createVessels();
   if (mode === Mode.CROSS) {
     const cells = Array(16).fill(0);
     spawn(cells);
@@ -23,8 +25,8 @@ export function createPuzzle(mode) {
   // Positions indexed by piece, from the top left. The empty cell is implicit.
   if (mode === Mode.ICE) return { n:3, cells:[5,1,0,6,2,7,4,3], targets:[0,1,2,3,4,5,6,7] };
   if (mode === Mode.BUBBLE) return {
-    n:5, cells:[24,20,22,5,7,10,13], targets:[0,2,4],
-    sizes:[[1,1],[1,1],[1,1],[2,1],[3,1],[2,2],[1,2]],
+    n:5, cells:[24,20,22,5,7,10,13,14], targets:[0,2,4],
+    sizes:[[1,1],[1,1],[1,1],[2,1],[3,1],[2,2],[1,2],[1,2]],
   };
   return null;
 }
@@ -83,6 +85,7 @@ function fits(p,i,x,y) {
 export const matched = p => p.targets.filter((cell,k)=>p.cells[k]===cell).length;
 
 export function movePuzzle(p, x, y, u, v) {
+  if (p.jars) return dropVessel(p,x+u,y+v);
   const size = board.width/p.n;
   const delta = Math.max(Math.abs(u),Math.abs(v));
   const tap = delta<10;

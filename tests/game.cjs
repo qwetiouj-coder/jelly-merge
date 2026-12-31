@@ -693,12 +693,15 @@ async function run() {
         pointer('up',180,460);
       } else if (mode===21) {
         pointer('down',310,480);
-        pointer('up',310,410);
+        pointer('up',246,480);
+      } else if (mode===27) {
+        pointer('down',95,205);
+        pointer('up',95,205);
       } else {
         pointer('down', 165, 332);
         pointer('up', 178, 415);
       }
-      const cells=s.puzzle?.cells.slice();
+      const cells=s.puzzle && structuredClone(s.puzzle.cells ?? s.puzzle.jars);
       step(45);
       updateGuide();
       render();
@@ -731,10 +734,16 @@ async function run() {
       step(42);
       assert.ok(s.items.every(j => Number.isFinite(j.x + j.y)));
       if (cells) {
-        assert.deepEqual(s.puzzle.cells,cells);
+        assert.deepEqual(s.puzzle.cells ?? s.puzzle.jars,cells);
         if (mode===14) {
           pointer('down',180,345);
           pointer('up',180,345);
+        } else if (mode===21) {
+          pointer('down',244,412);
+          pointer('up',180,412);
+        } else if (mode===27) {
+          pointer('down',180,332);
+          pointer('up',180,332);
         } else {
           pointer('down',310,410);
           pointer('up',310,330);
@@ -1201,7 +1210,7 @@ async function run() {
             s.shots < limit && frame - previous >= interval) {
           const x = aim();
           pointer('down', x, 250);
-          if (mode === Mode.MOON || mode === Mode.MOON_FAN) pointer('up', x, 360);
+          if (mode === Mode.MOON) pointer('up', x, 360);
           else if (mode === Mode.DIVIDER || mode === Mode.GRAVITY || mode === Mode.CROSS) {
             pointer('up', x + (s.shots % 2 ? 26 : -26), 356);
           } else pointer('up', x, 250);
@@ -1338,7 +1347,9 @@ async function run() {
           pointer('up',u,v);
           step();
         };
-        if (mode===7) {
+        if (mode===27) {
+          gesture(95,210,95,210);
+        } else if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           gesture(200,300,100,300);
           assert.equal(s.score,4);
@@ -1358,7 +1369,19 @@ async function run() {
         events.blur();
         get('rb').onclick();
         assert.equal(s.shots,0);
-        if (mode===7) {
+        if (mode===27) {
+          const {vessels,spacing}=await import('../src/core/vessels.js');
+          s.puzzle.current=4;
+          for (const [i,v] of vessels.entries()) {
+            for(let turn=0;turn<60 && s.puzzle.jars[i];turn++) {
+              s.puzzle.next=4;
+              const col=s.puzzle.jars[i].findIndex(stack=>stack.length<3);
+              const x=v.x+(col-1)*spacing;
+              gesture(x,v.y+50,x,v.y+50);
+            }
+            assert.equal(s.score,i+1);
+          }
+        } else if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           s.score=1020;
           gesture(200,300,100,300);
@@ -1370,7 +1393,8 @@ async function run() {
         finishSequence();
         assert.ok(s.won && s.score===goal(mode));
         get('advance').onclick();
-        assert.equal(s.mode,mode+1);
+        if (mode===27) assert.equal(screen.page,'map');
+        else assert.equal(s.mode,mode+1);
         continue;
       }
       pointer('down', 132, 272);
@@ -1463,8 +1487,8 @@ async function run() {
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
     assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
-    assert.equal(actions, 50 + 48 + 46 - 8); // Levels 5, 7 and 9 through 54.
-    console.log('Passed 51 win/loss pairs, three puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
+    assert.equal(actions, 50 + 48 + 46 - 11); // Levels 5, 7 and 9 through 54.
+    console.log('Passed 50 win/loss pairs, four puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
     return;
   }
   // Home uses a real-time clock for each toy, independently of paused game time.
@@ -2294,7 +2318,7 @@ async function run() {
   assert.ok([1, 2].includes(s.preview.v));
   // Free flight must match a real throw on ordinary, lunar, heavy and
   // hidden-value levels, with no second simulation or change to the pile.
-  for (const mode of [0, 1, 12, 13, 16, 22, 24, 28]) {
+  for (const mode of [0, 1, 12, 13, 16, 22, 25, 28]) {
     play(mode);
     const pj = s.current;
     let points;
@@ -2318,7 +2342,7 @@ async function run() {
 
   // A new drag replaces the unfinished prediction. Compare both complete
   // lines to the synchronous solver, including wall bounces and wind.
-  for (const mode of [6, 12, 16, 17, 23, 27]) {
+  for (const mode of [6, 12, 16, 17, 23, 24]) {
     play(mode);
     input.power = 1;
     input.dx = 0.96;

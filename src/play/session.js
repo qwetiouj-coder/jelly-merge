@@ -146,7 +146,7 @@ function tick() {
 function advanceSession() {
   if (session.puzzle) {
     if (session.finishing) {
-      if (time.now - session.puzzle.finishAt >= .85) return advanceUltra();
+      if (time.now - session.puzzle.finishAt >= (session.puzzle.jars ? 1.4 : .85)) return advanceUltra();
       return;
     }
     session.playTicks++;

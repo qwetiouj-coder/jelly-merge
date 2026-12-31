@@ -238,6 +238,10 @@ function rebuild(data) {
     while (session.nextClear <= paid && Number.isSafeInteger(paid)) advanceMilestone(session);
     session.bag = session.bag.filter(v => v <= 32);
   }
+  if (session.mode === Mode.PULSE && !data.geometry.sides) {
+    session.legacyFan = true;
+    session.learning = false;
+  }
   Object.assign(e, data.geometry);
   if (session.mode < spaceFirst) Object.assign(e.gravity, data.gravity);
   else if (data.state.vortex === undefined) {

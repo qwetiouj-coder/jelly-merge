@@ -119,7 +119,7 @@ function choose(n) {
   if (!unlocked(n)) return;
   screen.selected = n;
   const task = n === Mode.ICE ? 'Порядок 1–8' : n === Mode.BUBBLE ? 'Три цвета' :
-    n === Mode.CROSS ? '1 024 очка' : null;
+    n === Mode.CROSS ? '1 024 очка' : n === Mode.VESSELS ? 'Закрой 5 сосудов' : null;
   $('goal').textContent = task ?? targetText(n);
   $('goal').setAttribute('aria-label', 'Цель ' + (task ?? targetText(n) + ' очков'));
   ($('start').firstElementChild || $('start')).textContent = 'Уровень ' + n;

@@ -163,7 +163,7 @@ function fan() {
   wakePile();
   for (const j of session.items) {
     const vy =
-        (session.mode === Mode.MOON_FAN ? -0.47 : -1) *
+        (session.legacyFan ? -0.47 : -1) *
         Math.min(14, Math.sqrt(Math.max(0, j.y - 235) * 0.44)),
       vx = (180 - j.x) * 0.052 + (j.id % 2 ? 2 : -2);
     for (const p of new Set([...j.parts, j.hub])) Body.setVelocity(p, { x: vx, y: vy });

@@ -1,3 +1,4 @@
+import { aimVessel } from '../core/vessels.js';
 import { movePuzzle } from '../core/puzzles.js';
 import { qualifyEndless } from '../core/endless-cycle.js';
 import { addScore, readValue, saveValue } from '../core/storage.js';
@@ -45,6 +46,10 @@ function startAim(id, x, y) {
 function puzzleGesture(d,x,y) {
   const p = session.puzzle;
   const result = movePuzzle(p,d.x,d.y,x-d.x,y-d.y);
+  if (p.jars) {
+    const aim = !result && aimVessel(p,x,y);
+    p.blocked = aim?.full ? {...aim,until:time.now+1.25} : null;
+  }
   if (!result) return;
   session.shots++;
   p.animation.start = time.now;
@@ -52,13 +57,16 @@ function puzzleGesture(d,x,y) {
   if (points) addScore(points);
   if (result.merges) {
     session.mergesMade += result.merges;
-    mergeSound(Math.max(...p.animation.merges.map(to=>p.cells[to])),1);
+    mergeSound(result.value ?? Math.max(...p.animation.merges.map(to=>p.cells[to])),1);
   } else petSound(points>0 ? 'pick' : 'tap');
   session.outOfMoves = !!result.stuck;
 }
 function move(e) {
   if (session.puzzle) {
     const d = input.drag;
+    if (session.puzzle.jars && d?.id === e.pointerId) {
+      d.aim = aimVessel(session.puzzle,...pos(e));
+    }
     if (session.puzzle.targets && d?.id === e.pointerId) {
       // Preview only a legal destination. A cancelled gesture never changes the save.
       const [x,y] = pos(e);
@@ -140,6 +148,7 @@ function bindInput() {
     if (session.puzzle) {
       if (session.outOfMoves || goalReached()) return;
       input.drag = { id:e.pointerId,x,y };
+      if (session.puzzle.jars) input.drag.aim = aimVessel(session.puzzle,x,y);
       cv.setPointerCapture(e.pointerId);
       return;
     }

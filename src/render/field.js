@@ -1,6 +1,6 @@
 import { snowyField } from './winter.js';
 import { Mode } from '../core/modes.js';
-import { fanLevel, ground, insetAt, ledges, platforms } from '../core/rules.js';
+import { pulseLevel, fanLevel, ground, insetAt, ledges, platforms } from '../core/rules.js';
 import { forestTheme, FPS, LOSS_TICKS, screen, session, time } from '../core/state.js';
 import { FLOOR, L, LINE, W, H, cv, extra, viewWidth } from '../core/viewport.js';
 import { lossBoundary } from '../physics/challenges.js';
@@ -223,7 +223,7 @@ function decor() {
 }
 
 function motionArt() {
-  if (session.mode === Mode.PULSE)
+  if (pulseLevel())
     for (const x of [L + insetAt(session.elapsed), W - L - insetAt(session.elapsed)]) {
       C.save();
       if (x > 180) {
