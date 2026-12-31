@@ -1,14 +1,14 @@
 import { furniture, finishes, ownsRoomItem } from '../core/room.js';
-import { bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel, selectPreset } from './pet-room.js';
+import { bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
 import { bindCompanion } from './pet-companion.js';
 import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
 import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
-import { initialLook, condition, plantStage, crops, items, rowPrices } from '../core/pet.js';
+import { initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
 import { homeInteracting } from './home.js';
 import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
-import { guideEvent, renderGuide, say } from './pet-guide.js';
+import { guideEvent, renderGuide, say, guidePhase } from './pet-guide.js';
 import { portrait } from '../render/pet.js';
 import { editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
@@ -126,8 +126,8 @@ function drawPanel() {
     };
   } else if (panel==='garden') sheet.innerHTML = garden(p);
   else if (panel==='food') sheet.innerHTML = pantry(p);
-  else if (panel==='place') sheet.innerHTML=roomPanel(p,tab);
-  else if (panel) sheet.innerHTML = boutique(p,tab);
+  else if (panel==='place') sheet.innerHTML=roomPanel(p,tab,guidePhase());
+  else if (panel) sheet.innerHTML = boutique(p,tab,guidePhase());
   else sheet.replaceChildren();
   const catalog=sheet.querySelector('.petCatalog');
   if (catalog) catalog.scrollTop=scroll;
@@ -193,7 +193,8 @@ function saveLook() {
 }
 function ask(action,title,cost) {
   resetPosition();
-  pending = {action,title,cost};
+  if (guideGift(getPet(),guidePhase(),action)) cost=0;
+  pending = {action:{...action,expectedCost:cost},title,cost};
   drawPanel();
 }
 function drop(food,crop,button,point) {
@@ -284,10 +285,6 @@ function actionClick(button) {
     return;
   }
   if (data.decor) return decorate(data.decor);
-  if (data.preset!==undefined) {
-    selectPreset(+data.preset);
-    return drawPanel();
-  }
   if (data.action==='back') return exit();
   if (data.action==='edit') return showPanel('editor');
   if (data.action==='save') return saveLook();

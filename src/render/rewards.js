@@ -67,9 +67,7 @@ const rewards = (() => {
     const event = waiting.shift();
     const { x, y, r, rank } = event;
     banner = wow = null;
-    // Reserve room for the full-size title, multiplier and score, including
-    // queued rewards that start after a newer throw has already landed.
-    const baseY = (precision?.y ?? popup?.y ?? y-r) < 400 ? 465 : 258;
+    const baseY = H / 2;
     cheer(rank);
     if (rank === 4) {
       wow = { start: time.now, baseY };
@@ -108,17 +106,16 @@ const rewards = (() => {
     if (!precise && precision) return;
     if (main) popup = null;
     else {
-      const place = precise ? precision : anchor(x, y-r-54);
-      popup = {x:place.x, y:place.y+41, value:award, start:time.now, precise};
+      popup = {value:award, start:time.now, precise};
     }
   }
 
   function anchor(x, y) {
-    const title = banner || wow;
-    const upper = title ? title.baseY > 400 : y < 400;
+    // Keep precision local, leaving room for a queued central title and score.
+    const upper = y < H / 2;
     return {
       x: clamp(x, L+89, W-L-89),
-      y: upper ? clamp(y, 242, 337) : clamp(y, 458, 569),
+      y: upper ? clamp(y, 230, 239) : clamp(y, 548, 585),
     };
   }
 
@@ -147,9 +144,9 @@ const rewards = (() => {
     const age = time.now - popup.start;
     const delay = popup.precise && !reduced.matches ? .10 : 0;
     if (age < delay) return;
-    const rise = reduced.matches || popup.precise ? 0 : 14 * Math.min(1, age/.65);
     C.save();
-    C.translate(popup.x, popup.y - rise);
+    if (popup.precise) C.translate(precision.x, precision.y + 41);
+    else C.translate(W/2, H/2 - (banner || wow ? 85 : 0));
     C.globalAlpha = clamp((.88 - age) / .23, 0, 1);
     points(popup.value, age - delay, 0, 24);
     C.restore();
@@ -282,8 +279,8 @@ const rewards = (() => {
     const power = Math.min(1, (index - 1) / 8);
     const color = colors[Math.min(index - 1, 3)];
     C.save();
-    fiesta(age, 164, Math.min(3, index - 1));
-    C.translate(W / 2, 163);
+    fiesta(age, H / 2, Math.min(3, index - 1));
+    C.translate(W / 2, H / 2);
     const fade = duration < .32 ? 1 : clamp((BONUS_INTERVAL - t) / 0.17, 0, 1);
     C.globalAlpha = fade * fade * (3 - 2 * fade);
     if (!reduced.matches) {
@@ -312,7 +309,7 @@ const rewards = (() => {
       C.fillStyle = fill;
       C.fillText(text, 0, y);
     }
-    title('БОНУС', -6, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
+    title('БОНУС', 0, 28 + 4 * power, grad(-25, 30, '#fffde4', '#ffe75c', '#ff9b25'));
     badge(multiplier, 53, duration < .32 ? t + .36 : t, 0.9);
     points(award, duration < .32 ? t + .36 : t, 117, 41);
     C.restore();
@@ -448,7 +445,7 @@ export function drawUltra(u) {
   halo.addColorStop(1, '#22094c00');
   C.fillStyle = halo;
   C.fillRect(6, 177, 348, 348);
-  C.translate(180, 328);
+  C.translate(W / 2, H / 2);
   const scale = reduced.matches ? 1 : 1 - Math.exp(-12 * age) * Math.cos(20 * age);
   C.scale(scale, scale);
   C.textAlign = 'center';
@@ -470,14 +467,14 @@ export function drawUltra(u) {
   C.fillStyle = grad(47, 47, '#fff', '#fff4a8', '#ffb21a');
   C.fillText('+' + value, 0, 70);
   C.restore();
-  if (!u.skip) {
+  if (u.index < u.queue.length) {
     C.save();
     C.font = '700 13px Oswald,sans-serif';
     C.textAlign = 'center';
     C.fillStyle = '#fff';
     C.shadowColor = '#20164b';
     C.shadowBlur = 5;
-    C.fillText(u.fast ? 'Ещё раз — к результатам' : 'Коснись, чтобы ускорить', 180, 453);
+    C.fillText(u.fast ? 'Ещё раз — пропустить подсчёт' : 'Коснись, чтобы ускорить', W / 2, H / 2 + 120);
     C.restore();
   }
   if (reduced.matches) return;

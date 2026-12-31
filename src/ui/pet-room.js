@@ -1,43 +1,35 @@
 import { $ } from '../core/viewport.js';
-import { items } from '../core/pet.js';
+import { guideGift } from '../core/pet.js';
 import { furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
+const artPath=id=>'assets/room-'+id+'.webp'+(id==='bed'?'?v=2':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
-let draft, preset, drag;
+let draft, drag;
 export function openRoom(p) {
   draft=roomDraft(p);
-  preset=0;
 }
 export function layoutAction() {
-  return {type:'layout',room:draft,index:preset};
+  return {type:'layout',room:draft,index:0};
 }
 export function applyDecor({key,point}) {
-  preset=0;
   if (furniture[key]) {
     if (point) draft.pieces[key]=point;
     else if (draft.pieces[key]) delete draft.pieces[key];
     else draft.pieces[key]={x:furniture[key].x,y:furniture[key].y};
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
-export function selectPreset(i) { preset=i; }
 
 function piece(id,point) {
   const {name,width}=furniture[id];
   const depth=id==='rug'?1:Math.round(point.y)+2;
-  return `<img draggable="false" alt="${name}" class="roomPiece" data-piece="${id}" src="assets/room-${id}.webp"
+  return `<img draggable="false" alt="${name}" class="roomPiece" data-piece="${id}" src="${artPath(id)}"
     style="width:${width}%;left:${point.x}%;top:${point.y}%;--depth:${point.y}cqh;z-index:${depth}">`;
 }
 
 export function paintRoom(p,editing,preview) {
   const view=$('petView');
-  const current=editing ? preset : p.place;
-  if (current && !preview) {
-    view.className='place'+current;
-    view.replaceChildren();
-    return;
-  }
   const plan=editing ? draft : roomDraft(p);
   const {key,point}=preview || {};
   const pieces={...plan.pieces};
@@ -52,24 +44,21 @@ export function paintRoom(p,editing,preview) {
     </div>`;
 }
 
-export function roomPanel(p,tab) {
+export function roomPanel(p,tab,phase) {
   const tabs={furniture:'Мебель',wall:'Обои',floor:'Пол'};
-  if (p.owned.some(k=>k.startsWith('place'))) tabs.legacy='Готовые';
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
-    const label=owned ? (on ? (prop?'Убрать':'Выбрано') : prop?'Поставить':'Выбрать') : cost+' '+gem;
-    return `<button data-decor="${id}" aria-pressed="${on}" data-owned="${owned}">${art}${name}<b>${label}</b></button>`;
+    const free=guideGift(p,phase,{type:'decor',key:id});
+    const label=owned ? (on ? (prop?'Убрать':'Выбрано') : prop?'Поставить':'Выбрать') : free?'Бесплатно':cost+' '+gem;
+    return `<button data-decor="${id}" aria-pressed="${on}" data-owned="${owned}">${art}${name}<b class="${free && !owned?'gift':''}">${label}</b></button>`;
   };
   let cards;
   if (tab==='furniture') {
     cards=Object.entries(furniture).map(([id,{name,cost}])=>card(id,name,cost,
-      `<img draggable="false" class="roomIcon" src="assets/room-${id}.webp" alt="">`,!preset && !!draft.pieces[id],true));
-  } else if (tab==='legacy') {
-    cards=items.place.map(([name],i)=>i && !p.owned.includes('place'+i)?'':
-      `<button data-preset="${i}" aria-pressed="${i===preset}"><i class="roomIcon ${i?'place'+i:'wall0'}"></i>${i?name:'Моя комната'}</button>`);
+      `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
-      `<i class="roomIcon ${tab}${i}"></i>`,!preset && draft[tab]===i));
+      `<i class="roomIcon ${tab}${i}"></i>`,draft[tab]===i));
   }
   return `<div class="roomGrip"></div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
@@ -98,12 +87,11 @@ export function bindRoom(drop,refresh) {
     const item=furniture[d.id];
     if (!d.ghost) {
       if (Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) return;
-      if (preset) { d.previous=preset; preset=0; paintRoom(null,true); }
       d.bounds=host.querySelector('.roomFloor').getBoundingClientRect();
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
       if (d.original) d.original.style.visibility='hidden';
       d.ghost=document.createElement('img');
-      d.ghost.src='assets/room-'+d.id+'.webp';
+      d.ghost.src=artPath(d.id);
       d.ghost.className='roomGhost';
       d.ghost.dataset.piece=d.id;
       d.ghost.style.width=d.bounds.width*item.width/100+'px';
@@ -134,7 +122,6 @@ export function bindRoom(drop,refresh) {
     if (e?.type==='pointerup' && (d.inside || (d.placed && e.clientY>=d.bounds.bottom))) {
       drop(d.id,d.inside?d.point:null);
     } else {
-      if (d.previous) preset=d.previous;
       refresh();
     }
   }

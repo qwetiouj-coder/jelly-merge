@@ -98,6 +98,7 @@ function checkVictory() {
   }
 }
 
+const ultraHold = 1.15;
 export function beginUltra() {
   cancel();
   session.finishing = true;
@@ -118,6 +119,12 @@ export function advanceUltra() {
     u.start = time.now;
     if (!u.queue.length) return session.won ? 'win' : 'loss';
   }
+  u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
+  // Give the final total its own hold, outside the speed-up and skip controls.
+  if (u.index === u.queue.length) {
+    if (time.now - u.lastPop >= ultraHold) return session.won ? 'win' : 'loss';
+    return;
+  }
   // The second tap settles the unplayed tail in a single score write.
   // Collector flights have already landed before advanceUltra is called.
   if (u.skip) {
@@ -127,16 +134,16 @@ export function advanceUltra() {
       if (!j.rain) extra += j.v;
       removeBlob(j);
     }
+    u.lastPop = time.now;
+    u.award = extra;
     u.points += extra;
     addScore(extra);
     pruneRemoved();
     checkVictory();
-    return session.won ? 'win' : 'loss';
+    return;
   }
-  u.hearts = u.hearts.filter(h => time.now - h.start < 0.72);
   u.wait -= u.fast ? 5 : 1;
   if (u.wait > 0) return;
-  if (u.index === u.queue.length) return session.won ? 'win' : 'loss';
   const j = u.queue[u.index++];
   u.lastPop = time.now;
   u.award = j.rain ? 0 : j.v;
@@ -153,7 +160,7 @@ export function advanceUltra() {
   const remaining = 1 - u.index / u.queue.length;
   // Preserve the slow opening, then shorten the tail on crowded boards.
   const gap = u.queue.length > 20 ? 2 : 3;
-  u.wait = remaining ? gap + Math.round(22 * remaining ** 2 * Math.exp(-0.27 * (u.index - 1))) : 44;
-  bonusSound(u.index, Math.ceil(u.wait / (u.fast ? 5 : 1)) / FPS, !remaining);
+  u.wait = remaining ? gap + Math.round(22 * remaining ** 2 * Math.exp(-0.27 * (u.index - 1))) : 0;
+  bonusSound(u.index, remaining ? Math.ceil(u.wait / (u.fast ? 5 : 1)) / FPS : ultraHold, !remaining);
 }
 

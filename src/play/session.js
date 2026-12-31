@@ -172,7 +172,7 @@ function advanceSession() {
   if (goalReached()) return beginUltra();
   session.spin += session.gust ? 0.44 : 0.044;
   if (session.gust) session.gust--;
-  if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt && !session.gust) pulse();
+  if (session.mode === Mode.TRAMPOLINE && session.score >= session.fanAt) pulse();
   if (fanLevel() && session.score >= session.fanAt && !session.gust) fan();
   if (session.mode === Mode.CROSS) {
     settle();

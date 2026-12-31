@@ -65,6 +65,7 @@ function finish(mode,presses) {
     if (presses.includes(frame)) node.onpointerdown({button:0});
     const result=tick();
     if (result) {
+      if (s.ultra.queue.length) assert.ok(time.now - s.ultra.lastPop >= 1);
       assert.equal(s.score,total);
       assert.equal(s.ultra.points,bonus);
       assert.equal(s.items.length,0);
@@ -76,8 +77,10 @@ function finish(mode,presses) {
 }
 const normal=finish(1,[]), fast=finish(1,[0]);
 assert.ok(fast<normal);
-assert.equal(finish(1,[0,1]),1);
-assert.equal(finish(1,[0,5]),5);
+for (const skip of [1,5]) {
+  const end=finish(1,[0,skip]);
+  assert.ok(end>=skip+60 && end<skip+80);
+}
 finish(0,[0,1]);
 finish(32,[0,1]);
 console.log('Tutorial, boosters, motion preference and ultra scoring passed');

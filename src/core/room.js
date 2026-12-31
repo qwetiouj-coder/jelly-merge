@@ -1,7 +1,7 @@
 // Floor coordinates are percentages of the walkable area. The y coordinate
 // marks the foot of a piece so depth ordering survives changes in aspect ratio.
 export const furniture = {
-  bed:   {name:'Кровать', cost:8, width:54, x:30, y:42},
+  bed:   {name:'Кровать', cost:8, width:34, x:24, y:58},
   stand: {name:'Тумбочка', cost:5, width:24, x:78, y:37},
   rug:   {name:'Коврик', cost:3, width:58, x:51, y:88},
 };

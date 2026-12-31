@@ -40,6 +40,11 @@ for (const c of cycle) {
   play(c);
   assert.deepEqual(layout(),first);
 }
+function skipAndWait() {
+  let result=advanceUltra();
+  for(let i=0;!result && i<90;i++) result=tick();
+  return result;
+}
 const today = challengeFor();
 play(today);
 s.score = today.target - 1;
@@ -49,7 +54,7 @@ s.resting = true;
 tick();
 assert.ok(s.outOfMoves && s.finishing);
 s.ultra.fast = s.ultra.skip = true;
-assert.equal(advanceUltra(),'loss');
+assert.equal(skipAndWait(),'loss');
 assert.ok(s.score >= today.target);
 assert.equal(diamonds(),10);
 assert.equal(taskBoard().series.wins,0);
@@ -58,7 +63,7 @@ for (let i=0;i<2;i++) {
   s.score = today.target;
   beginUltra();
   s.ultra.fast = s.ultra.skip = true;
-  assert.equal(advanceUltra(),'win');
+  assert.equal(skipAndWait(),'win');
   assert.equal(diamonds(),10 + dailyPrize);
   assert.equal(bestFor(today.mode),0);
   assert.deepEqual(taskBoard().series,{done:true,streak:1,best:1,wins:1});

@@ -18,9 +18,28 @@ export const items = {
   face: [['Снять',0],['Очки',10],['Сердечки',14],['Повязка',12],['Тёмные очки',14],['Монокль',16]],
   wings: [['Снять',0],['Фея',30],['Ангел',35],['Демон',35],['Крылья дракона',null,3]],
   hand: [['Снять',0],['Палочка',15]],
-  place: [['Спальня',0],['Игровая',20],['Звёзды',35],['Камин',25]],
   frame: [['Ваниль',0],['Ягоды',8],['Золото',16]],
 };
+// The tutorial only sponsors the exact item indicated by the hand.
+export const guideKey='jelly.pet.guide.v2';
+export function guideGift(p,phase,{type,key,index}) {
+  if (type==='seed') return index===0 && !p.owned.includes('lessonSeed') &&
+    (phase==='seed' || (phase==='care' && !p.seeds.some(Boolean)));
+  if (type==='wear') return phase==='dress' && key==='hat' && index===1;
+  return type==='decor' && ({room:'rug',walls:'wall1',floor:'floor1'})[phase]===key;
+}
+
+// Retire the preset rooms and credit each old purchase exactly once.
+export function retireRooms(order) {
+  const p=order.pet;
+  if (!p) return order;
+  const prices={place1:20,place2:35,place3:25};
+  const refund=Object.keys(prices).reduce((sum,k)=>sum+(p.owned.includes(k)?prices[k]:0),0);
+  if (!refund && !p.place) return order;
+  return {...order,spent:Math.max(0,order.spent-refund),
+    pet:{...p,place:0,owned:p.owned.filter(k=>!Object.hasOwn(prices,k))}};
+}
+
 export const dragonSet = {wings:4,hat:15,outfit:11};
 export const hasDragonSet = p => Object.entries(dragonSet).every(([key,i])=>p.owned.includes(key+i));
 export function withGifts(pet,dragon) {
@@ -38,7 +57,7 @@ const validLook = p => typeof p?.name === 'string' && p.name.trim() && p.name.le
   validIndex(p.color,8) && validIndex(p.shape,4) && validIndex(p.hair,hairNames.length) && validIndex(p.eyes,6);
 export function validPet(p) {
   const old = p?.pots?.length === 16;
-  const slots = old ? ['hat','outfit','place','frame'] : Object.keys(items);
+  const slots = old ? ['hat','outfit','frame'] : Object.keys(items);
   return !!validLook(p) && count(p.fed) && count(p.grown) && count(p.full) && p.full <= 100 &&
     [p.seeds,p.food].every(a => Array.isArray(a) && a.length === 3 && a.every(count)) &&
     validIndex(p.rows-1,old ? 4 : side) && Array.isArray(p.pots) && (old || p.pots.length === side*side) &&
@@ -88,7 +107,7 @@ export function plantStage(pot, now = Date.now()) {
 }
 
 // Produce a new snapshot without mutating the last successfully saved one.
-export function petAction(current, action, now = Date.now()) {
+export function petAction(current, action, now = Date.now(), phase = 'done') {
   const {type, index:i, look, key} = action;
   let cost = 0;
   if (type === 'create' || type === 'edit') {
@@ -121,7 +140,7 @@ export function petAction(current, action, now = Date.now()) {
     if (!cost) return;
     p.owned=[...p.owned,'room:'+key];
   } else if (type === 'layout') {
-    if (!validRoom(action.room,p) || !validIndex(i,items.place.length) || (i && !p.owned.includes('place'+i))) return;
+    if (!validRoom(action.room,p) || i!==0) return;
     p.place=i;
     p.room=roomDraft({room:action.room});
   } else if (type === 'row') {
@@ -155,6 +174,10 @@ export function petAction(current, action, now = Date.now()) {
       p.food[pot.crop]++;
       p.pots[i] = null;
     } else return;
+  }
+  if (cost && guideGift(current,phase,action)) {
+    if (type==='seed') p.owned=[...p.owned,'lessonSeed'];
+    cost=0;
   }
   return {pet:p, cost};
 }
