@@ -95,7 +95,7 @@ function shot(){
   if (s.puzzle) {
     const p=s.puzzle;
     if (p.n===4) p.cells=[2,2,...Array(14).fill(0)];
-    const result=p.jars?movePuzzle(p,95,205,0,0):p.n===3?movePuzzle(p,180,460,0,0):p.n===4?movePuzzle(p,180,350,-80,0):movePuzzle(p,310,480,-64,0);
+    const result=p.n===3?movePuzzle(p,180,460,0,0):p.n===4?movePuzzle(p,180,350,-80,0):movePuzzle(p,310,480,-64,0);
     assert.ok(result);
     p.animation.start=time.now;
     s.score=result.matched??result.points;
@@ -110,7 +110,7 @@ function shot(){
   s.cooldown=34;
 }
 function state(){
-  return [s.puzzle,s.mode,s.score,s.shots,s.playTicks,s.boostersUsed,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
+  return [s.puzzle,s.vessels,s.mode,s.score,s.shots,s.playTicks,s.boostersUsed,s.nextValue,s.items.map(j=>[j.v,j.x,j.y]),
     s.engine.world.bodies.length,s.engine.world.constraints.length,time.now];
 }
 for(let mode=0;mode<=lastLevel;mode++){
@@ -239,3 +239,31 @@ for (const value of pending) {
   assert.equal(s.current.v,preview);
 }
 console.log('In-flight pattern and committed preview survived reload');
+
+// Migrate an interrupted three-column vessel board to a physical throw.
+start(27);
+cp.saveCheckpoint();
+const savedBoard=[...runs.values()].find(row=>row.state?.mode===27);
+delete savedBoard.state.vessels;
+savedBoard.state.puzzle={jars:[null,[[8],[],[4]],null,[[],[],[]],[[],[],[]]],current:4,next:2};
+savedBoard.state.shots=42;
+savedBoard.bodies=savedBoard.bodies.filter(b=>b.vessel==null);
+releaseWorld();
+await load();
+assert.ok(cp.restoreCheckpoint());
+assert.equal(s.shots,42);
+assert.equal(s.puzzle,null);
+assert.deepEqual([s.current.v,s.preview.v],[4,2]);
+assert.deepEqual(s.items.map(j=>j.v),[8,4]);
+assert.equal(s.vessels.filter(t=>t!==null).length,2);
+assert.equal(s.engine.world.bodies.filter(b=>b.vessel!=null).length,9);
+shot();
+for(let i=0;i<60;i++) tick();
+const restoredBoard=structuredClone(state());
+cp.saveCheckpoint();
+releaseWorld();
+await load();
+assert.ok(cp.restoreCheckpoint());
+assert.deepEqual(state(),restoredBoard);
+assert.equal(s.engine.world.bodies.filter(b=>b.vessel!=null).length,9);
+console.log('Vessel positions, collected targets and upcoming shots survived migration and reload');

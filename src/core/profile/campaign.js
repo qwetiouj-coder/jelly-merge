@@ -1,4 +1,4 @@
-import { puzzleModes, isPuzzle } from '../puzzles.js';
+import { revisedModes } from '../puzzles.js';
 import { cloudFirst, galaxy, lastLevel, winter } from '../cloud.js';
 import { rating } from '../stars.js';
 import { chapterFor, chapters, chapterSize, ocean, jungle } from '../chapters.js';
@@ -59,7 +59,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   // old star award without silently changing any wallet or chapter gate.
   const movesKey = 'jelly.moves.v1';
   const moves = readValue(movesKey, []);
-  const bestMoves = mode => moves[puzzleModes.indexOf(mode)];
+  const bestMoves = mode => moves[revisedModes.indexOf(mode)];
   const bestThrows = mode => bestMoves(mode) ?? throws[mode - 1];
   // The wallet and region gates are derived from ratings. Preserve triples
   // earned before the tighter limits, without changing actual throw records.
@@ -75,9 +75,9 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   const retained = new Set(previous);
   function recordThrows(mode, count, legacy = false) {
     if (!count) return;
-    if (isPuzzle(mode) && !legacy) {
+    if (revisedModes.includes(mode) && !legacy) {
       if (!bestMoves(mode) || count < bestMoves(mode)) {
-        moves[puzzleModes.indexOf(mode)] = count;
+        moves[revisedModes.indexOf(mode)] = count;
         saveValue(movesKey, moves);
       }
       return;
@@ -92,7 +92,7 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
     if (!cleared(mode)) return 0;
     const count = throws[mode-1];
     if (count && retained.has(mode)) return 3;
-    if (!isPuzzle(mode)) return count ? rating(mode, count) : 1;
+    if (!revisedModes.includes(mode)) return count ? rating(mode, count) : 1;
     const [two,three] = originalLimits[mode];
     const previous = !count || count > two ? 1 : count <= three ? 3 : 2;
     return Math.max(previous, bestMoves(mode) ? rating(mode,bestMoves(mode)) : 1);

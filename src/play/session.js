@@ -1,3 +1,4 @@
+import { checkVessels } from '../physics/vessels.js';
 import { matched } from '../core/puzzles.js';
 import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
@@ -92,7 +93,7 @@ function reset(blitz = false, daily = null, fieldScale = 1, puzzle = null) {
     if (puzzle.targets) session.score = matched(puzzle);
     return;
   }
-  seedLevel();
+  if (!session.vessels) seedLevel();
   if (session.engine.wild) startWild();
   spawn();
 }
@@ -130,6 +131,7 @@ function stepPhysics() {
     if (session.mode === Mode.STICKY) glue();
     if (session.mode === Mode.DIVIDER) session.items.forEach(keepSide);
     doMerges();
+    if (session.vessels) checkVessels();
   }
 }
 function tick() {
@@ -146,7 +148,7 @@ function tick() {
 function advanceSession() {
   if (session.puzzle) {
     if (session.finishing) {
-      if (time.now - session.puzzle.finishAt >= (session.puzzle.jars ? 1.4 : .85)) return advanceUltra();
+      if (time.now - session.puzzle.finishAt >= .85) return advanceUltra();
       return;
     }
     session.playTicks++;
@@ -157,6 +159,7 @@ function advanceSession() {
     return;
   }
   if (session.finishing) {
+    if (session.vessels && session.won && time.now-Math.max(...session.vessels)<.85) return;
     if (session.engine.wild?.drop?.flights.length) {
       wildTick();
       return;

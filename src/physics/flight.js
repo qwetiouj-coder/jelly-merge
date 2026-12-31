@@ -17,7 +17,7 @@ function freeFlight(pj, speed, limit) {
   if (mode === Mode.ATTRACTION) return null;
   if (mode === Mode.PIPES && pj.v <= 8) return null;
   if (mode === Mode.GOLD && session.items.some(j => j.gold)) return null;
-  if (engine.wedges || engine.bridge || engine.stones?.length) return null;
+  if (session.vessels || engine.wedges || engine.bridge || engine.stones?.length) return null;
   if (session.wind || engine.shelves || engine.float || mode === Mode.LEDGES ||
       mode === Mode.SLOPE || mode === Mode.GRAVITY) return null;
   const gravity = engine.gravity;
