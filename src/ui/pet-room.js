@@ -6,9 +6,11 @@ import { petSound } from '../sound/effects.js';
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
 export const artPath=id=>'assets/room-'+id+'.webp'+(id==='bed'?'?v=2':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
-let draft, drag, pan=100;
+let draft, drag, followPan, pan=100;
 function scrollRoom(value) {
+  const previous=pan;
   pan=clamp(value,0,100);
+  if (pan!==previous && $('petRoom').dataset.panel==='') followPan?.(pan-previous);
   $('roomScroll').value=pan;
   $('petView').style.setProperty('--pan',(100-pan)+'%');
 }
@@ -42,7 +44,7 @@ export function paintRoom(p,editing,preview) {
   const plan=editing ? draft : roomDraft(p);
   const {key,point}=preview || {};
   const pieces={...plan.pieces};
-  if (key && furniture[key]) pieces[key]=point || placement(key);
+  if (key && furniture[key]) pieces[key]=point || pieces[key] || placement(key);
   const wall=key?.startsWith('wall')?+key.at(-1):plan.wall;
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   view.className='customRoom';
@@ -56,6 +58,10 @@ export function paintRoom(p,editing,preview) {
   scrollRoom(pan);
 }
 
+export function decorKeys(tab) {
+  return Object.hasOwn(finishes,tab) ? finishes[tab].map((_,i)=>tab+i)
+    : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
+}
 export function roomPanel(p,tab,phase) {
   const tabs={furniture:'Мебель',cozy:'Уют',lounge:'Зал',decor:'Декор',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
@@ -66,7 +72,7 @@ export function roomPanel(p,tab,phase) {
   };
   let cards;
   if (!Object.hasOwn(finishes,tab)) {
-    cards=Object.entries(furniture).filter(([,item])=>(item.tab || 'furniture')===tab).map(([id,{name,cost}])=>card(id,name,cost,
+    cards=decorKeys(tab).map(id=>card(id,furniture[id].name,furniture[id].cost,
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
@@ -79,7 +85,8 @@ export function roomPanel(p,tab,phase) {
 
 // Measure the floor once per gesture. Moving an item never buys it or writes
 // to the profile. Dropping back in the drawer puts an owned item away.
-export function bindRoom(drop,refresh) {
+export function bindRoom(drop,refresh,onPan) {
+  followPan=onPan;
   const host=$('petRoom');
   const slider=$('roomScroll');
   slider.oninput=()=>scrollRoom(+slider.value);

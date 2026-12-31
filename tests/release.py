@@ -63,6 +63,18 @@ def check_photo(page):
     page.click('#petLink')
     if page.locator('#petLesson [data-action=skip]').is_visible():
         page.click('#petLesson [data-action=skip]')
+    # Browse through a purchased outfit and return in both directions.
+    page.click('#petDock [data-panel=shop]')
+    page.click('#petSheet [data-tab=sets]')
+    page.click('#petSheet [data-action=knight]')
+    page.click('#petNext')
+    page.wait_for_selector('#petActor image[href*="wizard-hat"]', state='attached')
+    assert page.text_content('#petSheet [data-action=buy]') == 'Надеть'
+    page.click('#petNext')
+    page.wait_for_selector('#petActor image[href*="donut-hat"]', state='attached')
+    page.click('#petPrev')
+    page.click('#petSheet [data-action=close]')
+    page.click('#petSheet [data-action=close]')
     page.click('#petCamera')
     page.click('#photoCancel')
     assert not page.locator('#petPhoto').is_visible()

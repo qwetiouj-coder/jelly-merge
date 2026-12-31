@@ -407,3 +407,9 @@ html[data-motion=full] #petCompanion.caught:active{animation:none}
 #petRoom #petPhoto button{position:relative;flex:1;height:14cqw;--depth:1cqw;font-size:5.2cqw}
 #petPhoto button:disabled{opacity:.55}
 #photoFlash{position:absolute;inset:0;pointer-events:none;background:white;opacity:0}
+html[data-motion=full] #petRoom[data-panel=""] #petActor.placed{animation:petHover 4.5s ease-in-out infinite}
+@keyframes petHover{
+  25%{translate:-48% -54%}
+  55%{translate:-51% -57%}
+  83%{translate:-52% -52%}
+}

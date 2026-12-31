@@ -204,21 +204,29 @@ function demo(item) {
   }
   paint(start);
 }
-function showOffer(item) {
+function browseOffer(delta) {
+  if (!offer) return;
+  const list=isEffect(offer.id)?effects:skins;
+  showOffer(list[(list.indexOf(offer)+delta+list.length)%list.length],true);
+}
+function showOffer(item,browsing=false) {
+  if (frame) cancelAnimationFrame(frame);
   hidePurchase();
   offer = item;
   $('stockroom').hidden = $('shopNote').hidden = $('shopTabs').hidden = true;
   $('tryOn').hidden = false;
   $('packName').textContent = item.name;
   $('packInfo').textContent = item.description;
-  const missing = item.price - diamonds();
+  const owned=owns(item.id);
+  const missing = owned?0:item.price-diamonds();
   $('offerHint').hidden = missing <= 0;
   $('offerHint').replaceChildren();
   if (missing > 0) $('offerHint').append('Не хватает ' + missing.toLocaleString('ru-RU'), diamondIcon());
-  $('order').replaceChildren('Купить за ', diamondIcon(), String(item.price));
+  if (owned) $('order').textContent=isEffect(item.id)?(selected(item.id)?'Выключить':'Включить'):'Выбрать';
+  else $('order').replaceChildren('Купить за ', diamondIcon(), String(item.price));
   $('order').disabled = missing>0;
   demo(item);
-  $('shopBack').focus({preventScroll:true});
+  if (!browsing) $('shopBack').focus({preventScroll:true});
 }
 export function openShop(owned) {
   wardrobe = owned;
@@ -233,6 +241,8 @@ export function bindShop() {
   $('shopTab').onclick = () => openShop(false);
   $('ownedTab').onclick = () => openShop(true);
   $('shopClose').onclick = () => $('preferences').close();
+  $('packPrev').onclick=()=>browseOffer(-1);
+  $('packNext').onclick=()=>browseOffer(1);
   $('shopBack').onclick = () => showShelves();
   const reveal = $('purchaseReveal');
   reveal.onclick = hidePurchase;
@@ -243,6 +253,7 @@ export function bindShop() {
   $('order').onclick = () => {
     const item = offer;
     if (!item) return;
+    if (owns(item.id)) return pick(item);
     if (!purchase(item.id)) {
       $('offerHint').hidden = false;
       $('offerHint').textContent = 'Покупка не выполнена. Проверь баланс и сохранение.';
