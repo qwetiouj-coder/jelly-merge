@@ -1,3 +1,4 @@
+import { matched } from '../core/puzzles.js';
 import { meteorContact, resetSpace, spaceTick } from '../physics/space.js';
 import { cloudContact, cloudForces } from '../physics/cloud.js';
 import { startGuide } from '../core/guide.js';
@@ -42,7 +43,7 @@ export function releaseWorld() {
   session.current = session.twin = session.preview = session.previewB = null;
 }
 
-function reset(blitz = false, daily = null, fieldScale = 1) {
+function reset(blitz = false, daily = null, fieldScale = 1, puzzle = null) {
   cancel();
   if (session.engine) {
     Events.off(session.engine);
@@ -51,6 +52,7 @@ function reset(blitz = false, daily = null, fieldScale = 1) {
   }
   Object.assign(session, createSession(session.mode));
   session.daily = daily;
+  session.puzzle = puzzle;
   const outfit = session.candy ? 'candy' : session.cosmic ? 'cosmic' : session.faces ? 'live' : selectedSkin();
   session.outfit = outfit;
   session.candy = outfit === 'candy';
@@ -70,7 +72,7 @@ function reset(blitz = false, daily = null, fieldScale = 1) {
   }
   session.previousBest = bestFor(recordKey());
   startGuide();
-  if (session.blitz || daily) session.learning = false;
+  if (session.blitz || daily || puzzle) session.learning = false;
   rewards.reset();
   session.engine = build();
   resetSpace();
@@ -86,6 +88,10 @@ function reset(blitz = false, daily = null, fieldScale = 1) {
   });
 
   Events.on(session.engine, 'collisionStart', spring);
+  if (puzzle) {
+    if (puzzle.targets) session.score = matched(puzzle);
+    return;
+  }
   seedLevel();
   if (session.engine.wild) startWild();
   spawn();
@@ -138,6 +144,18 @@ function tick() {
 }
 
 function advanceSession() {
+  if (session.puzzle) {
+    if (session.finishing) {
+      if (time.now - session.puzzle.finishAt >= .85) return advanceUltra();
+      return;
+    }
+    session.playTicks++;
+    if (session.outOfMoves || goalReached()) {
+      session.puzzle.finishAt = time.now;
+      beginUltra();
+    }
+    return;
+  }
   if (session.finishing) {
     if (session.engine.wild?.drop?.flights.length) {
       wildTick();

@@ -1,3 +1,4 @@
+import { isPuzzle } from '../core/puzzles.js';
 import { exportStats, levelName, summary } from '../core/attempts.js';
 import { lastLevel } from '../core/cloud.js';
 import { starLimits } from '../core/stars.js';
@@ -5,12 +6,13 @@ import { $ } from '../core/viewport.js';
 
 export function showCriteria(container, mode) {
   const [two, three] = starLimits(mode);
+  const unit = isPuzzle(mode) ? ' ход' : ' броск';
   const line = document.createElement('div');
   line.className = 'starRules';
   line.setAttribute('role','img');
   line.setAttribute('aria-label', 'Одна звезда за победу. Для двух звёзд максимум ' + two +
-    ' бросков, для трёх максимум ' + three + '.');
-  ['Победа', '≤ ' + two, '≤ ' + three + ' броск' + suffix(three)].forEach((text, i) => {
+    unit + 'ов, для трёх максимум ' + three + '.');
+  ['Победа', '≤ ' + two, '≤ ' + three + unit + suffix(three)].forEach((text, i) => {
     const group = document.createElement('span');
     for (let k = 0; k <= i; k++) group.append(document.createElement('i'));
     group.append(text);
@@ -38,7 +40,7 @@ function refresh() {
     ['Победы', a.n ? a.wins + ' из ' + a.n + ' · ' + a.rate.toLocaleString('ru-RU') + '%' : '—'],
     ['Первая победа', a.first ? 'Попытка ' + a.first : '—'],
     ['Среднее время', a.n ? duration(a.seconds) : '—'],
-    ['В среднем бросков', a.meanShots?.toLocaleString('ru-RU') ?? '—'],
+    [isPuzzle(mode) ? 'В среднем ходов' : 'В среднем бросков', a.meanShots?.toLocaleString('ru-RU') ?? '—'],
     ['Победы на 3 звезды', a.triples],
     ['Победы без бустеров', a.clean ? a.cleanWins + ' из ' + a.clean : '—'],
     ['На 3 звезды без бустеров', a.cleanTriples],

@@ -105,8 +105,8 @@ function stats(end) {
   }
   if (mode) {
     showCriteria(rules, mode);
-    text.textContent = 'Броски ' + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
-      (session.boostersUsed === 0 ? '  ·  Без бустеров' : '');
+    text.textContent = (session.puzzle ? 'Ходы ' : 'Броски ') + shots + '  ·  Время ' + duration(session.playTicks / FPS) +
+      (!session.puzzle && session.boostersUsed === 0 ? '  ·  Без бустеров' : '');
     return;
   }
   text.textContent = 'Броски ' + shots + '  ·  Слияния ' + mergesMade +

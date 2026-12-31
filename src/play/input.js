@@ -1,12 +1,13 @@
+import { movePuzzle } from '../core/puzzles.js';
 import { qualifyEndless } from '../core/endless-cycle.js';
-import { readValue, saveValue } from '../core/storage.js';
+import { addScore, readValue, saveValue } from '../core/storage.js';
 import { aimPair, winterTurn } from '../physics/winter.js';
 import { hole, relocatePortals } from '../physics/space.js';
 import { guideThrow } from '../core/guide.js';
 import { gearRadius } from '../physics/finale.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
-import { insetAt, launchBound, switchGravity } from '../core/rules.js';
-import { clamp, input, screen, session } from '../core/state.js';
+import { goalReached, insetAt, launchBound, switchGravity } from '../core/rules.js';
+import { clamp, input, screen, session, time } from '../core/state.js';
 import { L, TOP, W, cv, pos } from '../core/viewport.js';
 import { Body } from '../physics/matter.js';
 import { wakePile } from '../physics/pile.js';
@@ -14,7 +15,7 @@ import { inside, outline, poke } from '../render/blobs.js';
 import { beginTool, finishTool, selectTool } from './boosters.js';
 import { launch } from './shots.js';
 
-import { launchSound, release, stretch } from '../sound/effects.js';
+import { launchSound, mergeSound, petSound, release, stretch } from '../sound/effects.js';
 
 function cancel() {
   release();
@@ -41,7 +42,32 @@ function startAim(id, x, y) {
   }
   session.dirty = true;
 }
+function puzzleGesture(d,x,y) {
+  const p = session.puzzle;
+  const result = movePuzzle(p,d.x,d.y,x-d.x,y-d.y);
+  if (!result) return;
+  session.shots++;
+  p.animation.start = time.now;
+  const points = result.matched == null ? result.points : result.matched-session.score;
+  if (points) addScore(points);
+  if (result.merges) {
+    session.mergesMade += result.merges;
+    mergeSound(Math.max(...p.animation.merges.map(to=>p.cells[to])),1);
+  } else petSound(points>0 ? 'pick' : 'tap');
+  session.outOfMoves = !!result.stuck;
+}
 function move(e) {
+  if (session.puzzle) {
+    const d = input.drag;
+    if (session.puzzle.targets && d?.id === e.pointerId) {
+      // Preview only a legal destination. A cancelled gesture never changes the save.
+      const [x,y] = pos(e);
+      const test = {...session.puzzle,cells:session.puzzle.cells.slice()};
+      d.preview = Math.hypot(x-d.x,y-d.y)>=10 && movePuzzle(test,d.x,d.y,x-d.x,y-d.y)
+        ? test.animation : null;
+    }
+    return;
+  }
   if (input.press?.id === e.pointerId) {
     const [x, y] = pos(e);
     const p = input.press;
@@ -111,6 +137,12 @@ function bindInput() {
     )
       return;
     const [x, y] = pos(e);
+    if (session.puzzle) {
+      if (session.outOfMoves || goalReached()) return;
+      input.drag = { id:e.pointerId,x,y };
+      cv.setPointerCapture(e.pointerId);
+      return;
+    }
     if (beginTool(e, x, y) || y < 138) return;
     const gear = session.engine.wild?.gears?.find(g => Math.hypot(x - g.x, y - g.y) <= gearRadius + 2);
     if (gear) {
@@ -155,6 +187,12 @@ function bindInput() {
       return;
     }
     if (!input.drag || input.drag.id !== e.pointerId) return;
+    if (session.puzzle) {
+      const d = input.drag;
+      cancel();
+      puzzleGesture(d,...pos(e));
+      return;
+    }
     move(e);
     if (input.drag.gear || input.drag.poke) {
       input.drag = null;

@@ -1,3 +1,4 @@
+import { isPuzzle } from './puzzles.js';
 import { lastLevel } from './cloud.js';
 import { levelName } from './chapters.js';
 import { Mode } from './modes.js';
@@ -7,7 +8,7 @@ import { starLimits, rating } from './stars.js';
 import { goal } from './balance.js';
 
 // Completed games and deliberate restarts only. No play history or player IDs.
-const key = mode => 'jelly.attempts.v1.' + mode;
+const key = mode => 'jelly.attempts.v1.' + (isPuzzle(mode)?'puzzle.':'') + mode;
 const empty = () => ({
   wins: 0, line: 0, moves: 0, restarts: 0, first: 0, ticks: 0, shots: 0,
   triples: 0, clean: 0, cleanWins: 0, cleanTriples: 0, bestClean: 0,
@@ -69,7 +70,8 @@ export function exportStats() {
     'Три звезды без бустеров','Мин. бросков без бустеров','Переполнение','Нет ходов','Перезапуски']];
   for (let mode = 1; mode <= lastLevel; mode++) {
     const a = summary(mode);
-    rows.push([mode,levelName(mode),[Mode.TARGET, Mode.GOLD].includes(mode) ? 'Блоб' : 'Очки',
+    rows.push([mode,levelName(mode),[Mode.TARGET, Mode.GOLD].includes(mode) ? 'Блоб' :
+      mode===Mode.ICE ? 'По порядку' : mode===Mode.BUBBLE ? 'По цветам' : 'Очки',
       goal(mode),...starLimits(mode),a.attempts,a.n,a.wins,a.rate,a.seconds,a.meanShots,a.first || null,
       a.attempts ? Number(a.first === 1) : null,a.triples,a.clean,a.cleanWins,a.cleanTriples,
       a.bestClean || null,a.line,a.moves,a.restarts]);

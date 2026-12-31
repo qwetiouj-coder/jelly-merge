@@ -11,6 +11,7 @@ const time = { now: 0 };
 function createSession(level) {
   return {
     mode: level,
+    puzzle: null,
     blitz: false,
     daily: null,
     faces: level >= Mode.SLEEPY && level <= Mode.HUNGRY,

@@ -1,3 +1,4 @@
+import { createPuzzle } from '../core/puzzles.js';
 import { bindPet, syncPet } from './pet.js';
 import { challengeFor } from '../core/daily.js';
 import { refreshBalance } from './shop.js';
@@ -22,7 +23,7 @@ function page(name, fromHome = false, requested = null) {
   releaseHome();
   screen.page = name;
   document.body.classList.toggle('home', name === 'home');
-  main.classList.remove('cloudGame', 'spaceGame', 'winterGame');
+  main.classList.remove('puzzleGame', 'cloudGame', 'spaceGame', 'winterGame');
   if (name) main.classList.toggle('forestGame', false);
   cancel();
   closeDialog();
@@ -46,6 +47,7 @@ function page(name, fromHome = false, requested = null) {
 }
 
 function setGameTheme() {
+  main.classList.toggle('puzzleGame', !!session.puzzle);
   const area = locationFor(session.mode);
   main.classList.toggle('forestGame', forestTheme());
   for (const region of regions) main.classList.toggle(region.id + 'Game', region === area);
@@ -55,7 +57,7 @@ function restart(blitz = session.blitz, daily = null) {
   silenceGame();
   boardWidth(daily ? 0 : undefined);
   const index = !session.mode && !blitz && !daily ? cycleIndex(readValue(cycleKey, 0)) : null;
-  reset(blitz, daily, index === null ? 1 : cycleScale(index));
+  reset(blitz, daily, index === null ? 1 : cycleScale(index), daily ? null : createPuzzle(session.mode));
   session.cycleIndex = index;
   discardCheckpoint();
   setGameTheme();

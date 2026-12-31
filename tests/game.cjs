@@ -687,8 +687,18 @@ async function run() {
     player.cloudCompleted = player.spaceCompleted = player.winterCompleted = 5;
     for (let mode = 0; mode <= 72; mode++) {
       play(mode);
-      pointer('down', 165, 332);
-      pointer('up', 178, 415);
+      if (mode===7) s.puzzle.cells=[2,2,...Array(14).fill(0)];
+      if (mode===14) {
+        pointer('down',180,460);
+        pointer('up',180,460);
+      } else if (mode===21) {
+        pointer('down',310,480);
+        pointer('up',310,410);
+      } else {
+        pointer('down', 165, 332);
+        pointer('up', 178, 415);
+      }
+      const cells=s.puzzle?.cells.slice();
       step(45);
       updateGuide();
       render();
@@ -720,9 +730,20 @@ async function run() {
       render();
       step(42);
       assert.ok(s.items.every(j => Number.isFinite(j.x + j.y)));
-      assert.ok(s.current);
-      pointer('down', 165, 270);
-      pointer('up', 175, 315);
+      if (cells) {
+        assert.deepEqual(s.puzzle.cells,cells);
+        if (mode===14) {
+          pointer('down',180,345);
+          pointer('up',180,345);
+        } else {
+          pointer('down',310,410);
+          pointer('up',310,330);
+        }
+      } else {
+        assert.ok(s.current);
+        pointer('down', 165, 270);
+        pointer('up', 175, 315);
+      }
       step(30);
       assert.equal(s.shots, 2, 'resume throw ' + mode);
     }
@@ -987,6 +1008,8 @@ async function run() {
     assert.equal(reload.campaignStats().total, 162);
     storage.delete('jelly.player.v3.jelly.throws.v1');
     storage.delete('jelly.player.v3.jelly.throws.v1.backup');
+    storage.delete('jelly.player.v3.jelly.moves.v1');
+    storage.delete('jelly.player.v3.jelly.moves.v1.backup');
     const legacy = await import('../src/core/storage.js?preStars');
     assert.equal(legacy.campaignStats().total, 54);
     assert.equal(leaderboardEntry(), null);
@@ -1307,6 +1330,49 @@ async function run() {
       get('resume').onclick();
       pointer('up', 180, 370);
       assert.equal(s.shots, 0);
+      if (s.puzzle) {
+        const { routes } = await import('./puzzle-routes.mjs');
+        const gesture = (x,y,u,v) => {
+          pointer('down',x,y);
+          pointer('move',u,v);
+          pointer('up',u,v);
+          step();
+        };
+        if (mode===7) {
+          s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
+          gesture(200,300,100,300);
+          assert.equal(s.score,4);
+          finishSequence();
+          assert.ok(!s.won && s.outOfMoves);
+          play(mode);
+          s.puzzle.cells=[2,2,...Array(14).fill(0)];
+          gesture(200,300,100,300);
+        } else {
+          const [from,to] = routes[mode][0];
+          const n=s.puzzle.n, z=320/n;
+          const x=i=>20+(i%n+.5)*z, y=i=>198+(Math.floor(i/n)+.5)*z;
+          gesture(x(from),y(from),x(to),y(to));
+        }
+        assert.equal(s.shots,1);
+        render();
+        events.blur();
+        get('rb').onclick();
+        assert.equal(s.shots,0);
+        if (mode===7) {
+          s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
+          s.score=1020;
+          gesture(200,300,100,300);
+        } else {
+          const n=s.puzzle.n, z=320/n;
+          const x=i=>20+(i%n+.5)*z, y=i=>198+(Math.floor(i/n)+.5)*z;
+          for (const [from,to] of routes[mode]) gesture(x(from),y(from),x(to),y(to));
+        }
+        finishSequence();
+        assert.ok(s.won && s.score===goal(mode));
+        get('advance').onclick();
+        assert.equal(s.mode,mode+1);
+        continue;
+      }
       pointer('down', 132, 272);
       pointer('up', 132, 272);
       step(45);
@@ -1397,8 +1463,8 @@ async function run() {
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
     assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
-    assert.equal(actions, 50 + 48 + 46); // Levels 5, 7 and 9 through 54.
-    console.log('Passed 54 win/loss pairs, pause, restart, transitions and ' + actions + ' booster uses');
+    assert.equal(actions, 50 + 48 + 46 - 8); // Levels 5, 7 and 9 through 54.
+    console.log('Passed 51 win/loss pairs, three puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
     return;
   }
   // Home uses a real-time clock for each toy, independently of paused game time.
@@ -2107,6 +2173,11 @@ async function run() {
   }
   for (let mode = 1; mode <= 54; mode++) {
     play(mode);
+    if (s.puzzle) {
+      assert.equal(s.current,null);
+      render();
+      continue;
+    }
     const id = s.nextId,
       count = s.engine.world.bodies.length;
     assert.ok(predict(s.current).length);
@@ -2124,9 +2195,9 @@ async function run() {
     step();
     assert.equal(s.nextClear, 10000);
   }
-  // Level 7 keeps rotating while the pile sleeps. Predicting a shot should
+  // Legacy saves of level 7 keep rotating while the pile sleeps. Predicting a shot should
   // never create a second Matter world or change the real one.
-  play(7);
+  s.mode = 7; reset();
   step(150);
   assert.ok(s.resting);
   const rotor = s.engine.rotor[0];
@@ -2161,7 +2232,7 @@ async function run() {
   assert.ok(s.items.every((j) => Number.isFinite(j.x + j.y)));
 
   // A motionless blob in the swept area must wake before the blade arrives.
-  play(7);
+  s.mode = 7; reset();
   empty();
   const waiting = createBlob(255, 495, 2);
   addBody(waiting);

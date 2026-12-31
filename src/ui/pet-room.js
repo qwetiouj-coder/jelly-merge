@@ -6,7 +6,16 @@ import { petSound } from '../sound/effects.js';
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
 const artPath=id=>'assets/room-'+id+'.webp'+(id==='bed'?'?v=2':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
-let draft, drag;
+let draft, drag, pan=100;
+function scrollRoom(value) {
+  pan=clamp(value,0,100);
+  $('roomScroll').value=pan;
+  $('petView').style.setProperty('--pan',(100-pan)+'%');
+}
+function placement(id) {
+  const {x,y}=furniture[id];
+  return {x:x+pan-100,y};
+}
 export function openRoom(p) {
   draft=roomDraft(p);
 }
@@ -17,7 +26,7 @@ export function applyDecor({key,point}) {
   if (furniture[key]) {
     if (point) draft.pieces[key]=point;
     else if (draft.pieces[key]) delete draft.pieces[key];
-    else draft.pieces[key]={x:furniture[key].x,y:furniture[key].y};
+    else draft.pieces[key]=placement(key);
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
 
@@ -33,15 +42,18 @@ export function paintRoom(p,editing,preview) {
   const plan=editing ? draft : roomDraft(p);
   const {key,point}=preview || {};
   const pieces={...plan.pieces};
-  if (key && furniture[key]) pieces[key]=point || furniture[key];
+  if (key && furniture[key]) pieces[key]=point || placement(key);
   const wall=key?.startsWith('wall')?+key.at(-1):plan.wall;
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   view.className='customRoom';
-  view.innerHTML=`<div class="roomWall wall${wall}"></div>
-    <div class="roomFloor"><div class="roomWood floor${floor}"></div>
+  view.innerHTML=`<div class="roomPan">
+    <div class="roomWall wall${wall}"></div><div class="roomWall leftHalf wall${wall}"></div>
+    <div class="roomFloor"><div class="roomWood floor${floor}"></div><div class="roomWood leftHalf floor${floor}"></div>
       ${Object.entries(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
-    </div>`;
+    </div></div>`;
+  $('roomScroll').disabled=!!preview;
+  scrollRoom(pan);
 }
 
 export function roomPanel(p,tab,phase) {
@@ -69,6 +81,23 @@ export function roomPanel(p,tab,phase) {
 // to the profile. Dropping back in the drawer puts an owned item away.
 export function bindRoom(drop,refresh) {
   const host=$('petRoom');
+  const slider=$('roomScroll');
+  slider.oninput=()=>scrollRoom(+slider.value);
+  slider.onpointerdown=e=>e.stopPropagation();
+  let swipe;
+  host.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.button!==0 || slider.disabled || !['','place'].includes(host.dataset.panel)) return;
+    if (e.target!==host && !e.target.closest('#petView')) return;
+    if (e.target.closest('[data-piece]')) return;
+    swipe={id:e.pointerId,x:e.clientX,pan,width:$('petView').clientWidth};
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener('pointermove',e=>{
+    if (swipe?.id===e.pointerId) scrollRoom(swipe.pan-100*(e.clientX-swipe.x)/swipe.width);
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) host.addEventListener(event,e=>{
+    if (swipe?.id===e.pointerId) swipe=null;
+  });
   host.addEventListener('pointerdown',e=>{
     if (host.dataset.panel!=='place' || host.classList.contains('trying') || !e.isPrimary || e.button!==0) return;
     const source=e.target.closest('[data-piece],[data-decor]');
@@ -81,6 +110,14 @@ export function bindRoom(drop,refresh) {
       dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?b.bottom-e.clientY:0};
     source.setPointerCapture(e.pointerId);
   });
+  function panAtEdge(d,now) {
+    if (drag!==d || !d.direction) return;
+    const previous=pan;
+    scrollRoom(pan+d.direction*Math.min(40,now-d.lastTime)*.095);
+    d.lastTime=now;
+    if (pan!==previous) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
+    else d.direction=0;
+  }
   function move(e) {
     if (drag?.pointer!==e.pointerId) return;
     const d=drag;
@@ -88,6 +125,7 @@ export function bindRoom(drop,refresh) {
     if (!d.ghost) {
       if (Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) return;
       d.bounds=host.querySelector('.roomFloor').getBoundingClientRect();
+      d.left=$('petView').getBoundingClientRect().left;
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
       if (d.original) d.original.style.visibility='hidden';
       d.ghost=document.createElement('img');
@@ -100,12 +138,20 @@ export function bindRoom(drop,refresh) {
       petSound('drag');
     }
     const b=d.bounds, edge=item.width/2;
-    const x=clamp(100*(e.clientX+d.dx-b.left)/b.width,edge,100-edge);
+    const local=e.clientX-d.left;
+    const direction=e.clientY>=b.bottom?0:local<24?-1:local>b.width-24?1:0;
+    if (e.type==='pointermove' && direction!==d.direction) {
+      if (d.frame) cancelAnimationFrame(d.frame);
+      d.direction=direction;
+      d.lastTime=performance.now();
+      if (direction) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
+    }
+    const x=clamp(100*(local+d.dx)/b.width+pan-100,edge-100,100-edge);
     const y=clamp(100*(e.clientY+d.dy-b.top)/b.height,d.id==='rug'?54:16,95);
     d.point={x,y};
     if (d.id==='rug') d.ghost.style.setProperty('--depth',y*b.height/100+'px');
-    d.inside=e.clientY<b.bottom && e.clientY>b.top-b.width*.42 && e.clientX>=b.left && e.clientX<=b.right;
-    const left=d.inside?b.left+x*b.width/100:e.clientX;
+    d.inside=e.clientY<b.bottom && e.clientY>b.top-b.width*.42 && local>=0 && local<=b.width;
+    const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
     const top=d.inside?b.top+y*b.height/100:e.clientY;
     d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%)`;
     d.ghost.style.opacity=d.inside?'1':'.65';
@@ -115,6 +161,7 @@ export function bindRoom(drop,refresh) {
     if (e?.type==='pointerup') move(e);
     const d=drag;
     drag=null;
+    if (d.frame) cancelAnimationFrame(d.frame);
     if (!d.ghost) return;
     d.ghost.remove();
     host.classList.remove('carrying');

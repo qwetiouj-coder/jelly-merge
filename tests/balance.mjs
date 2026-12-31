@@ -1,3 +1,5 @@
+import {isPuzzle, createPuzzle, movePuzzle, canSlide} from '../src/core/puzzles.js';
+import {routes} from './puzzle-routes.mjs';
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
 
@@ -31,6 +33,53 @@ for (let m=1; m<=lastLevel; m++) {
   assert.equal(rating(m,three+1),2);
   assert.equal(rating(m,two),2);
   assert.equal(rating(m,two+1),1);
+  if (isPuzzle(m)) {
+    // Replay the actual board instead of using historical launcher samples.
+    if (m===7) {
+      let seed=7;
+      const random=Math.random;
+      try {
+        Math.random=()=> (seed=seed*16807%2147483647)/2147483647;
+        const p=createPuzzle(m);
+        let moves=0,score=0;
+        const gestures=[[0,90],[90,0],[0,90],[-90,0],[0,-90]];
+        for(let turn=0;turn<500 && score<goal(m);turn++) {
+          const result=movePuzzle(p,180,330,...gestures[turn%gestures.length]);
+          if(result) {
+            moves++;
+            score+=result.points;
+            if (result.stuck) break;
+          }
+        }
+        assert.equal(score,1024);
+        assert.equal(rating(m,moves),3);
+        assert.ok(Math.max(...p.cells)<1024);
+        p.cells=[2,2,2,2,...Array(12).fill(0)];
+        assert.equal(movePuzzle(p,150,240,0,-80),null);
+        const turn=movePuzzle(p,150,240,-80,0);
+        assert.equal(turn.points,8);
+        assert.equal(turn.merges,2);
+        assert.deepEqual(p.cells.slice(0,2),[4,4]);
+        assert.equal(p.cells.filter(Boolean).length,3);
+        assert.ok(!canSlide([2,4,2,4,4,2,4,2,2,4,2,4,4,2,4,2]));
+      } finally { Math.random=random; }
+    } else {
+      const p=createPuzzle(m), n=p.n, z=320/n;
+      assert.equal(movePuzzle(p,30,215,100,0),null);
+      if (m===21) {
+        // A wide obstacle cannot jump through its neighbour.
+        assert.equal(movePuzzle(p,110,290,300,0),null);
+      }
+      for(const [a,b] of routes[m]) {
+        const col=i=>i%n, row=i=>Math.floor(i/n);
+        assert.ok(movePuzzle(p,20+(col(a)+.5)*z,198+(row(a)+.5)*z,
+          (col(b)-col(a))*z,(row(b)-row(a))*z));
+      }
+      assert.deepEqual(p.cells.slice(0,goal(m)),p.targets);
+      assert.equal(rating(m,routes[m].length),3);
+    }
+    continue;
+  }
   // A recorded win on the current objective must fit the top tier.
   assert.ok(samples.some(([mode,seed,result,shots,seconds,score,blob,target]) =>
     Number(mode)===m && result==='win' && Number(target)===goal(m) &&

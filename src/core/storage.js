@@ -1,4 +1,5 @@
 // Compose one profile per page. All stores share this namespace and player.
+import { isPuzzle } from './puzzles.js';
 import { galaxy, kingdom, lastLevel } from './cloud.js';
 import { session, STEP, time } from './state.js';
 import { rating } from './stars.js';
@@ -20,7 +21,7 @@ export const { options, saveOptions, reduced, syncMotion } = preferences;
 export const player = { muted: readValue('jmute', 0) === 1 };
 const campaign = createCampaign(store, player);
 export const {
-  cleared, unlocked, completeLevel, nextLevel, chapterCount, bestThrows,
+  cleared, unlocked, completeLevel, nextLevel, chapterCount, bestMoves, bestThrows,
   stars, chapterStars, gateStars, availableStars, regionOpen,
 } = campaign;
 const inventory = createInventory(store, player);
@@ -47,7 +48,8 @@ export function bestFor(mode) {
   }
   return scores.get(mode);
 }
-export const recordKey = () => session.daily ? 'daily' : session.blitz ? 'blitz' : session.mode;
+export const recordKey = () => session.daily ? 'daily' : session.blitz ? 'blitz' :
+  session.puzzle ? 'puzzle.' + session.mode : session.mode;
 export function addScore(points) {
   const previous = session.score;
   session.score += points;
@@ -86,7 +88,7 @@ export function campaignStats() {
     levels++;
     const count = stars(i);
     total += count;
-    score += bestFor(i);
+    score += isPuzzle(i) ? Math.max(bestFor(i),bestFor('puzzle.'+i)) : bestFor(i);
     if (count === 3) perfect++;
     else if (!next) next = i;
   }
@@ -115,7 +117,7 @@ export function saveVictory() {
     if (!options.skin) equip(region.outfit);
   }
   if (!cleared(mode)) return;
-  campaign.recordThrows(mode, shots);
+  campaign.recordThrows(mode, shots, !!session.engine && !session.puzzle);
   session.rating = shots ? rating(mode, shots) : 1;
   ultra.starsGained = stars(mode) - oldStars;
   ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);

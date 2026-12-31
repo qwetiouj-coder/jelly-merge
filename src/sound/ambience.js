@@ -11,7 +11,7 @@ const loops = {
 let ambience, loading;
 
 function activeLoop() {
-  if (!audible() || screen.page || session.paused || session.dead || session.finishing) return;
+  if (!audible() || session.puzzle || screen.page || session.paused || session.dead || session.finishing) return;
   return loops[session.mode];
 }
 
