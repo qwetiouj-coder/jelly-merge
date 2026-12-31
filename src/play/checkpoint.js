@@ -1,3 +1,4 @@
+import { restoreStacks } from '../physics/vessels.js';
 import { calendarDay } from '../core/daily.js';
 import { iceRadius, restoreWinter } from '../physics/winter.js';
 import { advanceMilestone } from '../core/balance.js';
@@ -197,6 +198,15 @@ export function restoreCheckpoint() {
 function rebuild(data) {
   boardWidth(data.width);
   session.mode = data.state.mode;
+  if (session.mode===Mode.VESSELS && data.state.puzzle?.jars) {
+    reset();
+    time.now=data.clock;
+    session.shots=data.state.shots;
+    session.playTicks=data.state.playTicks;
+    session.mergesMade=data.state.mergesMade;
+    restoreStacks(data.state.puzzle);
+    return;
+  }
   reset(data.state.blitz, data.state.daily, 1, data.state.puzzle);
   const { engine: e, faces, cosmic, candy, outfit, effectPool } = session;
   // Convert the former combined finale to the round cup on first resume.
@@ -237,6 +247,10 @@ function rebuild(data) {
     session.clearIndex = 0;
     while (session.nextClear <= paid && Number.isSafeInteger(paid)) advanceMilestone(session);
     session.bag = session.bag.filter(v => v <= 32);
+  }
+  if (session.mode === Mode.VESSELS && data.geometry.sides) {
+    session.vessels=null;
+    session.learning=false;
   }
   if (session.mode === Mode.PULSE && !data.geometry.sides) {
     session.legacyFan = true;

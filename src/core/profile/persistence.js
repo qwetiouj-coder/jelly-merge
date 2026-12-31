@@ -1,4 +1,4 @@
-import { puzzleModes } from '../puzzles.js';
+import { revisedModes } from '../puzzles.js';
 import { validPet } from '../pet.js';
 import { saveNotice, saveWarning } from '../save-status.js';
 import { lastLevel } from '../cloud.js';
@@ -71,7 +71,7 @@ export function createPersistence(testMap) {
     tracked.add('jelly.best.' + i);
     tracked.add('jelly.attempts.v1.' + i);
   }
-  for (const mode of puzzleModes) {
+  for (const mode of revisedModes) {
     tracked.add('jelly.best.puzzle.' + mode);
     tracked.add('jelly.attempts.v1.puzzle.' + mode);
   }

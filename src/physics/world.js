@@ -1,3 +1,4 @@
+import { installVessels } from './vessels.js';
 import { snowman, iceContour } from './winter.js';
 import { galaxy, locationFor } from '../core/cloud.js';
 import { Mode } from '../core/modes.js';
@@ -38,13 +39,15 @@ function build(preview = false) {
   });
   if (!preview) optimizeContacts(e);
   const o = { isStatic: true, friction: 0, frictionStatic: 0, restitution: 0.18 };
-  Composite.add(e.world, [
+  if (session.vessels) installVessels(e.world,o);
+  else Composite.add(e.world,
     session.mode === Mode.SLOPE
       ? Bodies.rectangle(171.12, ground(180) + 28.655, viewWidth + 100, 60, {
           ...o,
           angle: Math.atan(0.31),
         })
-      : Bodies.rectangle(W / 2, floorY() + 30, viewWidth, 60, { ...o, mat: true }),
+      : Bodies.rectangle(W / 2, floorY() + 30, viewWidth, 60, { ...o, mat: true }));
+  Composite.add(e.world, [
     Bodies.rectangle(L - 20, H / 2, 40, H * 2, o),
     Bodies.rectangle(W - L + 20, H / 2, 40, H * 2, o),
   ]);

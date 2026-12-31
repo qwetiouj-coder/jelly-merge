@@ -24,6 +24,7 @@ function speed() {
 }
 
 function nextShotValue() {
+  if (session.vessels) return Math.random()<.5 ? 2 : 4;
   if (session.daily) return session.daily.deck[session.shots+1] ?? 16;
   if (session.mode === Mode.DROUGHT) {
     const values = [512, 256, 128, 256, 128, 64];
@@ -157,7 +158,7 @@ function* forecast(pj, batch) {
   let stop = false;
   let deadline = performance.now() + 2;
   Events.on(sim, 'collisionStart', (e) => {
-    for (const p of e.pairs) if (p.bodyA.iceWall || p.bodyB.iceWall || p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
+    for (const p of e.pairs) if (p.bodyA.vessel!=null || p.bodyB.vessel!=null || p.bodyA.iceWall || p.bodyB.iceWall || p.bodyA.jungleWall || p.bodyB.jungleWall || contact(p) || (session.mode === Mode.STICKY && sticky(p))) stop = true;
   });
   for (let i = 0; i < limit && !stop; i++) {
     if (session.mode === Mode.QUAKE)

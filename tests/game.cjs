@@ -694,9 +694,6 @@ async function run() {
       } else if (mode===21) {
         pointer('down',310,480);
         pointer('up',246,480);
-      } else if (mode===27) {
-        pointer('down',95,205);
-        pointer('up',95,205);
       } else {
         pointer('down', 165, 332);
         pointer('up', 178, 415);
@@ -741,9 +738,6 @@ async function run() {
         } else if (mode===21) {
           pointer('down',244,412);
           pointer('up',180,412);
-        } else if (mode===27) {
-          pointer('down',180,332);
-          pointer('up',180,332);
         } else {
           pointer('down',310,410);
           pointer('up',310,330);
@@ -955,7 +949,7 @@ async function run() {
     input.guardUntil = 0;
     player.completed = 26;
     play(27);
-    s.score = goal(27);
+    s.vessels.fill(time.now);
     finishSequence();
     assert.equal(get('unlocked').textContent, 'Открыты Джунгли!');
     get('advance').onclick();
@@ -975,7 +969,8 @@ async function run() {
     const win = (mode, shots) => {
       play(mode);
       s.shots = shots;
-      s.score = goal(mode);
+      if (s.vessels) s.vessels.fill(time.now);
+      else s.score = goal(mode);
       if (mode === 32 || mode === 53) s.bestBlob = 2048;
       step();
       assert.ok(s.won);
@@ -1246,7 +1241,8 @@ async function run() {
     assert.equal(toolCount(), 0);
     for (const mode of [27, 38, 27, 2, 1]) {
       play(mode);
-      s.score = goal(mode);
+      if (s.vessels) s.vessels.fill(time.now);
+      else s.score = goal(mode);
       step();
       assert.ok(s.won, 'save at the start of the celebration');
       finishSequence();
@@ -1347,9 +1343,7 @@ async function run() {
           pointer('up',u,v);
           step();
         };
-        if (mode===27) {
-          gesture(95,210,95,210);
-        } else if (mode===7) {
+        if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           gesture(200,300,100,300);
           assert.equal(s.score,4);
@@ -1369,19 +1363,7 @@ async function run() {
         events.blur();
         get('rb').onclick();
         assert.equal(s.shots,0);
-        if (mode===27) {
-          const {vessels,spacing}=await import('../src/core/vessels.js');
-          s.puzzle.current=4;
-          for (const [i,v] of vessels.entries()) {
-            for(let turn=0;turn<60 && s.puzzle.jars[i];turn++) {
-              s.puzzle.next=4;
-              const col=s.puzzle.jars[i].findIndex(stack=>stack.length<3);
-              const x=v.x+(col-1)*spacing;
-              gesture(x,v.y+50,x,v.y+50);
-            }
-            assert.equal(s.score,i+1);
-          }
-        } else if (mode===7) {
+        if (mode===7) {
           s.puzzle.cells=[2,2,8,16,8,16,4,8,16,4,8,16,4,8,16,8];
           s.score=1020;
           gesture(200,300,100,300);
@@ -1393,8 +1375,7 @@ async function run() {
         finishSequence();
         assert.ok(s.won && s.score===goal(mode));
         get('advance').onclick();
-        if (mode===27) assert.equal(screen.page,'map');
-        else assert.equal(s.mode,mode+1);
+        assert.equal(s.mode,mode+1);
         continue;
       }
       pointer('down', 132, 272);
@@ -1460,7 +1441,10 @@ async function run() {
       play(mode);
       s.items.forEach(removeBlob);
       pruneRemoved();
-      if (target) {
+      if (s.vessels) {
+        const {vessels}=await import('../src/core/vessels.js');
+        for (const {x,y,target} of vessels) addBody(createBlob(x,y+40,target));
+      } else if (target) {
         s.bestBlob = 2048;
       } else {
         addScore(goal(mode) - 4);
@@ -1470,7 +1454,8 @@ async function run() {
       assert.ok(s.won, 'win ' + mode);
       assert.equal(get('record').textContent, bestFor(mode).toLocaleString('ru-RU'));
       assert.equal(bestFor(0), 123);
-      if (!target) assert.equal(s.score, goal(mode));
+      if (s.vessels) assert.ok(s.vessels.every(t=>t!==null));
+      else if (!target) assert.equal(s.score, goal(mode));
       get('advance').onclick();
       if (mode === 27 || mode === 54) assert.equal(screen.page, 'map');
       else assert.equal(s.mode, mode + 1);
@@ -1487,8 +1472,8 @@ async function run() {
     assert.equal(reloaded.bestFor(0), 123);
     assert.equal(reloaded.bestFor(Mode.TARGET), 99999);
     assert.equal(reloaded.player.completed + reloaded.player.jungleCompleted, 54);
-    assert.equal(actions, 50 + 48 + 46 - 11); // Levels 5, 7 and 9 through 54.
-    console.log('Passed 50 win/loss pairs, four puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
+    assert.equal(actions, 50 + 48 + 46 - 8); // Levels 5, 7 and 9 through 54.
+    console.log('Passed 51 win/loss pairs, three puzzle wins, pause, restart, transitions and ' + actions + ' booster uses');
     return;
   }
   // Home uses a real-time clock for each toy, independently of paused game time.
@@ -1561,7 +1546,8 @@ async function run() {
   assert.equal(screen.page, 'map');
   for (const level of [1, ...Array.from({ length: 27 }, (_, i) => i + 1)]) {
     play(level);
-    s.score = goal(level);
+    if (s.vessels) s.vessels.fill(time.now);
+    else s.score = goal(level);
     assert.equal(toolCount(), [5, 7, 9].filter(n => n <= level).length);
     const stock = total();
     finishSequence();

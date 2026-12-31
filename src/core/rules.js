@@ -39,6 +39,7 @@ const places = [
   [44, 473],
 ].map(([x, y]) => [x, 174 + ((y - 161) * 50) / 52]);
 function progressValue() {
+  if (session.vessels) return session.vessels.filter(t=>t!==null).length;
   const { mode, bestBlob, score } = session;
   return mode === Mode.TARGET || mode === Mode.GOLD ? bestBlob : score;
 }
@@ -49,7 +50,7 @@ function goalReached() {
 // Interrupted games from before the board update keep their original goals.
 export function activeGoal() {
   if (session.legacyFan) return 13500;
-  return (!session.puzzle && originalGoals[session.mode]) || goal(session.mode);
+  return (!session.puzzle && !session.vessels && originalGoals[session.mode]) || goal(session.mode);
 }
 
 const stages = [
@@ -74,7 +75,7 @@ const inJungle = () => !screen.page && session.mode >= jungleFirst && session.mo
 const fanLevel = () => session.mode === Mode.FAN || session.legacyFan;
 // Old physical runs can still be resumed until the next restart.
 export const pulseLevel = () => (session.mode === Mode.PULSE && !session.legacyFan) ||
-  (session.mode === Mode.VESSELS && !session.puzzle);
+  (session.mode === Mode.VESSELS && !session.vessels);
 const movingLevel = () =>
   pulseLevel() || [Mode.CROSS, Mode.BUBBLE, Mode.MOVING_LEDGES, Mode.GEARS].includes(session.mode);
 const insetAt = (s) => (pulseLevel() ? 27 * (1 - Math.cos(s * 0.66)) : 0);
@@ -133,6 +134,7 @@ function radiusFor(v) {
   const base = 15 + 6.6 * Math.log2(v);
   if (screen.page) return base;
   if (session.daily) return base * .76;
+  if (session.vessels) return base * .46;
   if (session.mode === Mode.ENDLESS) {
     // Preserve the saved zoom of pre-update games. Leave wall clearance at high tiers.
     return session.blitz ? base : Math.min(155, base * session.fieldScale * endlessRadius(v));

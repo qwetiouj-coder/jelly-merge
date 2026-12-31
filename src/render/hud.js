@@ -3,7 +3,7 @@ import { guideHand, ruleFor, comboRule, dangerRule, toolRules, unlockTool } from
 import { LINE, extra, toolCenter } from '../core/viewport.js';
 import { ONES_BONUS } from '../core/balance.js';
 import { Mode, MOVE_LIMIT } from '../core/modes.js';
-import { activeGoal, fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
+import { progressValue, activeGoal, fanLevel, formatPoints, nextOnesStage, targetText } from '../core/rules.js';
 import { STEP, input, session, time } from '../core/state.js';
 import { bestFor, player, toolCount, recordKey, reduced } from '../core/storage.js';
 import { lossBoundary } from '../physics/challenges.js';
@@ -102,6 +102,7 @@ function tutorial() {
   if (mode !== Mode.TUTORIAL) {
     if (!shots) {
       const tool = unlockTool(mode);
+      if (session.vessels) return;
       if (tool < 0) tip(ruleFor(mode));
       else {
         const [title, detail] = toolRules[tool];
@@ -289,14 +290,14 @@ function panel() {
   if (!jellyImage('scoreBlob', 9, 15, 32, 32)) dot(25, 31, 14, '#ff81ad');
   const limited = session.mode === Mode.TARGET;
   const collecting = limited || session.mode === Mode.GOLD;
-  label(session.puzzle?.jars ? 'ЗАКРЫТО' : session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
+  label(session.puzzle?.targets ? 'НА МЕСТЕ' : 'СЧЁТ', 46, 20, 10, '#abe3ff', 'left');
   scoreLabel(session.score);
   const age = session.recordAt == null || session.finishing ? Infinity : time.now - session.recordAt;
   recordCup(age);
-  label(collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
+  label(session.vessels ? 'СОСУДЫ' : collecting ? 'СОБЕРИ' : session.mode ? 'ЦЕЛЬ' : age < 2 ? 'НОВЫЙ РЕКОРД!' : 'РЕКОРД',
     152, 20, 10, age < 2 ? '#ffeb73' : '#abe3ff', 'left', 700, 88);
   label(
-    session.daily ? session.daily.target : collecting ? 2048 : session.mode ? formatPoints(activeGoal()) : bestFor(recordKey()),
+    session.vessels ? progressValue()+' / '+activeGoal() : session.daily ? session.daily.target : collecting ? 2048 : session.mode ? formatPoints(activeGoal()) : bestFor(recordKey()),
     151,
     40,
     !session.mode && bestFor(recordKey()) > 99999 ? 16 : 21,
@@ -380,6 +381,14 @@ function panel() {
   else if (!session.mode && session.shots) {
     const left = Math.max(0, session.nextClear + session.sweepPoints - session.score);
     endlessCounters(left, session.runGems);
+  }
+  else if (session.vessels) {
+    if (session.shots) label('Бросков  '+session.shots,180,686,14,'#ffefbf');
+    else {
+      const [title,detail]=ruleFor(session.mode);
+      label(title,180,676,14,'#ffefbf');
+      label(detail,180,694,12,'#cff6ff','center',600,320);
+    }
   }
   else if (session.learning && !session.shots && unlockTool(session.mode) >= 0)
     label(ruleFor(session.mode)[0], 180, 686, 13, '#ffed90');

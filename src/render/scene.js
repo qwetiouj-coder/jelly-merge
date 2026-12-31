@@ -1,3 +1,4 @@
+import { drawVessels } from './vessels.js';
 import { drawPuzzle } from './puzzles.js';
 import { syncTiles } from './tiles.js';
 import { motif } from './cosmetics.js';
@@ -154,6 +155,7 @@ function render() {
   C.clip();
 
   terrain();
+  if (session.vessels) drawVessels();
   if (session.engine.wild) drawWild();
   motionArt();
   decor();

@@ -1,3 +1,4 @@
+import { createVessels } from './vessels.js';
 import { Mode } from './modes.js';
 const STEP = 10000;
 const FPS = 60;
@@ -12,6 +13,7 @@ function createSession(level) {
   return {
     mode: level,
     puzzle: null,
+    vessels: level===Mode.VESSELS ? createVessels() : null,
     legacyFan: false,
     blitz: false,
     daily: null,

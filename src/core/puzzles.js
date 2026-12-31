@@ -1,8 +1,10 @@
-import { createVessels, dropVessel } from './vessels.js';
 import { Mode } from './modes.js';
 
 // The campaign IDs stay stable so chapter progress and tool unlocks survive.
-export const puzzleModes = [Mode.CROSS, Mode.ICE, Mode.BUBBLE, Mode.VESSELS];
+export const puzzleModes = [Mode.CROSS, Mode.ICE, Mode.BUBBLE];
+// Preserve the separate throw records and stars earned after the first
+// vessel release, independent of the old moving-wall finale.
+export const revisedModes = [...puzzleModes, Mode.VESSELS];
 export const isPuzzle = mode => puzzleModes.includes(mode);
 export const originalGoals = {[Mode.CROSS]:10000, [Mode.ICE]:13500, [Mode.BUBBLE]:14000, [Mode.VESSELS]:16000};
 export const board = { x: 20, y: 198, width: 320 };
@@ -15,7 +17,6 @@ function spawn(cells) {
 }
 
 export function createPuzzle(mode) {
-  if (mode === Mode.VESSELS) return createVessels();
   if (mode === Mode.CROSS) {
     const cells = Array(16).fill(0);
     spawn(cells);
@@ -85,7 +86,6 @@ function fits(p,i,x,y) {
 export const matched = p => p.targets.filter((cell,k)=>p.cells[k]===cell).length;
 
 export function movePuzzle(p, x, y, u, v) {
-  if (p.jars) return dropVessel(p,x+u,y+v);
   const size = board.width/p.n;
   const delta = Math.max(Math.abs(u),Math.abs(v));
   const tap = delta<10;

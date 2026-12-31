@@ -117,7 +117,7 @@ export function saveVictory() {
     if (!options.skin) equip(region.outfit);
   }
   if (!cleared(mode)) return;
-  campaign.recordThrows(mode, shots, !!session.engine && !session.puzzle);
+  campaign.recordThrows(mode, shots, !!session.engine && !session.puzzle && !session.vessels);
   session.rating = shots ? rating(mode, shots) : 1;
   ultra.starsGained = stars(mode) - oldStars;
   ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);

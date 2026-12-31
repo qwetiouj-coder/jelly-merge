@@ -157,7 +157,6 @@ export function show(end) {
   resultScore(end);
   $('record').textContent = bestFor(recordKey()).toLocaleString('ru-RU');
   $('dialog-title').textContent = !end ? 'Пауза' : session.blitz ? 'Блиц завершён!' : !session.mode ? 'Игра окончена' :
-    session.puzzle?.jars && session.outOfMoves ? 'Сосуд заполнен!' :
     session.outOfMoves ? 'Ходы закончились!' : 'Банка полна!';
   const target = exitTarget();
   const exit = $('mainMenu');
