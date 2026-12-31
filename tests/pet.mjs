@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
-import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames, unicornSet, unicornPrice } from '../src/core/pet.js';
+import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames, costumes, costumePrice, unicornSet, unicornPrice } from '../src/core/pet.js';
 
 import { portrait } from '../src/render/pet.js';
 
@@ -56,9 +56,30 @@ for (let hand=1;hand<items.hand.length;hand++) {
   assert.match(view,/petArm right holding/);
   assert.equal(view.match(/petWave/g).length,1);
 }
+// Every set can be bought in parts, previewed on every shape and re-equipped.
+for (const type of ['fire','police','doctor','vampire','clown']) {
+  const {parts}=costumes[type];
+  const one=petAction(p,{type:'wear',key:'hat',index:parts.hat});
+  const rest=petAction(one.pet,{type});
+  assert.equal(one.cost+rest.cost,costumePrice(p,type));
+  assert.equal(rest.pet.owned.length,Object.keys(parts).length);
+  assert.ok(validPet(rest.pet));
+  assert.equal(petAction(rest.pet,{type}).cost,0);
+  for (const [slot,i] of Object.entries(parts)) assert.equal(rest.pet[slot],i);
+  for(let shape=0;shape<4;shape++) {
+    const svg=portrait({...rest.pet,shape,hair:2});
+    for (const part of ['suit','hat']) assert.ok(svg.includes('pet-'+type+'-'+part+'.webp'));
+    assert.ok(svg.includes('petArm right holding'));
+  }
+}
+const clown=petAction(p,{type:'clown'}).pet;
+assert.equal(clown.face,6);
+assert.equal(petAction(clown,{type:'fire'}).pet.face,0);
+assert.equal(petAction(petAction(clown,{type:'fire'}).pet,{type:'clown'}).cost,0);
 const cozy={wall:0,floor:0,pieces:{}};
 let owner=p;
-for (const [key,x] of [['chair',74],['shelf',20],['plant',52]]) {
+for (const [key,x] of [['chair',74],['shelf',20],['plant',52],
+  ['sofa',-52],['clock',-86],['piano',-24],['aquarium',55],['lamp',15],['kitten',78]]) {
   cozy.pieces[key]={x,y:45};
   const save={type:'layout',room:cozy,index:0};
   assert.equal(petAction(owner,save),undefined);

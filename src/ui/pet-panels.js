@@ -1,4 +1,4 @@
-import { unicornSet, unicornPrice, dragonSet, hasDragonSet, crops, items, side, hairNames, rowPrices, growTime, plantStage, guideGift } from '../core/pet.js';
+import { costumes, costumePrice, tryCostume, dragonSet, hasDragonSet, crops, items, side, hairNames, rowPrices, growTime, plantStage, guideGift } from '../core/pet.js';
 import { colors, eyes, portrait } from '../render/pet.js';
 
 export const icon = i => `<i class="cropIcon tile${i}" aria-hidden="true"></i>`;
@@ -63,15 +63,23 @@ export function pantry(p) {
 }
 export function boutique(p, tab, phase) {
   const categories =
-    {seed:'Семена',outfit:'Одежда',hat:'Шапки',face:'Очки',wings:'Крылья',hand:'В руку',frame:'Рамки'};
+    {seed:'Семена',sets:'Наборы',outfit:'Одежда',hat:'Шапки',face:'Лицо',wings:'Крылья',hand:'В руку',frame:'Рамки'};
+  if (tab==='sets') {
+    const all={...costumes};
+    if (hasDragonSet(p)) all.dragon={name:'Дракончик',parts:dragonSet};
+    const cards=Object.entries(all).map(([type,{name,parts}])=>{
+      const cost=type==='dragon'?0:costumePrice(p,type);
+      const look=tryCostume(p,parts);
+      const on=!cost && Object.keys(items).every(k=>p[k]===look[k]);
+      return `<button data-action="${type}" aria-pressed="${on}">${portrait(look)}${name}
+        ${cost?price(cost):on?'<b>Выбрано</b>':'<b>Надеть</b>'}</button>`;
+    });
+    return `${close}<strong>Магазин</strong>${tabs(categories,tab)}
+      <div class="petCards petCatalog">${cards.join('')}</div>В цене учтены только недостающие вещи`;
+  }
   const list = tab === 'seed' ? crops.map(c => [c.name,c.price]) : items[tab];
-  const unicorn = tab==='outfit' ? unicornPrice(p) : null;
-  const bundle = unicorn===null ? '' :
-    `<button data-action="unicorn">${portrait({...p,...unicornSet})}Единорог${unicorn?`<b>Набор ${gem}${unicorn}</b>`:'<b>Весь комплект</b>'}</button>`;
-  const set = tab==='outfit' && hasDragonSet(p)
-    ? `<button data-action="dragon">${portrait({...p,...dragonSet})}Дракончик<b>Весь комплект</b></button>` : '';
   return `${close}<strong>Магазин</strong>${tabs(categories,tab)}
-    <div class="petCards petCatalog" style="--cols:${Math.min(3,list.length)}">${set}${bundle}${list.map(([name,cost],i)=>{
+    <div class="petCards petCatalog" style="--cols:${Math.min(3,list.length)}">${list.map(([name,cost],i)=>{
       const seeds = tab === 'seed', on = p[tab]===i;
       const owned = !seeds && (!i || p.owned.includes(tab+i));
       if (cost===null && !owned) return '';

@@ -41,7 +41,8 @@
 #petRoom #roomTop button:first-child{position:relative;height:10cqw;padding-inline:4cqw;font-size:4cqw;--depth:.85cqw;text-transform:uppercase}
 #petRoom.trying #roomTop{visibility:hidden}
 .roomGrip{width:12cqw;height:1.1cqw;border-radius:2cqw;background:#cca3ed;margin:auto}
-#petRoom[data-panel=place] .petTabs{margin:2cqw 0 0}
+#petRoom[data-panel=place] .petTabs{margin:2cqw 0 0;gap:1cqw}
+#petRoom[data-panel=place] #petSheet .petTabs button{flex:1 0 auto;font-size:3.1cqw;padding-inline:.6cqw}
 #petRoom[data-panel=place] .roomCards{margin:2cqw 0;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
 #petSheet .roomCards button{padding:.6cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;height:34cqw}
 #petSheet .roomCards .roomIcon{width:95%;height:19cqw;object-fit:contain;pointer-events:none;background-size:cover;background-position:center 38%;border-radius:3cqw}

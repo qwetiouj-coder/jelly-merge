@@ -48,6 +48,11 @@ function held(item) {
   switch (item) {
     case 2: return `<g transform="rotate(12)">${sprite('pet-book',-10,-33,36,40)}</g>`;
     case 3: return `<g transform="rotate(17)">${sprite('pet-pizza',-19,-36,38,42)}</g>`;
+    case 5: return `<g transform="rotate(10)">${sprite('pet-extinguisher',-13,-34,30,43)}</g>`;
+    case 6: return `<g transform="rotate(10)">${sprite('pet-radio',-12,-36,27,44)}</g>`;
+    case 7: return `<g transform="rotate(6)">${sprite('pet-medkit',-14,-28,38,36)}</g>`;
+    case 8: return `<g transform="rotate(14)">${sprite('pet-scepter',-29,-55,59,58)}</g>`;
+    case 9: return `<g transform="rotate(14)">${sprite('pet-lollipop',-18,-48,36,54)}</g>`;
     case 4: return `<g transform="rotate(9)">${sprite('pet-gamepad',-14,-25,45,31)}</g>`;
     default: return `<g transform="rotate(-8)">${accessory(11,-10,-53,39,68)}</g>`;
   }
@@ -92,6 +97,15 @@ function head(p,fit) {
   }
   if (hat===13) return tucked+party(1,80-(crown+18)/2,-22-lift,crown+18,75);
   if (hat===14) return tucked+party(3,80-crown*.46,-46-lift,crown*.92,94);
+  if (hat>=18) {
+    // The bill and the curls sit at different depths on the forehead.
+    const [name,extra,h,brim]=[
+      ['fire',26,72,54],['police',17,75,54],['doctor',10,66,51],
+      ['vampire',23,77,54],['clown',21,79,64],
+    ][hat-18];
+    const w=crown+extra;
+    return tucked+sprite('pet-'+name+'-hat',80-w/2,brim-h-lift,w,h);
+  }
   if (hat>=15) {
     const [name,w,h]=hat===15 ? ['dragon-hat',crown+18,86] :
       hat===16 ? ['pet-unicorn-hat',crown+5,95] : ['pet-cactus-hat',crown+17,86];
@@ -108,6 +122,12 @@ function head(p,fit) {
 // Each sprite includes both curved sides, the collar and the hem.
 function wardrobe(p,fit) {
   if (!p.outfit) return '';
+  if (p.outfit>=14) {
+    const name=['fire','police','doctor','vampire','clown'][p.outfit-14];
+    const width=fit.waist+6;
+    const top=89+fit.top*.32;
+    return `<g class="petFabric">${sprite('pet-'+name+'-suit',80-width/2,top,width,145-top)}</g>`;
+  }
   if (p.outfit>=12) {
     const width=fit.waist+9;
     const top=91+fit.top*.32;
@@ -134,7 +154,7 @@ function wardrobe(p,fit) {
 
 const faceWear = [
   '', accessory(10,36,58,88,41), accessory(15,35,58,90,42), accessory(7,16,45,87,52),
-  party(0,29,55,102,47), party(2,80,56,48,61)
+  party(0,29,55,102,47), party(2,80,56,48,61), sprite('pet-nose',69,81,22,22)
 ];
 const hats = [
   '',

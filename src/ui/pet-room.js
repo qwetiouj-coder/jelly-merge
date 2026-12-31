@@ -57,7 +57,7 @@ export function paintRoom(p,editing,preview) {
 }
 
 export function roomPanel(p,tab,phase) {
-  const tabs={furniture:'Мебель',cozy:'Уют',wall:'Обои',floor:'Пол'};
+  const tabs={furniture:'Мебель',cozy:'Уют',lounge:'Зал',decor:'Декор',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
     const free=guideGift(p,phase,{type:'decor',key:id});
@@ -65,7 +65,7 @@ export function roomPanel(p,tab,phase) {
     return `<button data-decor="${id}" aria-pressed="${on}" data-owned="${owned}">${art}${name}<b class="${free && !owned?'gift':''}">${label}</b></button>`;
   };
   let cards;
-  if (tab==='furniture' || tab==='cozy') {
+  if (!Object.hasOwn(finishes,tab)) {
     cards=Object.entries(furniture).filter(([,item])=>(item.tab || 'furniture')===tab).map(([id,{name,cost}])=>card(id,name,cost,
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
