@@ -3,7 +3,7 @@ import { getPet, reduced } from '../core/storage.js';
 import { visiblePieces, roomDraft, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, floorY, floorEdge, wallTints, floorTints } from './pet-room.js';
+import { artPath, floorY, floorEdge, roomArt, floorTints } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -54,7 +54,7 @@ async function compose(p,pan) {
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
   const [pose,room,...objects]=await Promise.all([
-    poseImage(p),loadImage(artPath('cottage')),
+    poseImage(p),loadImage(roomArt(wall)),
     ...list.map(a=>loadImage(artPath(a.id)))
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
@@ -62,15 +62,16 @@ async function compose(p,pan) {
   const shift=Math.round(pan*width/100);
   ctx.save();
   ctx.translate(-shift,0);
-  ctx.filter=wallTints[wall];
   ctx.drawImage(room,0,0,width*2,height);
-  ctx.beginPath();
-  for (const [x,y] of floorEdge) ctx.lineTo(x*width/50,y*height/100);
-  ctx.lineTo(width*2,height);
-  ctx.lineTo(0,height);
-  ctx.clip();
-  ctx.filter=floorTints[floor];
-  ctx.drawImage(room,0,0,width*2,height);
+  if (floor) {
+    ctx.beginPath();
+    for (const [x,y] of floorEdge) ctx.lineTo(x*width/50,y*height/100);
+    ctx.lineTo(width*2,height);
+    ctx.lineTo(0,height);
+    ctx.clip();
+    ctx.filter=floorTints[floor];
+    ctx.drawImage(room,0,0,width*2,height);
+  }
   ctx.restore();
   ctx.shadowColor='#77331440';
   ctx.shadowBlur=10;
