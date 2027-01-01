@@ -1,10 +1,10 @@
 import { $ } from '../core/viewport.js';
 import { guideGift } from '../core/pet.js';
-import { furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
+import { visiblePieces, furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=4':'');
+export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=5':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag, followPan, pan=100;
 function scrollRoom(value) {
@@ -51,7 +51,7 @@ export function paintRoom(p,editing,preview) {
   view.innerHTML=`<div class="roomPan">
     <div class="roomWall wall${wall}"></div><div class="roomWall leftHalf wall${wall}"></div>
     <div class="roomFloor"><div class="roomWood floor${floor}"></div><div class="roomWood leftHalf floor${floor}"></div>
-      ${Object.entries(pieces).map(([id,pt])=>piece(id,pt)).join('')}
+      ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
   $('roomScroll').disabled=!!preview;
@@ -63,7 +63,7 @@ export function decorKeys(tab) {
     : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
 }
 export function roomPanel(p,tab,phase) {
-  const tabs={furniture:'Мебель',cozy:'Уют',lounge:'Зал',dream:'Сны',decor:'Декор',wall:'Обои',floor:'Пол'};
+  const tabs={furniture:'Мебель',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
     const free=guideGift(p,phase,{type:'decor',key:id});

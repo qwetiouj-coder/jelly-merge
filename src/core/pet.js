@@ -34,7 +34,7 @@ export function guideGift(p,phase,{type,key,index}) {
   if (type==='seed') return index===0 && !p.owned.includes('lessonSeed') &&
     (phase==='seed' || (phase==='care' && !p.seeds.some(Boolean)));
   if (type==='wear') return phase==='dress' && key==='hat' && index===1;
-  return type==='decor' && ({room:'rug',walls:'wall1',floor:'floor1'})[phase]===key;
+  return type==='decor' && ({room:'bed',walls:'wall1',floor:'floor1'})[phase]===key;
 }
 
 // Retire the preset rooms and credit each old purchase exactly once.
