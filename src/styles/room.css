@@ -3,12 +3,12 @@
 .roomScene{position:absolute;inset:0 0 0 -100%;pointer-events:none}
 .roomPaper,.roomBoards,.roomGrid,.roomFloor{position:absolute;inset:0;width:100%;height:100%}
 .roomPaper,.roomBoards,.roomIcon:is(.wallSample,.floorSample){
-  background:url(../../assets/room-cottage.webp) center/100% 100% no-repeat
+  background:var(--room-art) center/100% 100% no-repeat
 }
 .roomBoards,.roomGrid{clip-path:var(--floor-clip)}
 .roomGrid{opacity:.68}
 .roomFloor{isolation:isolate;container-type:size}
-#petSheet .roomCards .wallSample{background-size:230% auto;background-position:6% 6%}
+#petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
 .roomPiece{position:absolute;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
 .roomPiece.mirrored{transform:translate(-50%,-100%) scaleX(-1)}

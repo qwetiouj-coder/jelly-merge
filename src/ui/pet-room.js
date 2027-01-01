@@ -33,15 +33,16 @@ export function applyDecor({key,point}) {
 }
 
 // Coordinates of the baseboard in the two-screen panorama, in percent.
-export const floorEdge=[[0,60.4],[60.6,32.8],[100,55.6]];
-export const wallTints=['none','hue-rotate(-31deg) saturate(.9)','hue-rotate(-105deg) saturate(.65)'];
+export const floorEdge=[[0,54.4],[58.2,34.2],[59.2,35],[60.6,35.3],[62.6,34.6],[100,54.3]];
+export const roomArt=wall=>new URL(artPath(['cottage','rose','lilac'][wall])+'?v=2',document.baseURI).href;
 export const floorTints=['none','brightness(.67) saturate(.72)','saturate(.31) brightness(1.35)'];
 const floorClip=floorEdge.map(([x,y])=>x+'% '+y+'%').join(',')+',100% 100%,0 100%';
 
 // Map the saved depth onto the floor below the two sloping walls.
 function backEdge(x) {
   const u=(x+100)/2;
-  const [[a,b],[c,d]]=u<floorEdge[1][0]?floorEdge:floorEdge.slice(1);
+  const i=floorEdge.findIndex(([end],i)=>i>0 && end>=u);
+  const [a,b]=floorEdge[i-1], [c,d]=floorEdge[i];
   // Leave clearance for the feet at the far side of the mattress.
   return b+(d-b)*(u-a)/(c-a)+9;
 }
@@ -53,10 +54,10 @@ export function floorY(x,y) {
 function placementGrid() {
   let lines='';
   for(let i=-6;i<13;i++) {
-    lines+='M0 '+i*55+' l800 -243 M0 '+i*55+' l800 304 ';
+    lines+='M0 '+i*55+' l800 -187 M0 '+i*55+' l800 282 ';
   }
   return `<svg class="roomGrid" viewBox="0 0 800 533" preserveAspectRatio="none" aria-hidden="true">
-    <path d="${lines}" fill="none" stroke="#ffe8aa" stroke-width="2.5" stroke-dasharray="11 6"/>
+    <path d="${lines}" fill="none" stroke="#fff5c3" stroke-width="2.5" stroke-dasharray="11 6"/>
   </svg>`;
 }
 
@@ -77,9 +78,9 @@ export function paintRoom(p,editing,preview) {
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   view.className='customRoom';
   view.innerHTML=`<div class="roomPan">
-    <div class="roomScene" style="--floor-clip:polygon(${floorClip})">
-      <div class="roomPaper" style="filter:${wallTints[wall]}"></div>
-      <div class="roomBoards" style="filter:${floorTints[floor]}"></div>
+    <div class="roomScene" style="--floor-clip:polygon(${floorClip});--room-art:url(${roomArt(wall)})">
+      <div class="roomPaper"></div>
+      ${floor ? `<div class="roomBoards" style="filter:${floorTints[floor]}"></div>` : ''}
       ${editing && !preview ? placementGrid() : ''}
     </div>
     <div class="roomFloor">
@@ -108,7 +109,7 @@ export function roomPanel(p,tab,phase) {
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
-      `<i class="roomIcon ${tab}Sample" style="filter:${(tab==='wall'?wallTints:floorTints)[i]}"></i>`,draft[tab]===i));
+      `<i class="roomIcon ${tab}Sample" style="--room-art:url(${roomArt(tab==='wall'?i:0)});filter:${tab==='wall'?'none':floorTints[i]}"></i>`,draft[tab]===i));
   }
   return `<div class="roomHint">Нажми на предмет в комнате, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
