@@ -10,14 +10,14 @@ const directional=new Set(['pendulum','landscape','hangingShelf','cupboard']);
 export function artPath(id,flip=false) {
   const alternate=flip && directional.has(id) ? '-reverse' : '';
   if (id==='gardenTwin') id='gardenSeat';
-  return 'assets/room-'+id+alternate+'.webp'+(mounted(id)?'?v=14':Object.hasOwn(furniture,id)?'?v=13':'');
+  return 'assets/room-'+id+alternate+'.webp'+(mounted(id)?'?v=16':Object.hasOwn(furniture,id)?'?v=15':'');
 }
 export function projection(id,point) {
   if (!mounted(id)) return {mirror:point.flip,shear:0};
   const side=point.x<corner?-1:1;
   const mirror=!directional.has(id) && point.flip ? side>0 : side<0;
   // Only compensate the residual pitch: the sprites include the side planes.
-  const pitch={pendulum:.16,hangingShelf:.13,landscape:.2,cupboard:.21,wreath:point.flip ? .55 : .31};
+  const pitch={pendulum:.16,hangingShelf:.13,landscape:.2,cupboard:.21,wreath:.39,pupCabinet:point.flip ? .67 : .33,pupShelf:point.flip ? .66 : .34,jarsShelf:point.flip ? .71 : .29};
   return {mirror,shear:side*(pitch[id] ?? (point.flip ? .75 : .18))};
 }
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
