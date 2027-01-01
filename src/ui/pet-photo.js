@@ -1,9 +1,9 @@
 import { $ } from '../core/viewport.js';
 import { getPet, reduced } from '../core/storage.js';
-import { visiblePieces, furniture } from '../core/room.js';
+import { visiblePieces, mounted, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt, horizonAt } from './pet-room.js';
+import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt, roomCamera, wallShear } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -49,29 +49,37 @@ function surface(canvas) {
 
 async function compose(p) {
   const {wall,floor,pieces}=alignedRoom(p);
+  const camera=roomCamera(), unit=width/100;
   const list=visiblePieces(pieces).map(([id,pt])=>({
-    id,flip:pt.flip,x:(pt.x+100)*width/200,y:(horizonAt(height*200/width)+floorY(id,pt))*width/(height*200),w:furniture[id].width*width/200
+    id,flip:pt.flip,x:width/2+(pt.x-camera.x)*unit,
+    y:height/2+(floorY(id,pt)-camera.y)*unit,w:furniture[id].width*unit,
+    shear:mounted(id)?wallShear(pt.x):0
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
-    .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
+    .sort((a,b)=>Number(!!b.shear)-Number(!!a.shear)||a.y-b.y);
   const [pose,room,...objects]=await Promise.all([
     poseImage(p),loadImage(roomArt(wall)),
     ...list.map(a=>loadImage(artPath(a.id)))
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
   const ctx=surface(scene),fg=surface(actor);
-  drawRoomPlanes(ctx,room,floor,width,height);
+  ctx.fillStyle='#82c9ca';
+  ctx.fillRect(0,0,width,height);
+  ctx.save();
+  ctx.translate(width/2-camera.x*unit,height/2-camera.y*unit);
+  ctx.scale(unit,unit);
+  drawRoomPlanes(ctx,room,floor);
+  ctx.restore();
   ctx.shadowColor='#77331440';
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
   let balance=0;
-  list.forEach(({id,x,y,w,flip},i)=>{
-    const image=objects[i];
-    if (furniture[id].rug) w=Math.min(w,y*height*1.75);
-    const h=furniture[id].rug?w/1.75:w*image.height/image.width;
+  list.forEach(({x,y,w,flip,shear},i)=>{
+    const image=objects[i],h=w*image.height/image.width;
     ctx.save();
-    ctx.translate(x,y*height);
+    ctx.translate(x,y);
+    ctx.transform(1,shear,0,1,0,0);
     if (flip) ctx.scale(-1,1);
-    ctx.drawImage(image,-w/2,-h,w,h);
+    ctx.drawImage(image,-w/2,shear?-h/2:-h,w,h);
     ctx.restore();
     balance+=(x-width/2)*w*h;
   });

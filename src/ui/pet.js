@@ -120,7 +120,7 @@ function drawPanel() {
   $('petRoom').dataset.panel = panel;
   $('petRoom').classList.toggle('trying',!!pending);
   $('petDock').hidden = panel==='editor' || panel==='place';
-  paintRoom(p || initialLook,panel==='place',pending?.action.type==='decor'?pending.action:null);
+  paintRoom(p || initialLook,panel==='place',pending?.action.type==='decor'?pending.action:null,tab);
   for (const b of $('petDock').children) b.setAttribute('aria-pressed',String(b.dataset.panel===panel));
   sheet.hidden = !panel;
   if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds(),pending.verb,pending.action.type!=='row');
@@ -397,7 +397,7 @@ export function bindPet(navigate) {
       guideEvent(moved?'drag':'play');
       renderGuide(getPet(),panel,pending,tab);
     }
-  },exit:()=>{input.guardUntil=performance.now()+240;exit();},toast});
+  },toast});
   let start;
   document.addEventListener('pointerdown',e=>{
     if (canEnter() && e.isPrimary && e.button===0 && !homeInteracting()) {
@@ -430,7 +430,6 @@ export function bindPet(navigate) {
   document.addEventListener('wheel',e=>{
     if ($('petPhoto').open || Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;
     if (canEnter() && e.deltaX<0) enter();
-    else if (room() && panel!=='place' && e.deltaX>0) exit();
   });
   addEventListener('storage',()=>{
     if (room() && getPet() && panel!=='editor' && !$('petRoom').classList.contains('carrying')) drawPanel();

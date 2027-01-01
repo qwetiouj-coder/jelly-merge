@@ -1,6 +1,6 @@
 import { $ } from '../core/viewport.js';
 import { guideGift } from '../core/pet.js';
-import { visiblePieces, furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
+import { tiles, hooks, mounted, visiblePieces, furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
@@ -8,8 +8,9 @@ export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag;
 function placement(id) {
+  if (mounted(id)) return snap(id,camera.x,camera.y-12);
   const {x,y}=furniture[id];
-  return snap(id,x-50,y-5);
+  return snap(id,camera.x+x-50,camera.y+y-28);
 }
 export function openRoom(p) {
   draft=alignedRoom(p);
@@ -19,117 +20,169 @@ export function layoutAction() {
 }
 export function applyDecor({key,point}) {
   if (furniture[key]) {
-    if (point) draft.pieces[key]=point;
+    if (point) {
+      draft.pieces[key]=point;
+      reveal(key,point);
+    }
     else if (draft.pieces[key]) delete draft.pieces[key];
-    else draft.pieces[key]={...placement(key),flip:false};
+    else {
+      draft.pieces[key]={...placement(key),flip:false};
+      reveal(key,draft.pieces[key]);
+    }
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
 
-// The full room is 200 units wide. A unit is half a percent of view width.
+// Orthographic coordinates, 100 units to one screen width. The floor is a
+// complete diamond with a narrow timber margin beyond the playable area.
 const halfW=20, halfH=10, corner=20, slope=halfH/halfW;
 const wallLine=x=>Math.abs(x-corner)*slope;
+export const wallShear=x=>x<corner?-.5:.5;
 export const roomArt=wall=>new URL(artPath(['cottage','rose','lilac'][wall])+'?v=2',document.baseURI).href;
 const floorTints=['none','brightness(.67) saturate(.72)','saturate(.31) brightness(1.35)'];
+const camera={x:10,y:22};
+let section;
+export const roomCamera=()=>({...camera});
+function panTo(x,y) {
+  const view=$('petView'), world=view.firstElementChild;
+  if (!world || !view.clientWidth) return;
+  const half=50*view.clientHeight/view.clientWidth;
+  camera.x=clamp(x,-104,124);
+  // At the left and right ends there is less room to pan vertically.
+  const ceiling=wallLine(camera.x)-88+half;
+  const base=177-Math.abs(camera.x-10)*.5-half;
+  const mid=(ceiling+base)/2;
+  camera.y=clamp(y,Math.min(mid,ceiling),Math.max(mid,base));
+  world.style.transform=`translate3d(${-camera.x}%,${-camera.y}%,0)`;
+}
+function reveal(id,point) {
+  const y=mounted(id)?floorY(id,point):point.y-13;
+  if (Math.abs(point.x-camera.x)>38 || Math.abs(y-camera.y)>Math.min(49,44*$('petView').clientHeight/$('petView').clientWidth))
+    panTo(point.x,y);
+}
 
-// The source panorama was painted with different vanishing angles on either
-// side. Map its three planes independently, leaving the bed sprites untouched.
-export const horizonAt=h=>h-150-clamp(.45*h-114,0,18);
-export function drawRoomPlanes(ctx,image,floor,width,height) {
-  const scale=width/200;
-  const horizon=horizonAt(height/scale);
-  ctx.save();
-  ctx.scale(scale,scale);
-  ctx.translate(100+corner,horizon);
-  // Source coordinates normalized to 800 x 533, with the corner at (484,177).
-  const sx=120/484, sxRight=80/316;
-  const left=.232, right=.352;
-  for (const side of [-1,1]) {
-    const k=side<0?sx:sxRight;
-    const shear=side*(k*slope-.25*(side<0?left:right));
-    ctx.save();
+// The same painter is used by the room and the photo. The caller supplies
+// the camera transform so the scene only needs repainting on finish changes.
+export function drawRoomPlanes(ctx,image,floor) {
+  const path=points=>{
     ctx.beginPath();
-    ctx.rect(side<0?-120:-.1,-horizon,side<0?120.1:80.1,horizon+150);
+    for(const [x,y] of points) ctx.lineTo(x,y);
+  };
+  function face(color,...points) {
+    path(points);
+    ctx.closePath();
+    ctx.fillStyle=color;
+    ctx.fill();
+  }
+  function line(color,w,...points) {
+    path(points);
+    ctx.strokeStyle=color;
+    ctx.lineWidth=w;
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.lineJoin=ctx.lineCap='round';
+  // The wall panels follow the original painted skirting. Extend only
+  // window-free portions of the wallpaper to the ends of the room.
+  for (const side of [-1,1]) {
+    const left=side<0, end=left?-146:166, k=left ? .31 : .40;
+    const base=wallLine(end);
+    ctx.save();
+    path([[20,-76],[end,base-76],[end,base+1],[20,5]]);
     ctx.clip();
-    ctx.transform(k,shear,0,.25,0,0);
-    // Continue the upper edge of the wallpaper on tall screens.
-    ctx.drawImage(image,0,0,image.width,12,-484,-1176,800,1000);
+    ctx.translate(20,0);
+    ctx.transform(k,side*(k*.5-.34*(left ? .232 : .352)),0,.34,0,0);
+    ctx.drawImage(image,0,0,image.width,15,-484,-400,800,224);
+    ctx.drawImage(image,-484,-177,800,533);
+    // Reflect a slice of the same panel and match its baseboard height.
+    const edge=left?-484:316;
+    ctx.translate(edge,Math.abs(edge)*(left ? .232 : .352));
+    ctx.transform(-1,-side*2*(left ? .232 : .352),0,1,0,0);
+    ctx.translate(-edge,-Math.abs(edge)*(left ? .232 : .352));
+    ctx.beginPath();
+    ctx.rect(left?edge:edge-101,-400,101,800);
+    ctx.clip();
+    ctx.drawImage(image,0,0,image.width,15,-484,-400,800,224);
     ctx.drawImage(image,-484,-177,800,533);
     ctx.restore();
+    // Raised timber caps and side posts.
+    const cap=[[20,-76],[end,base-76],[end,base+1]];
+    line('#934730',5,...cap);
+    line('#d7824e',4,...cap);
+    line('#ffcb82',1.25,[20,-77],[end,base-77],[end,base]);
   }
-  ctx.beginPath();
-  ctx.moveTo(-120,60);
-  ctx.lineTo(-4.5,2.25);
-  ctx.quadraticCurveTo(0,4,4.5,2.25);
-  ctx.lineTo(80,40);
-  ctx.lineTo(80,500);
-  ctx.lineTo(-120,500);
+  const left=[-146,83],front=[0,156],right=[166,73];
+  face('#83402e',left,front,[0,164],[-146,91]);
+  face('#a04b32',right,front,[0,164],[166,81]);
+  for (const [dy,color,w] of [[4,'#c36a42',4],[2,'#ee9d59',1.5],[7,'#723832',1.4]])
+    line(color,w,[-146,83+dy],[0,156+dy],[166,73+dy]);
+  ctx.save();
+  path([left,[15,2.5],[20,3.8],[25,2.5],right,front]);
   ctx.clip();
-  const sy=.25*2*slope/(left+right);
-  ctx.transform(.25,.25*slope-right*sy,0,sy,0,0);
+  // Map both directions of the painted floor to the diamond's axes.
+  ctx.translate(20,0);
+  ctx.transform(.39,-.0125,.20,.69,0,0);
   ctx.filter=floorTints[floor];
-  // Continue the same grain across the bottom without a mirrored seam.
-  const cut=437;
-  ctx.drawImage(image,0,0,image.width,image.height*cut/533,-480,-177,800,cut);
-  ctx.drawImage(image,0,image.height*(cut-1)/533,image.width,image.height*(534-cut)/533,
-    -480,cut-178,800,97+Math.max(0,(height/scale-horizon+9)/sy-356));
+  ctx.drawImage(image,-484,-177,800,533);
+  ctx.restore();
+  line('#ae5635',1.6,left,front,right);
+  line('#ffd18a',.9,[-146,82],[0,155],[166,72]);
   ctx.restore();
 }
 
-// Reuse the background between drags and menu changes.
 const backdrop=document.createElement('canvas');
 backdrop.className='roomScene';
 backdrop.setAttribute('aria-hidden','true');
 const paper=new Image();
 let drawn='', finishIndex=0;
 function refreshBackdrop() {
-  const view=backdrop.parentElement;
-  if (!view || !view.clientWidth || !paper.complete || !paper.naturalWidth) return;
-  const density=Math.min(2,devicePixelRatio,900/view.clientWidth);
-  const w=Math.round(view.clientWidth*density), h=Math.round(view.clientHeight*density);
-  const key=[paper.src,finishIndex,w,h].join('|');
-  if (key===drawn || !w || !h) return;
-  backdrop.width=w;
-  backdrop.height=h;
-  drawRoomPlanes(backdrop.getContext('2d'),paper,finishIndex,w,h);
+  const world=backdrop.parentElement;
+  if (!world || !world.clientWidth) return;
+  panTo(camera.x,camera.y);
+  if (!paper.complete || !paper.naturalWidth) return;
+  const scale=Math.min(9,world.clientWidth*Math.min(devicePixelRatio,2)/100);
+  const key=[paper.src,finishIndex,scale].join('|');
+  if (key===drawn) return;
+  backdrop.width=Math.round(330*scale);
+  backdrop.height=Math.round(255*scale);
+  const ctx=backdrop.getContext('2d');
+  ctx.scale(backdrop.width/330,backdrop.height/255);
+  ctx.translate(155,83);
+  drawRoomPlanes(ctx,paper,finishIndex);
   drawn=key;
 }
 paper.onload=refreshBackdrop;
 const roomResize=new ResizeObserver(refreshBackdrop);
 
-const cells=[];
-for (let row=0; row<13; row++) {
-  const cy=15+row*halfH;
-  for (let x=-80+(1-row%2)*halfW; x<=80; x+=2*halfW) {
-    if (cy-halfH<wallLine(x)+4) continue;
-    cells.push({x,y:cy+5,cy});
-  }
-}
-function onGrid(pt) {
-  return cells.some(c=>c.x===pt.x && c.y===pt.y);
+const cells=tiles.map(c=>({...c,cy:c.y-5}));
+const sockets=hooks.map(c=>({...c,cy:wallLine(c.x)-c.y}));
+const targets=id=>mounted(id)?sockets:cells;
+function onGrid(id,pt) {
+  return targets(id).some(c=>c.x===pt.x && c.y===pt.y);
 }
 
 function snap(id,x,cy,pieces=draft.pieces) {
-  const occupied=visiblePieces(pieces).filter(([key])=>key!==id);
+  const occupied=visiblePieces(pieces).filter(([key])=>key!==id && mounted(key)===mounted(id));
   let nearest, best=Infinity;
-  for (const c of cells) {
+  for (const c of targets(id)) {
     if (occupied.some(([,pt])=>pt.x===c.x && pt.y===c.y)) continue;
     const dx=x-c.x, dy=cy-c.cy;
-    const inside=Math.abs(dx)/halfW+Math.abs(dy)/halfH<=1;
+    const inside=mounted(id)
+      ? Math.abs(dx)<14 && Math.abs(dy-wallShear(c.x)*dx)<13
+      : Math.abs(dx)/halfW+Math.abs(dy)/halfH<=1;
     const distance=dx*dx+dy*dy+(inside?0:1e5);
     if (distance<best) { best=distance; nearest=c; }
   }
   return {x:nearest.x,y:nearest.y};
 }
 
-// Older saves measured depth from the skirting board in percent. Match each
-// one to a free cell once, prioritizing beds already in a valid cell.
+// Keep valid positions and fit older rectangular layouts into free tiles.
 export function alignedRoom(p) {
   const room=roomDraft(p);
   const old=visiblePieces(room.pieces);
   for (const [id] of old) delete room.pieces[id];
-  old.sort(([,a],[,b])=>Number(onGrid(b))-Number(onGrid(a)));
+  old.sort(([a,p],[b,q])=>Number(onGrid(b,q))-Number(onGrid(a,p)));
   for (const [id,pt] of old) {
-    const cy=onGrid(pt)?pt.y-5:wallLine(pt.x)+10+(80-wallLine(pt.x))*pt.y/100;
+    const cy=mounted(id)?wallLine(pt.x)-pt.y:pt.y-5;
     room.pieces[id]={...snap(id,pt.x,cy,room.pieces),flip:!!pt.flip};
   }
   return room;
@@ -158,18 +211,20 @@ function gridMarkup() {
 const grid=gridMarkup();
 
 // Each anchor is the distance from the centre of the feet to the sprite bottom.
-const footOffset=id=>furniture[id].foot;
-export const floorY=(id,point)=>point.y-5+footOffset(id);
+const footOffset=id=>furniture[id].foot || 0;
+export const floorY=(id,point)=>mounted(id)?wallLine(point.x)-point.y:point.y-5+footOffset(id);
+const slotStyle=(x,cy)=>`left:${x}%;top:${cy}%;--slope:${wallShear(x)}`;
+const wallGuides=sockets.map(({x,cy})=>`<i class="hook" style="${slotStyle(x,cy)}"></i>`).join('');
 
 function piece(id,point) {
   const {name,width,rug}=furniture[id];
   const foot=floorY(id,point);
-  const depth=rug?1:Math.round(foot*10)+2;
-  return `<img draggable="false" alt="${name}" class="roomPiece${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
-    style="width:${width}%;left:${point.x}%;top:${foot}%;--depth:${foot}cqh;z-index:${depth}">`;
+  const depth=mounted(id)?1:rug?2:Math.round(foot*10)+2;
+  return `<img draggable="false" alt="${name}" class="roomPiece${mounted(id)?' hanging':''}${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
+    style="width:${width}%;${slotStyle(point.x,foot)};--depth:${foot}cqh;z-index:${depth}">`;
 }
 
-export function paintRoom(p,editing,preview) {
+export function paintRoom(p,editing,preview,tab) {
   const view=$('petView');
   const plan=editing ? draft : alignedRoom(p);
   const {key,point}=preview || {};
@@ -177,20 +232,27 @@ export function paintRoom(p,editing,preview) {
   if (key && furniture[key]) pieces[key]=point || pieces[key] || placement(key);
   const wall=key?.startsWith('wall')?+key.at(-1):plan.wall;
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
-  view.className='customRoom';
+  const next=editing?tab:'';
+  const hanging=next==='hanging';
+  view.className='customRoom'+(hanging?' showHooks':'');
   view.innerHTML=`<div class="roomPan">
     <div class="roomFloor">
-      ${editing && !preview ? grid : ''}
+      ${editing && !preview ? grid+wallGuides : ''}
       ${editing && !preview ? '<i class="roomCell" hidden aria-hidden="true"></i>' : ''}
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
-      <i class="roomTarget"></i>
-    </div></div>`;
+    </div></div><i class="roomTarget"></i>`;
   view.firstElementChild.prepend(backdrop);
   finishIndex=floor;
   if (paper.src!==roomArt(wall)) paper.src=roomArt(wall);
   roomResize.observe(view);
   refreshBackdrop();
-
+  if (hanging && section!==next) {
+    const nearest=sockets.reduce((a,b)=>Math.abs(a.x-camera.x)<Math.abs(b.x-camera.x)?a:b);
+    panTo(clamp(camera.x,nearest.x-30,nearest.x+30),wallLine(nearest.x)-28);
+  }
+  if (!hanging && section==='hanging' && editing) panTo(camera.x,wallLine(camera.x)+28);
+  section=next;
+  if (preview && furniture[key]) reveal(key,pieces[key]);
 }
 
 export function decorKeys(tab) {
@@ -198,7 +260,7 @@ export function decorKeys(tab) {
     : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
 }
 export function roomPanel(p,tab,phase) {
-  const tabs={furniture:'Кровати',cozy:'Мебель',wall:'Обои',floor:'Пол'};
+  const tabs={furniture:'Кровати',cozy:'Мебель',hanging:'На стену',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
     const free=guideGift(p,phase,{type:'decor',key:id});
@@ -213,7 +275,7 @@ export function roomPanel(p,tab,phase) {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
       `<i class="roomIcon ${tab}Sample" style="--room-art:url(${roomArt(tab==='wall'?i:0)});filter:${tab==='wall'?'none':floorTints[i]}"></i>`,draft[tab]===i));
   }
-  return `<div class="roomHint">Перетащи на клетку · Нажми, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
+  return `<div class="roomHint">${tab==='hanging'?'Перетащи на стену · Нажми, чтобы отразить':'Свайп — обзор · Перетащи вещь или нажми, чтобы отразить'}</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
     <div class="petCards roomCards">${cards.join('')}</div>`;
 }
@@ -222,7 +284,23 @@ export function roomPanel(p,tab,phase) {
 // to the profile. Dropping back in the drawer puts an owned item away.
 export function bindRoom(drop,refresh) {
 
-  const host=$('petRoom');
+  const host=$('petRoom'),view=$('petView');
+  let swipe;
+  host.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.button!==0 || drag || host.classList.contains('trying')) return;
+    if (!['','place'].includes(host.dataset.panel)) return;
+    if (e.target!==host && !view.contains(e.target)) return;
+    if (e.target.closest('[data-piece]')) return;
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,unit:100/view.clientWidth};
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener('pointermove',e=>{
+    if (swipe?.id!==e.pointerId) return;
+    panTo(swipe.cx+(swipe.x-e.clientX)*swipe.unit,swipe.cy+(swipe.y-e.clientY)*swipe.unit);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) host.addEventListener(type,e=>{
+    if (swipe?.id===e.pointerId) swipe=null;
+  });
   host.addEventListener('pointerdown',e=>{
     if (host.dataset.panel!=='place' || host.classList.contains('trying') || !e.isPrimary || e.button!==0) return;
     const source=e.target.closest('[data-piece],[data-decor]');
@@ -232,7 +310,7 @@ export function bindRoom(drop,refresh) {
     const placed=!!source.dataset.piece;
     const b=source.getBoundingClientRect();
     drag={id,placed,pointer:e.pointerId,x:e.clientX,y:e.clientY,
-      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?b.bottom-e.clientY:0};
+      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?(mounted(id)?b.top+b.height/2:b.bottom)-e.clientY:0};
     source.setPointerCapture(e.pointerId);
   });
   function move(e) {
@@ -242,14 +320,15 @@ export function bindRoom(drop,refresh) {
     if (!d.ghost) {
       if (Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) return;
       d.bounds=host.querySelector('.roomFloor').getBoundingClientRect();
-      d.left=d.bounds.left-d.bounds.width;
+      d.view=view.getBoundingClientRect();
+      view.classList.toggle('showHooks',mounted(d.id));
       d.bottom=$('petSheet').getBoundingClientRect().top;
       d.highlight=host.querySelector('.roomCell');
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
       if (d.original) d.original.style.visibility='hidden';
       d.ghost=document.createElement('img');
       d.ghost.src=artPath(d.id);
-      d.ghost.className='roomGhost';
+      d.ghost.className=mounted(d.id)?'roomGhost hanging':'roomGhost';
       d.ghost.classList.toggle('mirrored',!!draft.pieces[d.id]?.flip);
       if (item.rug) d.ghost.classList.add('floorRug');
       d.ghost.dataset.piece=d.id;
@@ -261,19 +340,43 @@ export function bindRoom(drop,refresh) {
     d.clientX=e.clientX;
     d.clientY=e.clientY;
     positionGhost(d);
+    if (!d.frame && e.type==='pointermove') {
+      d.last=performance.now();
+      d.frame=requestAnimationFrame(t=>edgePan(d,t));
+    }
+  }
+  function edgePan(d,t) {
+    if (drag!==d) return;
+    d.frame=0;
+    const {left,right,top}=d.view;
+    if (d.clientY>=d.bottom || d.clientY<top || d.clientX<left || d.clientX>right) return;
+    const dx=d.clientX<left+22?-1:d.clientX>right-22?1:0;
+    const dy=d.clientY<top+32?-1:d.clientY>d.bottom-24?1:0;
+    if (!dx && !dy) return;
+    const step=Math.min(40,t-d.last)*.085;
+    d.last=t;
+    panTo(camera.x+dx*step,camera.y+dy*step);
+    positionGhost(d);
+    d.frame=requestAnimationFrame(t=>edgePan(d,t));
   }
   function positionGhost(d) {
-    const b=d.bounds, local=d.clientX-d.left;
-    const x=clamp(100*(local+d.dx)/b.width-100,-100,100);
-    const cy=100*(d.clientY+d.dy-b.top)/b.height-(d.placed?footOffset(d.id):0);
-    d.inside=d.clientY<d.bottom && d.clientY>b.top+wallLine(x)*b.height/100-b.width*.42 && local>=0 && local<=2*b.width;
+    const b=d.bounds,unit=b.width/100;
+    const originX=d.view.left+d.view.width/2-camera.x*unit;
+    const originY=d.view.top+d.view.height/2-camera.y*unit;
+    const x=(d.clientX+d.dx-originX)/unit;
+    const cy=(d.clientY+d.dy-originY)/unit-(d.placed?footOffset(d.id):0);
+    const hanging=mounted(d.id);
+    d.inside=d.clientY<d.bottom && d.clientY>=d.view.top && d.clientX>=d.view.left && d.clientX<=d.view.right;
     d.point={...snap(d.id,x,cy),flip:!!draft.pieces[d.id]?.flip};
     const foot=floorY(d.id,d.point);
     d.highlight.hidden=!d.inside;
-    d.highlight.style.cssText=`left:${d.point.x}%;top:${foot-footOffset(d.id)}%;width:${2*halfW}%;height:${2*halfH}%`;
-    const left=d.inside?d.left+(d.point.x+100)*b.width/100:d.clientX;
-    const top=d.inside?b.top+foot*b.height/100:d.clientY;
-    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(var(--facing,1))`;
+    d.highlight.classList.toggle('hook',hanging);
+    d.highlight.style.cssText=slotStyle(d.point.x,foot-footOffset(d.id));
+    const left=d.inside?originX+d.point.x*unit:d.clientX;
+    const top=d.inside?originY+foot*unit:d.clientY;
+    d.ghost.style.left=left+'px';
+    d.ghost.style.top=top+'px';
+    d.ghost.style.setProperty('--slope',wallShear(d.point.x));
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
   function finish(e) {
@@ -281,6 +384,7 @@ export function bindRoom(drop,refresh) {
     if (e?.type==='pointerup') move(e);
     const d=drag;
     drag=null;
+    if (d.frame) cancelAnimationFrame(d.frame);
 
     if (!d.ghost) {
       const current=draft.pieces[d.id];
@@ -293,6 +397,7 @@ export function bindRoom(drop,refresh) {
       return;
     }
     d.ghost.remove();
+    view.classList.toggle('showHooks',section==='hanging');
     d.highlight.hidden=true;
     host.classList.remove('carrying');
     if (d.original) d.original.style.visibility='';
@@ -304,5 +409,12 @@ export function bindRoom(drop,refresh) {
   }
   host.addEventListener('pointermove',move);
   for (const type of ['pointerup','pointercancel','lostpointercapture']) host.addEventListener(type,finish);
-  addEventListener('blur',()=>finish());
+  host.addEventListener('wheel',e=>{
+    if (!['','place'].includes(host.dataset.panel) || host.classList.contains('trying') ||
+        e.target.closest('#petSheet,#petDock') || e.ctrlKey) return;
+    e.preventDefault();
+    const scale=e.deltaMode?4:100/view.clientWidth;
+    panTo(camera.x+(e.shiftKey?e.deltaY:e.deltaX)*scale,camera.y+(e.shiftKey?0:e.deltaY)*scale);
+  },{passive:false});
+  addEventListener('blur',()=>{swipe=null;finish();});
 }
