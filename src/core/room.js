@@ -1,10 +1,10 @@
-// Floor coordinates are percentages of one screen. The left half spans -100 to 0. The y coordinate
-// marks the foot of a piece so depth ordering survives changes in aspect ratio.
+// x is in screen-width units (-100 to 100). y encodes the grid row.
+// foot is the offset from the tile centre to the bottom of the painted feet.
 export const furniture = {
-  bed:      {name:'Лесная',  cost:8,  width:34, x:24, y:58},
-  daisyBed: {name:'Ромашка', cost:8,  width:34, x:72, y:36},
-  moonBed:  {name:'Лунная', cost:10, width:34, x:25, y:28},
-  berryBed: {name:'Ягодка', cost:10, width:34, x:71, y:74},
+  bed:      {name:'Лесная',  cost:8,  width:31, foot:7.8, x:20, y:60},
+  daisyBed: {name:'Ромашка', cost:8,  width:31, foot:7.7, x:60, y:40},
+  moonBed:  {name:'Лунная', cost:10, width:31, foot:7.3, x:20, y:30},
+  berryBed: {name:'Ягодка', cost:10, width:31, foot:7.5, x:60, y:80},
 };
 
 // Old placements stay in saves while the corresponding art is retired.

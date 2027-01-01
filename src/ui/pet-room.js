@@ -17,17 +17,10 @@ function scrollRoom(value) {
 function placement(id) {
   const {x,y}=furniture[id];
   const worldX=x+pan-100;
-  return snap(id,worldX,floorY(worldX,y)-footOffset);
+  return snap(id,worldX,y-5);
 }
 export function openRoom(p) {
-  draft=roomDraft(p);
-  // Only the editable copy is aligned. Cancel leaves the saved layout untouched.
-  const old=visiblePieces(draft.pieces);
-  for (const [id] of old) delete draft.pieces[id];
-  old.sort(([,a],[,b])=>Number(onGrid(b))-Number(onGrid(a)));
-  for (const [id,pt] of old) {
-    draft.pieces[id]={...snap(id,pt.x,floorY(pt.x,pt.y)-footOffset,false),flip:!!pt.flip};
-  }
+  draft=alignedRoom(p);
 }
 export function layoutAction() {
   return {type:'layout',room:draft,index:0};
@@ -40,74 +33,144 @@ export function applyDecor({key,point}) {
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
 
-// Coordinates of the baseboard in the two-screen panorama, in percent.
-export const floorEdge=[[0,54.4],[58.2,34.2],[59.2,35],[60.6,35.3],[62.6,34.6],[100,54.3]];
+// The board spans two screens. One unit in either direction is 1% of the
+// viewport width. Keep the floor, selection, sprites and photo on this scale.
+const halfW=20, halfH=10, corner=20, slope=halfH/halfW;
+const wallLine=x=>Math.abs(x-corner)*slope;
 export const roomArt=wall=>new URL(artPath(['cottage','rose','lilac'][wall])+'?v=2',document.baseURI).href;
-export const floorTints=['none','brightness(.67) saturate(.72)','saturate(.31) brightness(1.35)'];
-const floorClip=floorEdge.map(([x,y])=>x+'% '+y+'%').join(',')+',100% 100%,0 100%';
+const floorTints=['none','brightness(.67) saturate(.72)','saturate(.31) brightness(1.35)'];
 
-// Map the saved depth onto the floor below the two sloping walls.
-function backEdge(x) {
-  const u=(x+100)/2;
-  const i=floorEdge.findIndex(([end],i)=>i>0 && end>=u);
-  const [a,b]=floorEdge[i-1], [c,d]=floorEdge[i];
-  // Leave clearance for the feet at the far side of the mattress.
-  return b+(d-b)*(u-a)/(c-a)+9;
-}
-export function floorY(x,y) {
-  const back=backEdge(x);
-  return back+(100-back)*y/100;
+// The source panorama was painted with different vanishing angles on either
+// side. Map its three planes independently, leaving the bed sprites untouched.
+export function drawRoomPlanes(ctx,image,floor,width,height,pan=0) {
+  const scale=width/100;
+  const horizon=height/scale-100-Math.max(0,height/scale*.4-56);
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(100+corner-pan,horizon);
+  // Source coordinates normalized to 800 x 533, with the corner at (484,177).
+  const sx=120/484, sxRight=80/316;
+  const left=.232, right=.352;
+  for (const side of [-1,1]) {
+    const k=side<0?sx:sxRight;
+    const shear=side*(k*slope-.25*(side<0?left:right));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(side<0?-120:-.1,-horizon,side<0?120.1:80.1,horizon+100);
+    ctx.clip();
+    ctx.transform(k,shear,0,.25,0,0);
+    // Continue the upper edge of the wallpaper on tall screens.
+    ctx.drawImage(image,0,0,image.width,2,-484,-1176,800,1000);
+    ctx.drawImage(image,-484,-177,800,533);
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-120,60);
+  ctx.lineTo(-4.5,2.25);
+  ctx.quadraticCurveTo(0,4,4.5,2.25);
+  ctx.lineTo(80,40);
+  ctx.lineTo(80,160);
+  ctx.lineTo(-120,160);
+  ctx.clip();
+  const sy=.25*2*slope/(left+right);
+  ctx.transform(.25,.25*slope-right*sy,0,sy,0,0);
+  ctx.filter=floorTints[floor];
+  ctx.drawImage(image,-480,-177,800,533);
+  ctx.restore();
 }
 
-// Grid centres use screen-width units horizontally and floor-height units vertically.
-// The sprite's bottom edge sits a little above the lower tip of its diamond.
-const halfW=20, halfH=8, footOffset=6.5;
+// Reuse the background between drags and menu changes. Panning moves the
+// canvas together with the grid and never requires a redraw.
+const backdrop=document.createElement('canvas');
+backdrop.className='roomScene';
+backdrop.setAttribute('aria-hidden','true');
+const paper=new Image();
+let drawn='', finishIndex=0;
+function refreshBackdrop() {
+  const view=backdrop.parentElement;
+  if (!view || !view.clientWidth || !paper.complete || !paper.naturalWidth) return;
+  const density=Math.min(2,devicePixelRatio,900/view.clientWidth);
+  const w=Math.round(view.clientWidth*density), h=Math.round(view.clientHeight*density);
+  const key=[paper.src,finishIndex,w,h].join('|');
+  if (key===drawn || !w || !h) return;
+  backdrop.width=w*2;
+  backdrop.height=h;
+  drawRoomPlanes(backdrop.getContext('2d'),paper,finishIndex,w,h);
+  drawn=key;
+}
+paper.onload=refreshBackdrop;
+const roomResize=new ResizeObserver(refreshBackdrop);
+
 const cells=[];
-for (let row=0; row<7; row++) {
-  const cy=86-row*halfH;
-  for (let x=-80+(row%2)*halfW; x<=80; x+=2*halfW) {
-    const back=backEdge(x);
-    const y=100*(cy+footOffset-back)/(100-back);
-    if (cy-halfH<back-9 || y<16 || y>95) continue;
-    cells.push({x,y,cy});
+for (let row=1; row<8; row++) {
+  const cy=15+row*halfH;
+  for (let x=-80+(1-row%2)*halfW; x<=80; x+=2*halfW) {
+    if (cy-halfH<wallLine(x)+4) continue;
+    cells.push({x,y:cy+5,cy});
   }
 }
 function onGrid(pt) {
-  return cells.some(c=>c.x===pt.x && Math.abs(c.y-pt.y)<.001);
+  return cells.some(c=>c.x===pt.x && c.y===pt.y);
 }
-function snap(id,x,cy,preferVisible=true,aspect=1.28) {
-  const occupied=visiblePieces(draft.pieces).filter(([key])=>key!==id);
+
+function snap(id,x,cy,preferVisible=true,pieces=draft.pieces) {
+  const occupied=visiblePieces(pieces).filter(([key])=>key!==id);
   let nearest, best=Infinity;
   for (const c of cells) {
-    if (occupied.some(([,pt])=>pt.x===c.x && Math.abs(pt.y-c.y)<.001)) continue;
+    if (occupied.some(([,pt])=>pt.x===c.x && pt.y===c.y)) continue;
     const screenX=c.x+100-pan;
-    const offscreen=preferVisible && (screenX<halfW || screenX>100-halfW);
-    // Honour the diamond under the pointer before comparing nearby free cells.
+    const offscreen=preferVisible && (screenX<10 || screenX>90);
     const dx=x-c.x, dy=cy-c.cy;
     const inside=Math.abs(dx)/halfW+Math.abs(dy)/halfH<=1;
-    const distance=dx*dx+(dy*aspect)**2+(inside?0:1e5)+(offscreen?1e6:0);
+    const distance=dx*dx+dy*dy+(inside?0:1e5)+(offscreen?1e6:0);
     if (distance<best) { best=distance; nearest=c; }
   }
   return {x:nearest.x,y:nearest.y};
 }
+
+// Older saves measured depth from the skirting board in percent. Match each
+// one to a free cell once, prioritizing beds already in a valid cell.
+export function alignedRoom(p) {
+  const room=roomDraft(p);
+  const old=visiblePieces(room.pieces);
+  for (const [id] of old) delete room.pieces[id];
+  old.sort(([,a],[,b])=>Number(onGrid(b))-Number(onGrid(a)));
+  for (const [id,pt] of old) {
+    const cy=onGrid(pt)?pt.y-5:wallLine(pt.x)+10+(80-wallLine(pt.x))*pt.y/100;
+    room.pieces[id]={...snap(id,pt.x,cy,false,room.pieces),flip:!!pt.flip};
+  }
+  return room;
+}
+
 function gridMarkup() {
-  const edges=new Set();
+  // Join shared edges into uninterrupted lines with a single dash rhythm.
+  const lines=new Map();
   for (const {x,cy} of cells) {
-    const cx=x+100;
-    for (const side of [-1,1]) for (const end of [-1,1]) {
-      const left=side<0 ? [cx-halfW,cy] : [cx,cy+end*halfH];
-      const right=side<0 ? [cx,cy+end*halfH] : [cx+halfW,cy];
-      edges.add(`M${left}L${right}`);
+    for (const sign of [-1,1]) for (const side of [-1,1]) {
+      const m=sign*slope, b=cy+side*halfH-m*x;
+      const key=m+':'+b;
+      const end=x-side*sign*halfW;
+      const line=lines.get(key) || {m,b,lo:x,hi:x};
+      line.lo=Math.min(line.lo,end);
+      line.hi=Math.max(line.hi,end);
+      lines.set(key,line);
     }
   }
-  return `<svg class="roomGrid" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
-    <path d="${[...edges].join('')}" fill="none" stroke="#fff5c3" stroke-width=".48" stroke-dasharray="2.85 1.45"/>
+  const path=[...lines.values()].map(({m,b,lo,hi})=>
+    `M${lo+100},${m*lo+b}L${hi+100},${m*hi+b}`).join('');
+  return `<svg class="roomGrid" viewBox="0 0 200 100" aria-hidden="true">
+    <path d="${path}" fill="none" stroke="#fff9d6" stroke-width=".44" stroke-linecap="round" stroke-dasharray="2.4 1.327" stroke-dashoffset="1.2"/>
   </svg>`;
 }
+const grid=gridMarkup();
+
+// Each anchor is the distance from the centre of the feet to the sprite bottom.
+const footOffset=id=>furniture[id].foot;
+export const floorY=(id,point)=>point.y-5+footOffset(id);
 
 function piece(id,point) {
   const {name,width,rug}=furniture[id];
-  const foot=floorY(point.x,point.y);
+  const foot=floorY(id,point);
   const depth=rug?1:Math.round(foot*10)+2;
   return `<img draggable="false" alt="${name}" class="roomPiece${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
     style="width:${width}%;left:${point.x}%;top:${foot}%;--depth:${foot}cqh;z-index:${depth}">`;
@@ -115,7 +178,7 @@ function piece(id,point) {
 
 export function paintRoom(p,editing,preview) {
   const view=$('petView');
-  const plan=editing ? draft : roomDraft(p);
+  const plan=editing ? draft : alignedRoom(p);
   const {key,point}=preview || {};
   const pieces={...plan.pieces};
   if (key && furniture[key]) pieces[key]=point || pieces[key] || placement(key);
@@ -123,16 +186,17 @@ export function paintRoom(p,editing,preview) {
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   view.className='customRoom';
   view.innerHTML=`<div class="roomPan">
-    <div class="roomScene" style="--floor-clip:polygon(${floorClip});--room-art:url(${roomArt(wall)})">
-      <div class="roomPaper"></div>
-      ${floor ? `<div class="roomBoards" style="filter:${floorTints[floor]}"></div>` : ''}
-      ${editing && !preview ? gridMarkup() : ''}
-    </div>
     <div class="roomFloor">
+      ${editing && !preview ? grid : ''}
       ${editing && !preview ? '<i class="roomCell" hidden aria-hidden="true"></i>' : ''}
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
+  view.firstElementChild.prepend(backdrop);
+  finishIndex=floor;
+  if (paper.src!==roomArt(wall)) paper.src=roomArt(wall);
+  roomResize.observe(view);
+  refreshBackdrop();
   $('roomScroll').disabled=!!preview;
   scrollRoom(pan);
 }
@@ -244,12 +308,12 @@ export function bindRoom(drop,refresh,onPan) {
   function positionGhost(d) {
     const b=d.bounds, local=d.clientX-d.left;
     const x=clamp(100*(local+d.dx)/b.width+pan-100,-100,100);
-    const cy=100*(d.clientY+d.dy-b.top)/b.height-(d.placed?footOffset:0);
-    d.inside=d.clientY<b.bottom && d.clientY>b.top+backEdge(x)*b.height/100-b.width*.42 && local>=0 && local<=b.width;
-    d.point={...snap(d.id,x,cy,true,b.height/b.width),flip:!!draft.pieces[d.id]?.flip};
-    const foot=floorY(d.point.x,d.point.y);
+    const cy=100*(d.clientY+d.dy-b.top)/b.height-(d.placed?footOffset(d.id):0);
+    d.inside=d.clientY<b.bottom && d.clientY>b.top+wallLine(x)*b.height/100-b.width*.42 && local>=0 && local<=b.width;
+    d.point={...snap(d.id,x,cy),flip:!!draft.pieces[d.id]?.flip};
+    const foot=floorY(d.id,d.point);
     d.highlight.hidden=!d.inside;
-    d.highlight.style.cssText=`left:${d.point.x}%;top:${foot-footOffset}%;width:${2*halfW}%;height:${2*halfH}%`;
+    d.highlight.style.cssText=`left:${d.point.x}%;top:${foot-footOffset(d.id)}%;width:${2*halfW}%;height:${2*halfH}%`;
     const left=d.inside?d.left+(d.point.x+100-pan)*b.width/100:d.clientX;
     const top=d.inside?b.top+foot*b.height/100:d.clientY;
     d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(var(--facing,1))`;

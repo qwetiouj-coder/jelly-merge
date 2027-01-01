@@ -1,9 +1,9 @@
 import { $ } from '../core/viewport.js';
 import { getPet, reduced } from '../core/storage.js';
-import { visiblePieces, roomDraft, furniture } from '../core/room.js';
+import { visiblePieces, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, floorY, floorEdge, roomArt, floorTints } from './pet-room.js';
+import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -48,9 +48,9 @@ function surface(canvas) {
 }
 
 async function compose(p,pan) {
-  const {wall,floor,pieces}=roomDraft(p);
+  const {wall,floor,pieces}=alignedRoom(p);
   const list=visiblePieces(pieces).map(([id,pt])=>({
-    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:floorY(pt.x,pt.y)/100,w:furniture[id].width*width/100
+    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:1+(floorY(id,pt)-100)*width/(height*100),w:furniture[id].width*width/100
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
   const [pose,room,...objects]=await Promise.all([
@@ -59,20 +59,7 @@ async function compose(p,pan) {
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
   const ctx=surface(scene),fg=surface(actor);
-  const shift=Math.round(pan*width/100);
-  ctx.save();
-  ctx.translate(-shift,0);
-  ctx.drawImage(room,0,0,width*2,height);
-  if (floor) {
-    ctx.beginPath();
-    for (const [x,y] of floorEdge) ctx.lineTo(x*width/50,y*height/100);
-    ctx.lineTo(width*2,height);
-    ctx.lineTo(0,height);
-    ctx.clip();
-    ctx.filter=floorTints[floor];
-    ctx.drawImage(room,0,0,width*2,height);
-  }
-  ctx.restore();
+  drawRoomPlanes(ctx,room,floor,width,height,pan);
   ctx.shadowColor='#77331440';
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
