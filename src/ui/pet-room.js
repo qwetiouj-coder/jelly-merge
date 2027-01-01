@@ -4,7 +4,7 @@ import { visiblePieces, furniture, finishes, roomDraft, ownsRoomItem } from '../
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=10':'');
+export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=11':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag, followPan, pan=100;
 function scrollRoom(value) {
@@ -51,6 +51,30 @@ export function floorY(x,y) {
   return back+(100-back)*y/100;
 }
 
+// Keep posts vertical while aligning both rails with the room's two floor axes.
+// The panorama spans two screens. Mirroring interchanges which rail follows each axis.
+const rise=187/533/2, fall=282/533/2;
+export function roomProjection(id,flip,aspect) {
+  const sign=flip?-1:1;
+  const rails=furniture[id].rails;
+  if (!rails) return [sign,0,0,1,0,0];
+  const [long,short]=rails;
+  const scale=aspect*(rise+fall)/(long+short);
+  const shear=aspect*(flip?rise:fall)-long*scale;
+  return [sign,shear,0,scale,0,0];
+}
+
+function alignPieces(view,w,h) {
+  if (!w || !h) return;
+  for (const img of view.querySelectorAll('.roomPiece')) {
+    const matrix=roomProjection(img.dataset.piece,img.classList.contains('mirrored'),h/w);
+    img.style.setProperty('--projection',`matrix(${matrix})`);
+  }
+}
+const roomResize=new ResizeObserver(entries=>{
+  for (const {target,contentRect:r} of entries) alignPieces(target,r.width,r.height);
+});
+
 function placementGrid() {
   let lines='';
   for(let i=-6;i<13;i++) {
@@ -63,9 +87,10 @@ function placementGrid() {
 
 function piece(id,point) {
   const {name,width,rug}=furniture[id];
-  const depth=rug?1:Math.round(point.y)+2;
+  const foot=floorY(point.x,point.y);
+  const depth=rug?1:Math.round(foot*10)+2;
   return `<img draggable="false" alt="${name}" class="roomPiece${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
-    style="width:${width}%;left:${point.x}%;top:${floorY(point.x,point.y)}%;--depth:${floorY(point.x,point.y)}cqh;z-index:${depth}">`;
+    style="width:${width}%;left:${point.x}%;top:${foot}%;--depth:${foot}cqh;z-index:${depth}">`;
 }
 
 export function paintRoom(p,editing,preview) {
@@ -87,6 +112,8 @@ export function paintRoom(p,editing,preview) {
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
+  roomResize.observe(view);
+  alignPieces(view,view.clientWidth,view.clientHeight);
   $('roomScroll').disabled=!!preview;
   scrollRoom(pan);
 }
@@ -146,8 +173,10 @@ export function bindRoom(drop,refresh,onPan) {
     e.preventDefault();
     const placed=!!source.dataset.piece;
     const b=source.getBoundingClientRect();
+    const floor=placed && source.offsetParent.getBoundingClientRect();
+    const foot=placed && floor.top+floor.height*parseFloat(source.style.top)/100;
     drag={id,placed,pointer:e.pointerId,x:e.clientX,y:e.clientY,
-      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?b.bottom-e.clientY:0};
+      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?foot-e.clientY:0};
     source.setPointerCapture(e.pointerId);
   });
   function panAtEdge(d,now) {
@@ -195,7 +224,8 @@ export function bindRoom(drop,refresh,onPan) {
     d.inside=e.clientY<b.bottom && e.clientY>b.top+back*b.height/100-b.width*.42 && local>=0 && local<=b.width;
     const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
     const top=d.inside?b.top+floorY(x,y)*b.height/100:e.clientY;
-    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(${d.point.flip?-1:1})`;
+    const matrix=roomProjection(d.id,d.point.flip,b.height/b.width);
+    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) matrix(${matrix})`;
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
   function finish(e) {

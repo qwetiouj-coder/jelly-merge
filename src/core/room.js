@@ -1,13 +1,17 @@
 // Floor coordinates are percentages of one screen. The left half spans -100 to 0. The y coordinate
 // marks the foot of a piece so depth ordering survives changes in aspect ratio.
 export const furniture = {
-  bed:   {name:'Кровать', cost:8, width:34, x:24, y:58},
+  // Rail slopes measured in each sprite, from the front post to its two neighbours.
+  bed:      {name:'Лесная',  cost:8,  width:34, x:24, y:58, rails:[.58,.51]},
+  daisyBed: {name:'Ромашка', cost:8,  width:34, x:72, y:36, rails:[.58,.48]},
+  moonBed:  {name:'Лунная', cost:10, width:34, x:25, y:28, rails:[.55,.45]},
+  berryBed: {name:'Ягодка', cost:10, width:34, x:71, y:74, rails:[.61,.47]},
 };
 
 // Old placements stay in saves while the corresponding art is retired.
 const legacyWidths = {
   stand:24, rug:58, chair:34, shelf:32, plant:21, sofa:49, piano:39, clock:19,
-  aquarium:24, lamp:21, moonBed:40, roseSofa:50, cloudRug:58, kitten:26,
+  aquarium:24, lamp:21, roseSofa:50, cloudRug:58, kitten:26,
 };
 export const visiblePieces = pieces =>
   Object.entries(pieces).filter(([id])=>Object.hasOwn(furniture,id));
