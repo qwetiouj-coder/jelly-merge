@@ -16,10 +16,18 @@ function scrollRoom(value) {
 }
 function placement(id) {
   const {x,y}=furniture[id];
-  return {x:x+pan-100,y};
+  const worldX=x+pan-100;
+  return snap(id,worldX,floorY(worldX,y)-footOffset);
 }
 export function openRoom(p) {
   draft=roomDraft(p);
+  // Only the editable copy is aligned. Cancel leaves the saved layout untouched.
+  const old=visiblePieces(draft.pieces);
+  for (const [id] of old) delete draft.pieces[id];
+  old.sort(([,a],[,b])=>Number(onGrid(b))-Number(onGrid(a)));
+  for (const [id,pt] of old) {
+    draft.pieces[id]={...snap(id,pt.x,floorY(pt.x,pt.y)-footOffset,false),flip:!!pt.flip};
+  }
 }
 export function layoutAction() {
   return {type:'layout',room:draft,index:0};
@@ -28,7 +36,7 @@ export function applyDecor({key,point}) {
   if (furniture[key]) {
     if (point) draft.pieces[key]=point;
     else if (draft.pieces[key]) delete draft.pieces[key];
-    else draft.pieces[key]=placement(key);
+    else draft.pieces[key]={...placement(key),flip:false};
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
 
@@ -49,6 +57,52 @@ function backEdge(x) {
 export function floorY(x,y) {
   const back=backEdge(x);
   return back+(100-back)*y/100;
+}
+
+// Grid centres use screen-width units horizontally and floor-height units vertically.
+// The sprite's bottom edge sits a little above the lower tip of its diamond.
+const halfW=20, halfH=8, footOffset=6.5;
+const cells=[];
+for (let row=0; row<7; row++) {
+  const cy=86-row*halfH;
+  for (let x=-80+(row%2)*halfW; x<=80; x+=2*halfW) {
+    const back=backEdge(x);
+    const y=100*(cy+footOffset-back)/(100-back);
+    if (cy-halfH<back-9 || y<16 || y>95) continue;
+    cells.push({x,y,cy});
+  }
+}
+function onGrid(pt) {
+  return cells.some(c=>c.x===pt.x && Math.abs(c.y-pt.y)<.001);
+}
+function snap(id,x,cy,preferVisible=true,aspect=1.28) {
+  const occupied=visiblePieces(draft.pieces).filter(([key])=>key!==id);
+  let nearest, best=Infinity;
+  for (const c of cells) {
+    if (occupied.some(([,pt])=>pt.x===c.x && Math.abs(pt.y-c.y)<.001)) continue;
+    const screenX=c.x+100-pan;
+    const offscreen=preferVisible && (screenX<halfW || screenX>100-halfW);
+    // Honour the diamond under the pointer before comparing nearby free cells.
+    const dx=x-c.x, dy=cy-c.cy;
+    const inside=Math.abs(dx)/halfW+Math.abs(dy)/halfH<=1;
+    const distance=dx*dx+(dy*aspect)**2+(inside?0:1e5)+(offscreen?1e6:0);
+    if (distance<best) { best=distance; nearest=c; }
+  }
+  return {x:nearest.x,y:nearest.y};
+}
+function gridMarkup() {
+  const edges=new Set();
+  for (const {x,cy} of cells) {
+    const cx=x+100;
+    for (const side of [-1,1]) for (const end of [-1,1]) {
+      const left=side<0 ? [cx-halfW,cy] : [cx,cy+end*halfH];
+      const right=side<0 ? [cx,cy+end*halfH] : [cx+halfW,cy];
+      edges.add(`M${left}L${right}`);
+    }
+  }
+  return `<svg class="roomGrid" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${[...edges].join('')}" fill="none" stroke="#fff5c3" stroke-width=".48" stroke-dasharray="2.85 1.45"/>
+  </svg>`;
 }
 
 function piece(id,point) {
@@ -72,9 +126,10 @@ export function paintRoom(p,editing,preview) {
     <div class="roomScene" style="--floor-clip:polygon(${floorClip});--room-art:url(${roomArt(wall)})">
       <div class="roomPaper"></div>
       ${floor ? `<div class="roomBoards" style="filter:${floorTints[floor]}"></div>` : ''}
-      ${editing && !preview ? '<div class="roomGrid" aria-hidden="true"></div>' : ''}
+      ${editing && !preview ? gridMarkup() : ''}
     </div>
     <div class="roomFloor">
+      ${editing && !preview ? '<i class="roomCell" hidden aria-hidden="true"></i>' : ''}
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
@@ -102,7 +157,7 @@ export function roomPanel(p,tab,phase) {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
       `<i class="roomIcon ${tab}Sample" style="--room-art:url(${roomArt(tab==='wall'?i:0)});filter:${tab==='wall'?'none':floorTints[i]}"></i>`,draft[tab]===i));
   }
-  return `<div class="roomHint">Нажми на предмет в комнате, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
+  return `<div class="roomHint">Перетащи на клетку · Нажми, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
     <div class="petCards roomCards">${cards.join('')}</div>`;
 }
@@ -146,8 +201,10 @@ export function bindRoom(drop,refresh,onPan) {
     const previous=pan;
     scrollRoom(pan+d.direction*Math.min(40,now-d.lastTime)*.095);
     d.lastTime=now;
-    if (pan!==previous) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
-    else d.direction=0;
+    if (pan!==previous) {
+      positionGhost(d);
+      d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
+    } else d.direction=0;
   }
   function move(e) {
     if (drag?.pointer!==e.pointerId) return;
@@ -157,6 +214,7 @@ export function bindRoom(drop,refresh,onPan) {
       if (Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) return;
       d.bounds=host.querySelector('.roomFloor').getBoundingClientRect();
       d.left=$('petView').getBoundingClientRect().left;
+      d.highlight=host.querySelector('.roomCell');
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
       if (d.original) d.original.style.visibility='hidden';
       d.ghost=document.createElement('img');
@@ -170,7 +228,7 @@ export function bindRoom(drop,refresh,onPan) {
       host.classList.add('carrying');
       petSound('drag');
     }
-    const b=d.bounds, edge=item.width/2;
+    const b=d.bounds;
     const local=e.clientX-d.left;
     const direction=e.clientY>=b.bottom?0:local<24?-1:local>b.width-24?1:0;
     if (e.type==='pointermove' && direction!==d.direction) {
@@ -179,14 +237,21 @@ export function bindRoom(drop,refresh,onPan) {
       d.lastTime=performance.now();
       if (direction) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
     }
-    const x=clamp(100*(local+d.dx)/b.width+pan-100,edge-100,100-edge);
-    const back=backEdge(x);
-    const y=clamp((100*(e.clientY+d.dy-b.top)/b.height-back)*100/(100-back),item.rug?54:16,95);
-    d.point={x,y,flip:!!draft.pieces[d.id]?.flip};
-    if (item.rug) d.ghost.style.setProperty('--depth',y*b.height/100+'px');
-    d.inside=e.clientY<b.bottom && e.clientY>b.top+back*b.height/100-b.width*.42 && local>=0 && local<=b.width;
-    const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
-    const top=d.inside?b.top+floorY(x,y)*b.height/100:e.clientY;
+    d.clientX=e.clientX;
+    d.clientY=e.clientY;
+    positionGhost(d);
+  }
+  function positionGhost(d) {
+    const b=d.bounds, local=d.clientX-d.left;
+    const x=clamp(100*(local+d.dx)/b.width+pan-100,-100,100);
+    const cy=100*(d.clientY+d.dy-b.top)/b.height-(d.placed?footOffset:0);
+    d.inside=d.clientY<b.bottom && d.clientY>b.top+backEdge(x)*b.height/100-b.width*.42 && local>=0 && local<=b.width;
+    d.point={...snap(d.id,x,cy,true,b.height/b.width),flip:!!draft.pieces[d.id]?.flip};
+    const foot=floorY(d.point.x,d.point.y);
+    d.highlight.hidden=!d.inside;
+    d.highlight.style.cssText=`left:${d.point.x}%;top:${foot-footOffset}%;width:${2*halfW}%;height:${2*halfH}%`;
+    const left=d.inside?d.left+(d.point.x+100-pan)*b.width/100:d.clientX;
+    const top=d.inside?b.top+foot*b.height/100:d.clientY;
     d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(var(--facing,1))`;
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
@@ -207,6 +272,7 @@ export function bindRoom(drop,refresh,onPan) {
       return;
     }
     d.ghost.remove();
+    d.highlight.hidden=true;
     host.classList.remove('carrying');
     if (d.original) d.original.style.visibility='';
     if (e?.type==='pointerup' && (d.inside || (d.placed && e.clientY>=d.bounds.bottom))) {
