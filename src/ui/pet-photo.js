@@ -50,9 +50,9 @@ function surface(canvas) {
 async function compose(p,pan) {
   const {wall,floor,pieces}=roomDraft(p);
   const list=Object.entries(pieces).map(([id,pt])=>({
-    id,x:(pt.x+100-pan)*width/100,y:pt.y/100,w:furniture[id].width*width/100
+    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:pt.y/100,w:furniture[id].width*width/100
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
-    .sort((a,b)=>(a.id==='rug'?0:a.y)-(b.id==='rug'?0:b.y));
+    .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
   const [pose,paper,wood,...objects]=await Promise.all([
     poseImage(p),loadImage(artPath(wall===1?'peach':'sky')),loadImage(artPath('oak')),
     ...list.map(a=>loadImage(artPath(a.id)))
@@ -76,11 +76,15 @@ async function compose(p,pan) {
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
   let balance=0;
-  list.forEach(({id,x,y,w},i)=>{
+  list.forEach(({id,x,y,w,flip},i)=>{
     const image=objects[i];
-    if (id==='rug') w=Math.min(w,y*floorH*1.75);
-    const h=id==='rug'?w/1.75:w*image.height/image.width;
-    ctx.drawImage(image,x-w/2,seam+y*floorH-h,w,h);
+    if (furniture[id].rug) w=Math.min(w,y*floorH*1.75);
+    const h=furniture[id].rug?w/1.75:w*image.height/image.width;
+    ctx.save();
+    ctx.translate(x,seam+y*floorH);
+    if (flip) ctx.scale(-1,1);
+    ctx.drawImage(image,-w/2,-h,w,h);
+    ctx.restore();
     balance+=(x-width/2)*w*h;
   });
   // Lean in from the emptier corner to leave more of the decor in view.
