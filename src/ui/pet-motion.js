@@ -81,7 +81,7 @@ export function eat(tile, start) {
 }
 
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
-let held, frame, carry, swipe, drift, winkNext = false;
+let held, frame, carry, swipe, winkNext = false;
 function lookAt(dx,dy) {
   if (reduced.matches) return;
   const el=$('petActor');
@@ -121,7 +121,6 @@ function clearCarry() {
 }
 export function resetPosition() {
   cancelAnimationFrame(frame);
-  drift=null;
   flight?.cancel();
   clearCarry();
   expression();
@@ -196,56 +195,13 @@ function step(now) {
 }
 
 const axis=(pos,min,max)=>({pos,goal:pos,v:0,min,max});
-// A pan gives the pet a short impulse in screen space. Its resting point
-// belongs to the player, so neither the slider nor the swipe overwrites it.
-export function followRoom(delta) {
-  if (reduced.matches || held || carry || layout!=='') return;
-  const el=$('petActor');
-  if (!drift) {
-    const room=$('petRoom').getBoundingClientRect(),r=el.getBoundingClientRect();
-    const margin=r.width*.41, x=r.left+r.width/2-room.left;
-    drift={last:performance.now(),size:r.width,
-      x:axis(0,Math.min(0,margin-x),Math.max(0,room.width-margin-x)),
-      y:axis(0,Math.min(0,room.top+room.height*.12+margin-r.top-r.height/2),0)};
-    el.style.animationPlayState='paused';
-    frame=requestAnimationFrame(fly);
-  }
-  const {x,y,size}=drift;
-  x.v=clamp(x.v+delta*size*.14,-size*4,size*4);
-  y.v=clamp(y.v-Math.abs(delta)*size*.06,-size*2,size*2);
-}
-function fly(now) {
-  if (!drift) return;
-  const {x,y,size,last}=drift;
-  const el=$('petActor');
-  if ($('petRoom').hidden || reduced.matches) return resetPosition();
-  for(let left=clamp((now-last)/1000,0,.045); left>0; left-=.008) {
-    spring(x,Math.min(left,.008),66,10);
-    spring(y,Math.min(left,.008),86,12);
-  }
-  drift.last=now;
-  const lean=clamp(x.v/size*5,-14,14);
-  const k=1+Math.min(.13,Math.abs(x.v)/size*.05);
-  lookAt(x.v*.024,y.v*.018);
-  el.style.setProperty('--hem-tilt',-lean*.15+'deg');
-  el.style.transform=`translate(${x.pos}px,${y.pos}px) rotate(${lean}deg) scale(${k},${1/k})`;
-  if (Math.hypot(x.pos,y.pos,x.v*.1,y.v*.1)<.45) {
-    drift=null;
-    releaseGaze();
-    el.style.removeProperty('animation-play-state');
-    el.style.removeProperty('transform');
-    el.style.removeProperty('--hem-tilt');
-    return;
-  }
-  frame=requestAnimationFrame(fly);
-}
 function pickUp(e) {
   const el=$('petActor');
   const prev=el.getBoundingClientRect();
   resetPosition();
   el.style.animationPlayState='paused';
   const room=$('petRoom').getBoundingClientRect(), r=el.getBoundingClientRect();
-  const floor=($('petSheet').hidden?$('roomScroll'):$('petSheet')).getBoundingClientRect().top;
+  const floor=($('petSheet').hidden?$('petDock'):$('petSheet')).getBoundingClientRect().top;
   const cx=r.x+r.width/2-room.x, cy=r.y+r.height/2-room.y;
   const half=r.width/2;
   const upper=Math.min(room.height*.11+half,floor-room.top-half,cy);
@@ -360,7 +316,7 @@ export function bindTouch({drop,exit,toast,play}) {
       box.setPointerCapture(e.pointerId);
       aim(e);
     } else if (el.contains(e.target)) pickUp(e);
-    else if ($('roomScroll').value==='100' && !e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+    else if (!e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
   };
   box.onpointermove=e=>{
     if (carry?.id===e.pointerId) return aim(e);

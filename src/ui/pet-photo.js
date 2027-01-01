@@ -3,7 +3,7 @@ import { getPet, reduced } from '../core/storage.js';
 import { visiblePieces, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt } from './pet-room.js';
+import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt, horizonAt } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -47,10 +47,10 @@ function surface(canvas) {
   return canvas.getContext('2d');
 }
 
-async function compose(p,pan) {
+async function compose(p) {
   const {wall,floor,pieces}=alignedRoom(p);
   const list=visiblePieces(pieces).map(([id,pt])=>({
-    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:1+(floorY(id,pt)-100)*width/(height*100),w:furniture[id].width*width/100
+    id,flip:pt.flip,x:(pt.x+100)*width/200,y:(horizonAt(height*200/width)+floorY(id,pt))*width/(height*200),w:furniture[id].width*width/200
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
   const [pose,room,...objects]=await Promise.all([
@@ -59,7 +59,7 @@ async function compose(p,pan) {
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
   const ctx=surface(scene),fg=surface(actor);
-  drawRoomPlanes(ctx,room,floor,width,height,pan);
+  drawRoomPlanes(ctx,room,floor,width,height);
   ctx.shadowColor='#77331440';
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
@@ -147,7 +147,7 @@ export function bindPhoto() {
     title.textContent='Улыбаемся!';
     try {
       const p=getPet();
-      const {scene,paint}=await compose(p,+$('roomScroll').value);
+      const {scene,paint}=await compose(p);
       if (token!==generation || !dialog.open) return;
       surface($('photoScene')).drawImage(scene,0,0);
       const front=surface($('photoPose'));
