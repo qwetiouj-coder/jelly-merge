@@ -13,7 +13,7 @@ export const visiblePieces = pieces =>
   Object.entries(pieces).filter(([id])=>Object.hasOwn(furniture,id));
 
 export const finishes = {
-  wall:[['Ромашки',0],['Сердечки',5],['Сирень',5]],
+  wall:[['Ромашки',0],['Румянец',5],['Сирень',5]],
   floor:[['Медовый дуб',0],['Орех',4],['Светлый ясень',4]],
 };
 export function roomCost(id) {
