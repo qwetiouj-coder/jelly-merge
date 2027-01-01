@@ -139,14 +139,7 @@ function drawPanel() {
   else sheet.replaceChildren();
   if (pending?.action.type==='decor') {
     const item=furniture[pending.action.key];
-    if (item?.description) {
-      const title=sheet.querySelector('strong');
-      title.textContent=item.title;
-      const details=document.createElement('p');
-      details.className='roomDescription';
-      details.textContent=item.description;
-      title.after(details);
-    }
+    if (item?.title) sheet.querySelector('strong').textContent=item.title;
   }
   const catalog=sheet.querySelector('.petCatalog');
   if (catalog) catalog.scrollTop=scroll;
