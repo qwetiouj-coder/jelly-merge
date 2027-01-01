@@ -43,7 +43,8 @@
   font:1000 5.2cqw/1 Nunito,sans-serif;
 }
 #quickSettings label+label{border-top:.33cqw solid #af89e466;box-shadow:inset 0 .38cqw #fff8}
-#quickSettings svg{width:8cqw;overflow:visible;color:#9750d7;filter:drop-shadow(0 .45cqw white)}
+#quickSettings svg{width:8cqw;overflow:visible;fill:url(#violetGlass);filter:drop-shadow(0 .48cqw #61249e) drop-shadow(0 .42cqw white)}
+#quickSettings .shine{fill:none;stroke:#ffffffbd;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #quickSettings input{
   appearance:none;display:grid;align-items:center;margin:0 0 0 auto;cursor:pointer;
   width:20cqw;height:10cqw;padding:0 1cqw;background:#a792bf;border-radius:6cqw;
@@ -59,6 +60,10 @@
 #runActions{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;margin-top:3.5cqw}
 #runActions button{margin:0;min-height:13.6cqw;font-size:4.15cqw}
 #runActions #mainMenu{font-size:3.85cqw}
+#runActions #resumePlay{
+  grid-column:1/-1;height:16cqw;font-size:5.5cqw;border-radius:5cqw;margin-bottom:1cqw;
+}
+#resumePlay svg{width:7cqw;filter:drop-shadow(0 .55cqw #168327)}
 #runActions #advance{grid-column:1/-1;font-size:5cqw;height:15cqw}
 #over[data-state=pause] #mainMenu{--light:#fff650;--face:#ffb318;--foot:#ff8412;--edge:#bf4907;--ink:#87360a}
 #over[data-state=pause] #rb{--light:#57ebff;--face:#25c9ff;--foot:#078dfe;--edge:#085ab2;--ink:#08467c}

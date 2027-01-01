@@ -11,10 +11,10 @@
     <link rel="stylesheet" href="src/styles/controls.css?v=a3733645374d" />
     <link rel="stylesheet" href="src/styles/special.css?v=372004aa9581" />
     <link rel="stylesheet" href="src/styles/menus.css?v=ad41af89a482" />
-    <link rel="stylesheet" href="src/styles/results.css?v=765d27059540" />
+    <link rel="stylesheet" href="src/styles/results.css?v=24de60098af9" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=b77c16f7dd6f" />
     <link rel="stylesheet" href="src/styles/shop.css?v=356d1739cfdb" />
-    <link rel="stylesheet" href="src/styles/pet.css?v=a63fa4918940" />
+    <link rel="stylesheet" href="src/styles/pet.css?v=b0408442eab4" />
     <link rel="stylesheet" href="src/styles/room.css?v=ff1ef28be4a6" />
   </head>
   <body>
@@ -228,19 +228,34 @@
           <div id="runName"></div>
           <div id="quickSettings">
             <label>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 10Q15 7 18 7L39 3Q42 3 42 6V31a8 7 0 1 1-6-7V14l-15 3v19a8 7 0 1 1-6-7Z"/></svg>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <defs>
+                  <linearGradient id="violetGlass" x2="0" y2="1">
+                    <stop stop-color="#df9aff"/><stop offset=".42" stop-color="#b35af6"/>
+                    <stop offset="1" stop-color="#7934d4"/>
+                  </linearGradient>
+                </defs>
+                <path d="M14 11Q14 7 18 6L38 2Q43 1 43 6V31a9 8 -18 1 1-7-8V15l-15 3v18a9 8 -18 1 1-7-8Z"/>
+                <path class="shine" d="M18 11l20-4M7 34q2-3 6-2m16-3q2-3 5-2"/>
+              </svg>
               Музыка<input type="checkbox" role="switch" id="quickMusic">
             </label>
             <label>
               <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M4 20q0-4 4-4h6L24 7q3-2 3 2v30q0 4-3 2l-10-9H8q-4 0-4-4Z"/>
-                <path d="M33 17q6 7 0 14m6-21q12 14 0 28" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path d="M3 19q0-4 5-4h5L24 6q4-3 4 3v30q0 6-5 2l-10-9H8q-5 0-5-5Z"/>
+                <path d="M34 17q6 7 0 14m6-21q12 14 0 28" stroke="url(#violetGlass)" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path class="shine" d="M7 22v-3h6m4-2 7-6"/>
               </svg>
               Звуки<input type="checkbox" role="switch" id="quickEffects">
             </label>
             <label>
-              <svg viewBox="0 0 48 48" aria-hidden="true" stroke="currentColor" stroke-width="4" stroke-linecap="round">
-                <g transform="rotate(-12 24 24)" fill="none"><rect x="13" y="6" width="22" height="36" rx="4"/><path d="M22 35h4M7 16v16M1 21v6m40-11v16m6-11v6"/></g>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <g transform="rotate(-12 24 24)">
+                  <rect x="11" y="4" width="26" height="40" rx="6"/>
+                  <rect x="15" y="9" width="18" height="25" rx="3" fill="#efe2ff"/>
+                  <path class="shine" d="M18 21l8-9m-3 10 5-6m-6 23h4"/>
+                  <path d="M6 17v14M1 21v6m41-10v14m5-10v6" stroke="url(#violetGlass)" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
               </svg>
               Вибрация<input type="checkbox" role="switch" id="quickVibration">
             </label>
@@ -268,6 +283,11 @@
             </details>
           </div>
           <div id="runActions">
+            <button id="resumePlay" class="primary" hidden>
+              <span><svg viewBox="0 0 40 40" aria-hidden="true">
+                <path d="M7 7Q7 1 13 4L35 17Q39 20 35 23L13 36Q7 39 7 33Z"/>
+              </svg>Продолжить</span>
+            </button>
             <button id="advance" class="primary"><span>Дальше</span></button>
             <button id="mainMenu"><span>В меню</span></button>
             <button id="rb"><span>Заново</span></button>
@@ -448,7 +468,7 @@
           "./src/core/room.js": "./src/core/room.js?v=72893a1790a1",
           "./src/core/rules.js": "./src/core/rules.js?v=18a8f63ad18e",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
-          "./src/core/stars.js": "./src/core/stars.js?v=45cebfb8267b",
+          "./src/core/stars.js": "./src/core/stars.js?v=0a9a40e8b347",
           "./src/core/state.js": "./src/core/state.js?v=1b10b498a376",
           "./src/core/storage.js": "./src/core/storage.js?v=75ca2917483d",
           "./src/core/tasks.js": "./src/core/tasks.js?v=631ea6e8385d",
@@ -522,7 +542,7 @@
           "./src/ui/pet-photo.js": "./src/ui/pet-photo.js?v=da140fe5dc18",
           "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=56311be6ff6b",
           "./src/ui/pet.js": "./src/ui/pet.js?v=5ca16518b446",
-          "./src/ui/results.js": "./src/ui/results.js?v=043be2c2a6f1",
+          "./src/ui/results.js": "./src/ui/results.js?v=5c03114711d2",
           "./src/ui/shop.js": "./src/ui/shop.js?v=660f42ec6167",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=a0d177daf0be",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",

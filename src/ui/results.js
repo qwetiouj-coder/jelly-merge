@@ -36,7 +36,7 @@ export function bindResults() {
   $('pause').onclick = () => {
     show(false);
   };
-  $('resume').onclick = () => {
+  $('resumePlay').onclick = $('resume').onclick = () => {
     session.paused = false;
     soundScene();
     closeDialog();
@@ -168,9 +168,9 @@ export function show(end) {
   main.inert = true;
   $('over').style.display = 'flex';
   $('over').querySelector('.dialog-frame').scrollTop = 0;
-  $('resume').hidden = end;
+  $('resumePlay').hidden = $('resume').hidden = end;
   $('rb').classList.toggle('primary', end && !session.won);
-  $(end ? 'rb' : 'resume').focus({ preventScroll: true });
+  $(end ? 'rb' : 'resumePlay').focus({ preventScroll: true });
 }
 
 export function finish(result) {
