@@ -3,7 +3,7 @@ import { getPet, reduced } from '../core/storage.js';
 import { visiblePieces, roomDraft, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, roomProjection, floorY, floorEdge, roomArt, floorTints } from './pet-room.js';
+import { artPath, floorY, floorEdge, roomArt, floorTints } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -83,7 +83,7 @@ async function compose(p,pan) {
     const h=furniture[id].rug?w/1.75:w*image.height/image.width;
     ctx.save();
     ctx.translate(x,y*height);
-    ctx.transform(...roomProjection(id,flip,height/width));
+    if (flip) ctx.scale(-1,1);
     ctx.drawImage(image,-w/2,-h,w,h);
     ctx.restore();
     balance+=(x-width/2)*w*h;

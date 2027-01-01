@@ -6,12 +6,16 @@
   background:var(--room-art) center/100% 100% no-repeat
 }
 .roomBoards,.roomGrid{clip-path:var(--floor-clip)}
-.roomGrid{opacity:.68}
+/* The guide uses the same fixed angle as the painted furniture on any screen. */
+.roomGrid{
+  opacity:.64;
+  background:center bottom / 20% auto repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='84' viewBox='0 0 160 84'%3E%3Cpath d='M0 0L160 84M0 84L160 0' stroke='%23fff5c3' stroke-width='2.5' stroke-dasharray='11 7'/%3E%3C/svg%3E")
+}
 .roomFloor{isolation:isolate;container-type:size}
 #petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
-.roomPiece{position:absolute;transform:translate(-50%,-100%) var(--projection,scale(1));pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
-.roomPiece,.roomGhost{transform-origin:50% 100%}
+.roomPiece{position:absolute;transform:translate(-50%,-100%) scaleX(var(--facing,1));pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
+.roomPiece.mirrored,.roomGhost.mirrored{--facing:-1}
 /* Keep the entire rug on the floor, including in the shorter editor. */
 :is(.roomPiece,.roomGhost).floorRug{--ratio:1.75;aspect-ratio:var(--ratio);max-width:calc(var(--depth)*var(--ratio))}
 .roomPiece.floorRug{filter:drop-shadow(0 .6cqw .65cqw #77331438)}

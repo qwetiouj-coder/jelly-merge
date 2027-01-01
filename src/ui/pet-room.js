@@ -51,40 +51,6 @@ export function floorY(x,y) {
   return back+(100-back)*y/100;
 }
 
-// Keep posts vertical while aligning both rails with the room's two floor axes.
-// The panorama spans two screens. Mirroring interchanges which rail follows each axis.
-const rise=187/533/2, fall=282/533/2;
-export function roomProjection(id,flip,aspect) {
-  const sign=flip?-1:1;
-  const rails=furniture[id].rails;
-  if (!rails) return [sign,0,0,1,0,0];
-  const [long,short]=rails;
-  const scale=aspect*(rise+fall)/(long+short);
-  const shear=aspect*(flip?rise:fall)-long*scale;
-  return [sign,shear,0,scale,0,0];
-}
-
-function alignPieces(view,w,h) {
-  if (!w || !h) return;
-  for (const img of view.querySelectorAll('.roomPiece')) {
-    const matrix=roomProjection(img.dataset.piece,img.classList.contains('mirrored'),h/w);
-    img.style.setProperty('--projection',`matrix(${matrix})`);
-  }
-}
-const roomResize=new ResizeObserver(entries=>{
-  for (const {target,contentRect:r} of entries) alignPieces(target,r.width,r.height);
-});
-
-function placementGrid() {
-  let lines='';
-  for(let i=-6;i<13;i++) {
-    lines+='M0 '+i*55+' l800 -187 M0 '+i*55+' l800 282 ';
-  }
-  return `<svg class="roomGrid" viewBox="0 0 800 533" preserveAspectRatio="none" aria-hidden="true">
-    <path d="${lines}" fill="none" stroke="#fff5c3" stroke-width="2.5" stroke-dasharray="11 6"/>
-  </svg>`;
-}
-
 function piece(id,point) {
   const {name,width,rug}=furniture[id];
   const foot=floorY(point.x,point.y);
@@ -106,14 +72,12 @@ export function paintRoom(p,editing,preview) {
     <div class="roomScene" style="--floor-clip:polygon(${floorClip});--room-art:url(${roomArt(wall)})">
       <div class="roomPaper"></div>
       ${floor ? `<div class="roomBoards" style="filter:${floorTints[floor]}"></div>` : ''}
-      ${editing && !preview ? placementGrid() : ''}
+      ${editing && !preview ? '<div class="roomGrid" aria-hidden="true"></div>' : ''}
     </div>
     <div class="roomFloor">
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
-  roomResize.observe(view);
-  alignPieces(view,view.clientWidth,view.clientHeight);
   $('roomScroll').disabled=!!preview;
   scrollRoom(pan);
 }
@@ -173,10 +137,8 @@ export function bindRoom(drop,refresh,onPan) {
     e.preventDefault();
     const placed=!!source.dataset.piece;
     const b=source.getBoundingClientRect();
-    const floor=placed && source.offsetParent.getBoundingClientRect();
-    const foot=placed && floor.top+floor.height*parseFloat(source.style.top)/100;
     drag={id,placed,pointer:e.pointerId,x:e.clientX,y:e.clientY,
-      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?foot-e.clientY:0};
+      dx:placed?b.left+b.width/2-e.clientX:0,dy:placed?b.bottom-e.clientY:0};
     source.setPointerCapture(e.pointerId);
   });
   function panAtEdge(d,now) {
@@ -200,6 +162,7 @@ export function bindRoom(drop,refresh,onPan) {
       d.ghost=document.createElement('img');
       d.ghost.src=artPath(d.id);
       d.ghost.className='roomGhost';
+      d.ghost.classList.toggle('mirrored',!!draft.pieces[d.id]?.flip);
       if (item.rug) d.ghost.classList.add('floorRug');
       d.ghost.dataset.piece=d.id;
       d.ghost.style.width=d.bounds.width*item.width/100+'px';
@@ -224,8 +187,7 @@ export function bindRoom(drop,refresh,onPan) {
     d.inside=e.clientY<b.bottom && e.clientY>b.top+back*b.height/100-b.width*.42 && local>=0 && local<=b.width;
     const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
     const top=d.inside?b.top+floorY(x,y)*b.height/100:e.clientY;
-    const matrix=roomProjection(d.id,d.point.flip,b.height/b.width);
-    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) matrix(${matrix})`;
+    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(var(--facing,1))`;
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
   function finish(e) {
