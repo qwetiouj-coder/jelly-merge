@@ -77,15 +77,15 @@ assert.ok(movePuzzle(t,180,300,0,0));
 assert.equal(movePuzzle(t,70,300,110,0),null);
 for(const dest of [1,2]){
   const h=createPuzzle(48);
-  for(let count=255;count>0;count--){
+  for(let count=63;count>0;count--){
     const hint=towerHint(h.cells);
     assert.equal(hint.count,count);
     let {from,to}=hint;
-    if(count===255) to=3-dest;
+    if(count===63) to=3-dest;
     const r=movePuzzle(h,pegX(from),300,pegX(to)-pegX(from),0);
     assert.ok(r);
-    assert.equal(r.matched===8,count===1);
+    assert.equal(r.matched===6,count===1);
   }
-  assert.deepEqual(h.cells[dest],[8,7,6,5,4,3,2,1]);
+  assert.deepEqual(h.cells[dest],[6,5,4,3,2,1]);
 }
-console.log('Jungle clears:',turns,'edge shots,',shots,'trail shots, both tower destinations in 255 moves');
+console.log('Jungle clears:',turns,'edge shots,',shots,'trail shots, both tower destinations in 63 moves');

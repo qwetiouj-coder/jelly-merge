@@ -160,6 +160,9 @@ for (let i=0;i<3;i++) {
 }
 assert.deepEqual(p.food,[1,1,1]);
 assert.deepEqual(p.seeds,[1,0,0]);
+const afternoon=condition(p,start+day/2);
+assert.equal(afternoon.full,Math.max(0,p.full-69));
+assert.equal(afternoon.happy,Math.round(8+afternoon.full*.92));
 assert.ok(condition(p,start+day).hungry);
 assert.equal(condition(p,start+day*5).days,1);
 assert.ok(condition(p,start+day*5).paused);

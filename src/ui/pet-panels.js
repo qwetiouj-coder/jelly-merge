@@ -93,9 +93,15 @@ export function boutique(p, tab, phase) {
     }).join('')}</div>
     ${tab==='seed'?'Цена за одно семечко. Еда растёт на грядке':'Выбери вещь для примерки'}`;
 }
-export function confirmBuy(title,cost,shortage,verb) {
-  return `${close}<strong aria-live="polite">${title}</strong>${shortage>0 ?
+export function confirmBuy(title,cost,shortage,verb,browse) {
+  const action=shortage>0 ?
     '<span class="petShort">Не хватает '+shortage+' '+gem+'</span>' :
-    `<button class="petPrimary" data-action="buy">${cost?'Купить за '+cost+' '+gem:verb||'Забрать бесплатно'}</button>`}
+    `<button class="petPrimary" data-action="buy">${cost?'Купить за '+cost+' '+gem:verb||'Забрать бесплатно'}</button>`;
+  return `${close}<strong aria-live="polite">${title}</strong>
+    ${browse ? `<div id="petBrowse">
+      <button id="petPrev" class="browseArrow" aria-label="Предыдущий предмет"></button>
+      ${action}
+      <button id="petNext" class="browseArrow next" aria-label="Следующий предмет"></button>
+    </div>` : action}
     <button class="petCancel" data-action="close">Назад</button>`;
 }

@@ -2,7 +2,8 @@ import { grid,gridAim,cluster,chainAim,launcher,trail,pathEnd,onTrail,marbleDist
   pegBase,gap,pegX,pegAt,discHeight,canStack,initialChain } from '../core/jungle-puzzles.js';
 import { session,time,input,clamp } from '../core/state.js';
 import { ruleFor } from '../core/guide.js';
-import { goal } from '../core/balance.js';
+import { activeGoal } from '../core/rules.js';
+import { guidePointer } from './hud.js';
 import { reduced } from '../core/storage.js';
 import { puzzleFooter, ripple } from './puzzle-fx.js';
 import { C,box,dot,grad,label,star } from './drawing.js';
@@ -244,11 +245,20 @@ function drawTower(p,d,t) {
     for(const side of [-1,1]) sparkle(pegX(a.to)+side*dx,y,2**a.size,k);
   }
   if (drag) disc(clamp(d.u,45,315),clamp(d.v-12,190,500),p.cells[src].at(-1),true);
-  if (p.hint?.from!=null) {
-    const {from,to}=p.hint,x=pegX(from),tx=pegX(to),y=202;
-    C.beginPath(); C.moveTo(x,y); C.lineTo(tx,y);
-    C.lineWidth=3; C.strokeStyle='#ffff9e'; C.stroke();
-    dot(x,y,4,'#ffff9e');arrow(tx,y,tx>x?0:Math.PI,'#ffff9e');
+  if (p.hint?.from!=null && !drag && !tween && !session.finishing) {
+    const {from,to}=p.hint, x=pegX(from), tx=pegX(to);
+    const y=pegBase-(p.cells[from].length-.5)*discHeight-8;
+    const ty=pegBase-(p.cells[to].length+.5)*discHeight;
+    const phase=reduced.matches ? 0 : (session.playTicks-(p.hintStart||0))%108/108;
+    const u=unit((phase-.18)/.55), k=u*u*(3-2*u);
+    const arc=f=>y+(ty-y)*f-58*Math.sin(Math.PI*f);
+    for(let i=1;i<12;i++) dot(x+(tx-x)*i/12,arc(i/12),2.6,'#fffaaecc');
+    dot(tx,ty,10,'#fff49b');
+    dot(tx,ty,6,'#28baff');
+    C.save();
+    C.globalAlpha*=unit((1-phase)*7);
+    guidePointer(x+(tx-x)*k,arc(k),u,.76,Math.max(x,tx)>280);
+    C.restore();
   }
   if (!session.finishing) {
     box(104,547,152,36,17,'#00445c');
@@ -259,7 +269,7 @@ function drawTower(p,d,t) {
 export function drawJunglePuzzle(p) {
   const {mode,score}=session;
   const [title,hint]=ruleFor(mode);
-  const progress=p.kind==='chain'?1-p.cells.length/initialChain:score/goal(mode);
+  const progress=p.kind==='chain'?1-p.cells.length/initialChain:score/activeGoal();
   const t=p.animation && !reduced.matches?time.now-p.animation.start:2;
   C.save();
   jellyBar(20,54,320,18,unit(progress));

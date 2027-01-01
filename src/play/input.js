@@ -46,6 +46,7 @@ function puzzleGesture(d,x,y) {
   const p = session.puzzle;
   if (p.kind==='grid' && p.animation && time.now-p.animation.start<.42) return;
   const result = movePuzzle(p,d.x,d.y,x-d.x,y-d.y);
+  if (p.kind==='tower' && p.hint) p.hintStart=session.playTicks;
   if (!result) return;
   session.shots++;
   p.animation.start = time.now;

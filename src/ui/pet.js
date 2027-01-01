@@ -123,8 +123,7 @@ function drawPanel() {
   paintRoom(p || initialLook,panel==='place',pending?.action.type==='decor'?pending.action:null);
   for (const b of $('petDock').children) b.setAttribute('aria-pressed',String(b.dataset.panel===panel));
   sheet.hidden = !panel;
-  $('petBrowse').hidden=!pending || pending.action.type==='row';
-  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds(),pending.verb);
+  if (pending) sheet.innerHTML = confirmBuy(pending.title,pending.cost,pending.cost-diamonds(),pending.verb,pending.action.type!=='row');
   else if (panel==='editor') {
     sheet.innerHTML = editor(draft,tab,!!p);
     const field = $('petInput');
@@ -202,7 +201,7 @@ function saveLook() {
 }
 // Browsing never equips a piece, moves furniture or spends currency.
 function browse(delta) {
-  if (!pending || $('petBrowse').hidden) return;
+  if (!pending || pending.action.type==='row') return;
   const p=getPet(),current=pending.action;
   const next=(list,value)=>list[(list.indexOf(value)+delta+list.length)%list.length];
   if (panel==='place') {

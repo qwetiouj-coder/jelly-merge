@@ -129,7 +129,7 @@ export function migrateGarden(order) {
 // days across meals, even if the player comes back after several days away.
 export function condition(p, now = Date.now()) {
   const elapsed = Math.max(0, now-p.fed);
-  const full = Math.max(0, p.full - 92*elapsed/day);
+  const full = Math.max(0, p.full - 138*elapsed/day);
   const happy = Math.round(8 + full*.92);
   const grown = p.grown + Math.min(day,elapsed);
   return {full:Math.ceil(full), happy, grown, days:Math.floor(grown/day),
