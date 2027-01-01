@@ -1,6 +1,6 @@
 import { $ } from '../core/viewport.js';
 import { getPet, reduced } from '../core/storage.js';
-import { roomDraft, furniture } from '../core/room.js';
+import { visiblePieces, roomDraft, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
 import { artPath } from './pet-room.js';
@@ -49,7 +49,7 @@ function surface(canvas) {
 
 async function compose(p,pan) {
   const {wall,floor,pieces}=roomDraft(p);
-  const list=Object.entries(pieces).map(([id,pt])=>({
+  const list=visiblePieces(pieces).map(([id,pt])=>({
     id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:pt.y/100,w:furniture[id].width*width/100
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));

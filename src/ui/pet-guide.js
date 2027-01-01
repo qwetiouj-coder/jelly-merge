@@ -83,9 +83,9 @@ function lesson(p,panel,pending,tab) {
       : ['Поменяем обои? Здесь можно их примерить',category('wall')];
     if (phase!=='room') return ['Вернёмся к обучению?', '#roomTop [data-action="close"]'];
     if (tab!=='furniture') return ['Открой вкладку «Мебель»',category('furniture')];
-    if (!ownsRoomItem(p,'rug')) return ['Тебе в подарок коврик! Нажми на него','[data-decor="rug"]'];
-    if (document.querySelector('.roomPiece[data-piece="rug"]')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece[data-piece="rug"]','.roomTarget'];
-    return ['Перетащи коврик на пол','[data-decor="rug"]','.roomTarget'];
+    if (!ownsRoomItem(p,'bed')) return ['Тебе в подарок кровать! Нажми на неё','[data-decor="bed"]'];
+    if (document.querySelector('.roomPiece[data-piece="bed"]')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece[data-piece="bed"]','.roomTarget'];
+    return ['Перетащи кровать на пол','[data-decor="bed"]','.roomTarget'];
   }
   if (phase==='hello' || phase==='move') {
     if (panel) return ['Вернёмся в комнату?',close];
