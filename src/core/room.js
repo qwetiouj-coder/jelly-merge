@@ -5,6 +5,10 @@ export const furniture = {
   daisyBed: {name:'Ромашка', cost:8,  width:31, foot:7.7, x:60, y:40},
   moonBed:  {name:'Лунная', cost:10, width:31, foot:7.3, x:20, y:30},
   berryBed: {name:'Ягодка', cost:10, width:31, foot:7.5, x:60, y:80},
+  bookcase: {name:'Шкаф', cost:10, width:18, foot:3, x:30, y:30, tab:'cozy'},
+  desk: {name:'Бюро', cost:10, width:29, foot:5.5, x:70, y:40, tab:'cozy'},
+  gramophone: {name:'Патефон', cost:8, width:16, foot:3, x:25, y:60, tab:'cozy'},
+  teaTable: {name:'Чаепитие', cost:8, width:27, foot:5, x:60, y:80, tab:'cozy'},
 };
 
 // Old placements stay in saves while the corresponding art is retired.

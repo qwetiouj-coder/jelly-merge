@@ -206,7 +206,7 @@ export function decorKeys(tab) {
     : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
 }
 export function roomPanel(p,tab,phase) {
-  const tabs={furniture:'Мебель',wall:'Обои',floor:'Пол'};
+  const tabs={furniture:'Кровати',cozy:'Мебель',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
     const free=guideGift(p,phase,{type:'decor',key:id});
