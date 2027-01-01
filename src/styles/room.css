@@ -10,13 +10,13 @@
 .roomFloor{isolation:isolate;container-type:size}
 #petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
-.roomPiece{position:absolute;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
-.roomPiece.mirrored{transform:translate(-50%,-100%) scaleX(-1)}
+.roomPiece{position:absolute;transform:translate(-50%,-100%) var(--projection,scale(1));pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
+.roomPiece,.roomGhost{transform-origin:50% 100%}
 /* Keep the entire rug on the floor, including in the shorter editor. */
 :is(.roomPiece,.roomGhost).floorRug{--ratio:1.75;aspect-ratio:var(--ratio);max-width:calc(var(--depth)*var(--ratio))}
 .roomPiece.floorRug{filter:drop-shadow(0 .6cqw .65cqw #77331438)}
 .roomGhost{position:fixed;left:0;top:0;z-index:15;pointer-events:none;filter:drop-shadow(0 2cqw 1.8cqw #67301d60)}
-.roomTarget{position:absolute;left:46%;top:72%;width:8%;height:13%;border-radius:50%;pointer-events:none;z-index:120}
+.roomTarget{position:absolute;left:46%;top:72%;width:8%;height:13%;border-radius:50%;pointer-events:none;z-index:1100}
 #petRoom:not([data-panel=place]) #roomTop,
 #petRoom[data-panel=place] :is(#petTitle,#petMeters,#petBack,#petActor,#petHelp){display:none}
 #petRoom[data-panel=place]{--drawer:57cqw}
@@ -34,7 +34,9 @@
 #petRoom[data-panel=place] .petTabs{margin:1cqw 0 0;gap:.8cqw}
 #petRoom[data-panel=place] #petSheet .petTabs button{flex:1 0 auto;font-size:3cqw;padding-inline:.6cqw}
 #petRoom[data-panel=place] .roomCards{margin:2cqw 0;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
-#petRoom[data-panel=place] .roomCards:has(> :only-child){grid-auto-columns:40%;justify-content:center}
+#petRoom[data-panel=place] .roomCards:has(> :nth-child(4)){gap:1cqw}
+#petSheet .roomCards:has(> :nth-child(4)) button{font-size:2.95cqw}
+#petSheet .roomCards:has(> :nth-child(4)) b{font-size:3cqw;padding-inline:.6cqw}
 #petSheet .roomCards button{padding:.6cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;height:34cqw}
 #petSheet .roomCards .roomIcon{width:95%;height:19cqw;object-fit:contain;pointer-events:none;background-size:cover;background-position:center 38%;border-radius:3cqw}
 #petRoom[data-panel=place].trying #petSheet{display:flex;flex-direction:column;align-items:center;justify-content:center}
