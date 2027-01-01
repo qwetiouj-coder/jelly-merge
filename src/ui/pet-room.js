@@ -6,17 +6,19 @@ import { petSound } from '../sound/effects.js';
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
 // A wall change mirrors the whole view. A tap changes the object itself
 // without turning the back of the shelf or cabinet away from the wall.
+const directional=new Set(['pendulum','landscape','hangingShelf','cupboard']);
 export function artPath(id,flip=false) {
-  const alternate=mounted(id) && flip && id!=='wreath' ? '-reverse' : '';
+  const alternate=flip && directional.has(id) ? '-reverse' : '';
+  if (id==='gardenTwin') id='gardenSeat';
   return 'assets/room-'+id+alternate+'.webp'+(mounted(id)?'?v=14':Object.hasOwn(furniture,id)?'?v=13':'');
 }
 export function projection(id,point) {
   if (!mounted(id)) return {mirror:point.flip,shear:0};
   const side=point.x<corner?-1:1;
-  const mirror=id==='wreath' && point.flip ? side>0 : side<0;
+  const mirror=!directional.has(id) && point.flip ? side>0 : side<0;
   // Only compensate the residual pitch: the sprites include the side planes.
   const pitch={pendulum:.16,hangingShelf:.13,landscape:.2,cupboard:.21,wreath:point.flip ? .55 : .31};
-  return {mirror,shear:side*pitch[id]};
+  return {mirror,shear:side*(pitch[id] ?? (point.flip ? .75 : .18))};
 }
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag;
@@ -43,6 +45,7 @@ export function layoutAction() {
 }
 export function applyDecor({key,point}) {
   if (furniture[key]) {
+    if (roomFull(key)) return;
     if (point) {
       draft.pieces[key]=point;
       reveal(key,point);
@@ -183,6 +186,11 @@ function onGrid(id,pt) {
   return targets(id).some(c=>c.x===pt.x && c.y===pt.y);
 }
 
+export function roomFull(id) {
+  return !draft.pieces[id] && visiblePieces(draft.pieces)
+    .filter(([key])=>mounted(key)===mounted(id)).length>=targets(id).length;
+}
+
 function snap(id,x,cy,pieces=draft.pieces) {
   const occupied=visiblePieces(pieces).filter(([key])=>key!==id && mounted(key)===mounted(id));
   let nearest, best=Infinity;
@@ -195,7 +203,7 @@ function snap(id,x,cy,pieces=draft.pieces) {
     const distance=dx*dx+dy*dy+(inside?0:1e5);
     if (distance<best) { best=distance; nearest=c; }
   }
-  return {x:nearest.x,y:nearest.y};
+  return nearest && {x:nearest.x,y:nearest.y};
 }
 
 // Keep valid positions and fit older rectangular layouts into free tiles.
@@ -211,7 +219,7 @@ export function alignedRoom(p) {
     const match=sameRow && sameRow.sort((a,b)=>Math.abs(a.x-pt.x)-Math.abs(b.x-pt.x))[0];
     const cy=mounted(id)?wallLine(pt.x)-pt.y:pt.y-5;
     const pos=match?{x:match.x,y:match.y}:snap(id,pt.x,cy,room.pieces);
-    room.pieces[id]={...pos,flip:!!pt.flip};
+    if (pos) room.pieces[id]={...pos,flip:!!pt.flip};
   }
   return room;
 }
@@ -261,7 +269,7 @@ export function paintRoom(p,editing,preview,tab) {
   const plan=editing ? draft : alignedRoom(p);
   const {key,point}=preview || {};
   const pieces={...plan.pieces};
-  if (key && furniture[key]) pieces[key]=point || pieces[key] || placement(key);
+  if (key && furniture[key] && !roomFull(key)) pieces[key]=point || pieces[key] || placement(key);
   const wall=key?.startsWith('wall')?+key.at(-1):plan.wall;
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   const next=editing?tab:'';
@@ -284,7 +292,7 @@ export function paintRoom(p,editing,preview,tab) {
   }
   if (!hanging && section==='hanging' && editing) panTo(camera.x,wallLine(camera.x)+28);
   section=next;
-  if (preview && furniture[key]) reveal(key,pieces[key]);
+  if (preview && pieces[key]) reveal(key,pieces[key]);
 }
 
 export function decorKeys(tab) {
@@ -311,7 +319,11 @@ export function roomPanel(p,tab,phase,pageKey) {
         const key=keys.find(id=>furniture[id].group===group);
         return `<button data-room-page="${key}" aria-label="${label} — ${group}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
       };
-      header=`<div class="roomPages">${arrow(-1,'Назад')}<span aria-live="polite">${groups[current]} <small>${current+1} / ${groups.length}</small></span>${arrow(1,'Дальше')}</div>`;
+      const options=groups.map((group,i)=>{
+        const id=keys.find(key=>furniture[key].group===group);
+        return `<option value="${id}" ${i===current?'selected':''}>${group}</option>`;
+      }).join('');
+      header=`<div class="roomPages">${arrow(-1,'Назад')}<span aria-live="polite">${groups[current]} <small>${current+1} / ${groups.length} ▾</small><select aria-label="Раздел мебели">${options}</select></span>${arrow(1,'Дальше')}</div>`;
     }
     cards=keys.filter(id=>furniture[id].group===groups[current]).map(id=>card(id,furniture[id].name,furniture[id].cost,
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
@@ -349,7 +361,7 @@ export function bindRoom(drop,refresh) {
     if (host.dataset.panel!=='place' || host.classList.contains('trying') || !e.isPrimary || e.button!==0) return;
     const source=e.target.closest('[data-piece],[data-decor]');
     const id=source?.dataset.piece || source?.dataset.decor;
-    if (!furniture[id] || drag) return;
+    if (!furniture[id] || drag || roomFull(id)) return;
     e.preventDefault();
     const placed=!!source.dataset.piece;
     const b=source.getBoundingClientRect();

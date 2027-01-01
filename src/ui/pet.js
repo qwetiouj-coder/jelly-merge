@@ -1,6 +1,6 @@
 import { bindPhoto } from './pet-photo.js';
 import { furniture, finishes, ownsRoomItem } from '../core/room.js';
-import { decorKeys, bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
+import { roomFull, decorKeys, bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
 import { bindCompanion } from './pet-companion.js';
 import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
@@ -137,6 +137,17 @@ function drawPanel() {
   else if (panel==='place') sheet.innerHTML=roomPanel(p,tab,guidePhase(),roomPage);
   else if (panel) sheet.innerHTML = boutique(p,tab,guidePhase());
   else sheet.replaceChildren();
+  if (pending?.action.type==='decor') {
+    const item=furniture[pending.action.key];
+    if (item?.description) {
+      const title=sheet.querySelector('strong');
+      title.textContent=item.title;
+      const details=document.createElement('p');
+      details.className='roomDescription';
+      details.textContent=item.description;
+      title.after(details);
+    }
+  }
   const catalog=sheet.querySelector('.petCatalog');
   if (catalog) catalog.scrollTop=scroll;
   updateStatus();
@@ -296,6 +307,7 @@ function decorate(key,point=null) {
   if (panel!=='place' || pending) return;
   const action={type:'decor',key,point};
   const item=furniture[key];
+  if (item && roomFull(key)) return toast("Сначала освободи место на полу");
   if (!ownsRoomItem(getPet(),key)) {
     const [name,cost]=item ? [item.name,item.cost] : finishes[key.slice(0,-1)][+key.at(-1)];
     return ask(action,name,cost);
@@ -365,6 +377,7 @@ function actionClick(button) {
     bounce();
   } else if (data.action==='buy' && pending) {
     const {action,cost,verb}=pending;
+    if (action.type==='decor' && furniture[action.key] && roomFull(action.key)) return toast('Сначала освободи место на полу');
     if (verb && action.type==='decor') {
       pending=null;
       if (!layoutAction().room.pieces[action.key]) applyDecor(action);
@@ -389,6 +402,11 @@ export function bindPet(navigate) {
   bindCompanion();
   bindPhoto();
   bindRoom(decorate,drawPanel);
+  $('petSheet').addEventListener('change',e=>{
+    if (!e.target.matches('.roomPages select')) return;
+    roomPage=e.target.value;
+    drawPanel();
+  });
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
     const button=e.target.closest('button');
