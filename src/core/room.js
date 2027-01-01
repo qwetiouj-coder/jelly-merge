@@ -30,12 +30,18 @@ export const furniture = {
 };
 
 export const mounted=id=>furniture[id]?.tab==='hanging';
-// Centres of 8 by 7 tiles, following the two sloping walls.
-export const tiles=[];
-for (let i=0;i<8;i++) for (let j=0;j<7;j++)
-  tiles.push({x:20+(j-i)*20,y:20+(i+j)*10});
-// The gaps between columns leave the two round windows clear.
-export const hooks=[-127,-41,-11,42,137].flatMap(x=>[24,51].map(y=>({x,y})));
+// Keep old coordinates readable so opening an 8 x 7 room never resets a pet.
+function floorCells(rows,cols) {
+  const result=[];
+  for (let i=0;i<rows;i++) for (let j=0;j<cols;j++)
+    result.push({x:20+(j-i)*20,y:20+(i+j)*10});
+  return result;
+}
+const wallSlots=columns=>columns.flatMap(x=>[24,51].map(y=>({x,y})));
+export const tiles=floorCells(6,5);
+export const hooks=wallSlots([-90,-11,40,110]);
+const previousTiles=floorCells(8,7);
+const readableHooks=[...hooks,...wallSlots([-127,-41,-11,42,137])];
 
 // Old placements stay in saves while the corresponding art is retired.
 const legacyWidths = {
@@ -68,9 +74,9 @@ export function validRoom(room,p) {
   return Object.entries(room.pieces).every(([id,a])=>{
     const legacy=Object.hasOwn(legacyWidths,id);
     if ((!legacy && !Object.hasOwn(furniture,id)) || !ownsRoomItem(p,id) || !a) return false;
-    if (!legacy && (mounted(id) || tiles.some(c=>c.x===a.x && c.y===a.y))) {
+    if (!legacy && (mounted(id) || previousTiles.some(c=>c.x===a.x && c.y===a.y))) {
       return (a.flip===undefined || typeof a.flip==='boolean') &&
-        (!mounted(id) || hooks.some(c=>c.x===a.x && c.y===a.y));
+        (!mounted(id) || readableHooks.some(c=>c.x===a.x && c.y===a.y));
     }
     const edge=(legacy?legacyWidths[id]:furniture[id].width)/2;
     const rug=legacy ? id==='rug' || id==='cloudRug' : furniture[id].rug;
