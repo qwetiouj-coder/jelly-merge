@@ -6,11 +6,12 @@
   background:var(--room-art) center/100% 100% no-repeat
 }
 .roomBoards,.roomGrid{clip-path:var(--floor-clip)}
-/* The guide uses the same fixed angle as the painted furniture on any screen. */
-.roomGrid{
-  opacity:.64;
-  background:center bottom / 20% auto repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='84' viewBox='0 0 160 84'%3E%3Cpath d='M0 0L160 84M0 84L160 0' stroke='%23fff5c3' stroke-width='2.5' stroke-dasharray='11 7'/%3E%3C/svg%3E")
+.roomGrid{opacity:.74;pointer-events:none}
+.roomCell{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#fffad2
 }
+.roomCell:before{content:"";position:absolute;inset:5%;clip-path:inherit;background:#85e665}
 .roomFloor{isolation:isolate;container-type:size}
 #petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
