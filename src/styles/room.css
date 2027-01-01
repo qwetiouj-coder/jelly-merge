@@ -1,18 +1,19 @@
 #petView.customRoom{isolation:isolate;overflow:hidden;background:#ffdea5;container-type:size}
 #petView.customRoom:before{display:none}
-.roomScene{position:absolute;inset:0 0 0 -100%;pointer-events:none}
-.roomPaper,.roomBoards,.roomGrid,.roomFloor{position:absolute;inset:0;width:100%;height:100%}
-.roomPaper,.roomBoards,.roomIcon:is(.wallSample,.floorSample){
+.roomScene{position:absolute;top:0;left:-100%;width:200%;height:100%;pointer-events:none}
+.roomIcon:is(.wallSample,.floorSample){
   background:var(--room-art) center/100% 100% no-repeat
 }
-.roomBoards,.roomGrid{clip-path:var(--floor-clip)}
-.roomGrid{opacity:.74;pointer-events:none}
+.roomGrid{position:absolute;inset:0 auto auto -100%;width:200%;height:100%;opacity:.72;filter:drop-shadow(0 .15cqw .15cqw #824b2588);pointer-events:none}
 .roomCell{
   position:absolute;transform:translate(-50%,-50%);pointer-events:none;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#fffad2
 }
 .roomCell:before{content:"";position:absolute;inset:5%;clip-path:inherit;background:#85e665}
-.roomFloor{isolation:isolate;container-type:size}
+.roomFloor{
+  position:absolute;left:0;bottom:max(0px,40cqh - 56cqw);width:100%;height:100cqw;
+  isolation:isolate;container-type:size
+}
 #petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
 .roomPiece{position:absolute;transform:translate(-50%,-100%) scaleX(var(--facing,1));pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
@@ -26,8 +27,8 @@
 #petRoom[data-panel=place] :is(#petTitle,#petMeters,#petBack,#petActor,#petHelp){display:none}
 #petRoom[data-panel=place]{--drawer:57cqw}
 #petRoom[data-panel=place] #petView{z-index:0;height:calc(50dvh + 50% - var(--drawer) + 1cqw)}
-@media(min-aspect-ratio:3/4){
-  #petRoom[data-panel=place] #petView{height:calc(100% - var(--drawer) + 1cqw)}
+@media(min-aspect-ratio:2/3){
+  #petRoom[data-panel=place] #petView{top:0;width:100%;height:calc(100% - var(--drawer) + 1cqw)}
 }
 #petRoom[data-panel=place] .roomPiece{pointer-events:auto;cursor:grab}
 #petRoom[data-panel=place] #petSheet{bottom:0;height:var(--drawer);padding-block:2.4cqw 2cqw}
