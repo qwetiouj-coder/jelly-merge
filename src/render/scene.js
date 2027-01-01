@@ -15,7 +15,7 @@ import { bestFor, toolCount, reduced } from '../core/storage.js';
 import { resetAutoQuality, particleBudget, adaptQuality, L, W, beginFrame, ctx, cv, H, viewWidth, extra } from '../core/viewport.js';
 import { drawHome } from '../ui/home.js';
 import { ice, jellyBar, jellyImage } from './art.js';
-import { draw } from './blobs.js';
+import { beginSupports, endSupports, draw } from './blobs.js';
 import { C, label, withContext } from './drawing.js';
 import { decor, lossClock, motionArt, sea, terrain } from './field.js';
 import { buttons, panel, trajectory, tutorial } from './hud.js';
@@ -55,6 +55,10 @@ function scenery() {
 }
 
 function paintPile() {
+  beginSupports();
+  try { paintItems(); } finally { endSupports(); }
+}
+function paintItems() {
   const swap = session.engine.wild?.swap;
   if (swap) {
     const color = swap.pair ? '#8beaff' : '#ff8bdf';

@@ -71,7 +71,8 @@ export function syncPet() {
 function updateStatus() {
   const p = state();
   const editing = panel==='editor';
-  const stats = getPet() && condition(getPet());
+  const pet = getPet();
+  const stats = pet && condition(pet);
   const actor = $('petActor');
   const hungry = !editing && stats?.hungry;
   const look = getLook(p,hungry);
@@ -81,14 +82,18 @@ function updateStatus() {
   actor.classList.toggle('hungry',!!hungry);
   actor.style.setProperty('--size',(editing ? 48 : 34 + 21*(1-Math.exp(-stats.days/9)))+'cqw');
 
-  $('petBalance').textContent = diamonds().toLocaleString('ru-RU');
-  $('petName').textContent = editing ? (getPet()?'Мой блоб':'Создай блобика') : p.name;
-  $('petName').disabled = editing;
-  $('petName').className = 'petFrame frame'+(p.frame||0);
-  $('petName').classList.toggle('longName', !editing && p.name.length > 7);
-  $('petMeters').hidden = $('petDay').hidden = editing;
+  const balance = $('petBalance'), name = $('petName');
+  const amount = diamonds().toLocaleString('ru-RU');
+  const title = editing ? (pet?'Мой блоб':'Создай блобика') : p.name;
+  const frame = 'petFrame frame'+(p.frame||0)+(!editing && p.name.length>7?' longName':'');
+  if (balance.textContent !== amount) balance.textContent = amount;
+  if (name.textContent !== title) name.textContent = title;
+  if (name.disabled !== editing) name.disabled = editing;
+  if (name.className !== frame) name.className = frame;
+  for (const id of ['petMeters','petDay']) if ($(id).hidden !== editing) $(id).hidden = editing;
   if (!editing) {
     for (const [id,n] of [['petFull',stats.full],['petMood',stats.happy]]) {
+      if ($(id).getAttribute?.('aria-valuenow') === String(n)) continue;
       $(id).style.setProperty('--value',n+'%');
       $(id).setAttribute('aria-valuenow',n);
     }
@@ -168,9 +173,16 @@ function enter() {
   $('petRoom').hidden = false;
   main.classList.add('withPet');
   showPanel(getPet()?'':'editor');
+  // Keep the garden responsive. Passive stats change on a scale of
+  // minutes, and direct interactions already refresh the panel immediately.
+  let nextStatus = 0;
   timer = setInterval(()=>{
     if (document.hidden || screen.platformPaused) return;
-    updateStatus();
+    const now = performance.now();
+    if (now >= nextStatus) {
+      updateStatus();
+      nextStatus = now + 5000;
+    }
     if (panel==='garden' && !pending) refreshGarden();
     renderGuide(getPet(),panel,pending,tab);
   },500);

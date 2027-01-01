@@ -6,7 +6,7 @@ import { diamondIcon, drawSkin } from './shop.js';
 import { syncQuickSettings, recordRun } from './menu.js';
 import { $, main } from '../core/viewport.js';
 import { FPS, input, screen, session } from '../core/state.js';
-import { bestFor, campaignStats, recordKey, toolCount, tools, reduced } from '../core/storage.js';
+import { flushPlays, bestFor, campaignStats, recordKey, toolCount, tools, reduced } from '../core/storage.js';
 import { jungleFirst, jungleLast, places } from '../core/rules.js';
 import { saveCheckpoint, discardCheckpoint } from '../play/checkpoint.js';
 import { prizeSound, soundScene } from '../sound/effects.js';
@@ -131,6 +131,7 @@ function resultScore(end) {
 }
 export function show(end) {
   if (session.dead || screen.page) return;
+  flushPlays();
   earlyPress = false;
   readyAt = end ? performance.now() + 420 : 0;
   $('unlocked').hidden = true;

@@ -10,6 +10,16 @@ const rings = new Map();
 // Only new small circles on crowded boards use a lighter rim. Never
 // remesh a live body or a saved one. Free flight uses this same profile.
 function profile(shape, v) {
+  if (shape !== 'square' && shape !== 'star' && shape !== 'triangle' && shape !== 'cane') {
+    const count = rimCount(v);
+    const n = session.items.length >= 18 && v <= 32 ? Math.max(6, count - 2) : count;
+    if (!rings.has(n)) rings.set(n, makeProfile(shape,n));
+    return rings.get(n);
+  }
+  if (!rings.has(shape)) rings.set(shape,makeProfile(shape));
+  return rings.get(shape);
+}
+function makeProfile(shape, n) {
   if (shape === 'cane') return [
     [-.56,-.1],[-.52,-.41],[-.3,-.64],[.02,-.7],[.32,-.57],[.45,-.29],
     [.45,.02],[.45,.36],[.45,.7],
@@ -29,10 +39,7 @@ function profile(shape, v) {
       return [0, 1 / 3, 2 / 3].map((f) => [x + (u - x) * f, y + (w - y) * f]);
     });
   }
-  const count = rimCount(v);
-  const n = session.items.length >= 18 && v <= 32 ? Math.max(6, count - 2) : count;
-  if (!rings.has(n)) rings.set(n, ring(n, .55));
-  return rings.get(n);
+  return ring(n, .55);
 }
 const rimCount = v => clamp(Math.round(7 + Math.log2(v)), 3, 14);
 const bead = (shape) => shape === 'cane' ? .34 : (shape === 'circle' ? 0.42 : shape === 'star' ? 0.245 : 0.29);
