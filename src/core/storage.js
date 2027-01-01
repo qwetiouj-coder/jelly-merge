@@ -29,10 +29,14 @@ export { tools };
 export const { rewardHistory, stockChanges, saveStock, collectReward, toolCount, grantTool } = inventory;
 const shop = createShop(store, player, preferences, rewardHistory, stars);
 export const {
-  getPet, updatePet, diamonds, owns, purchase, selectedEffects, equip, selectedSkin,
+  recordPlay, flushPlays, getPet, updatePet, diamonds, owns, purchase, selectedEffects, equip, selectedSkin,
   unlockCosmic, skinUnlocked, cosmicUnlocked, candyUnlocked,
 } = shop;
 
+globalThis.addEventListener?.('pagehide', shop.flushPlays);
+document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden) shop.flushPlays();
+});
 globalThis.addEventListener?.('storage', ({ key }) => {
   inventory.refreshStock(key);
   shop.refreshOrders(key);

@@ -1,6 +1,6 @@
 import { movePuzzle } from '../core/puzzles.js';
 import { qualifyEndless } from '../core/endless-cycle.js';
-import { getPet, updatePet, addScore, readValue, saveValue } from '../core/storage.js';
+import { recordPlay, addScore, readValue, saveValue } from '../core/storage.js';
 import { aimPair, winterTurn } from '../physics/winter.js';
 import { hole, relocatePortals } from '../physics/space.js';
 import { guideThrow } from '../core/guide.js';
@@ -49,7 +49,7 @@ function puzzleGesture(d,x,y) {
   if (p.kind==='tower' && p.hint) p.hintStart=session.playTicks;
   if (!result) return;
   session.shots++;
-  if (getPet()) updatePet({type:'play'});
+  recordPlay();
   p.animation.start = time.now;
   const points = result.matched == null ? result.points : result.matched-session.score;
   if (points) addScore(points);
@@ -214,7 +214,7 @@ function bindInput() {
     const partner = session.twin && launch(session.engine.world, session.twin);
     launchSound(input.power);
     session.shots++;
-    if (getPet()) updatePet({type:'play'});
+    recordPlay();
     if (session.cycleIndex != null) qualifyEndless(session, readValue, saveValue);
     if (session.portal && session.shots % 3 === 0) relocatePortals(session.portal);
     if (session.winter) winterTurn(launched, partner);

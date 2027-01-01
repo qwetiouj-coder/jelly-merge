@@ -45,7 +45,45 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     if (id === jewels.id || id === glitter.id) return !!rewardHistory().crystalDay;
     return orders.owned.includes(id);
   }
+  // Only gameplay mood is buffered. Reapply pending timestamps to the latest
+  // profile so a purchase or a change in another tab cannot be overwritten.
+  const plays = [];
+  let timer, pendingPet;
+  function flushPlays() {
+    if (!plays.length) return;
+    clearTimeout(timer);
+    timer = undefined;
+    const latest = readOrders(orders);
+    let pet = latest.pet;
+    if (pet && pet.played === orders.pet.played && pet.mood === orders.pet.mood && pet.fed === orders.pet.fed) {
+      pet = {...pet, mood:pendingPet.mood, played:pendingPet.played};
+    } else for (const now of plays) {
+      if (!pet || now < (pet.played ?? pet.fed)) continue;
+      pet = petAction(pet,{type:'play'},now).pet;
+    }
+    const next = {...latest,pet};
+    if (pet !== latest.pet && !saveValue(shopKey,next)) {
+      // Keep the pending gain for the next action or lifecycle flush.
+      // Do not spin a retry timer when storage is disabled.
+      return false;
+    }
+    orders = next;
+    pendingPet = undefined;
+    plays.length = 0;
+  }
+  function recordPlay() {
+    if (!orders.pet || !stars(1)) return;
+    const now = Date.now();
+    const change = petAction(pendingPet ?? orders.pet,{type:'play'},now);
+    if (!change) return;
+    pendingPet = change.pet;
+    plays.push(now);
+    // Only prolonged storage failure can reach this bound.
+    if (plays.length > 128) plays.shift();
+    timer ??= setTimeout(flushPlays,3000);
+  }
   function purchase(id) {
+    if (flushPlays() === false) return false;
     const product = products.find(item => item.id === id);
     orders = readOrders(orders);
     if (!product || owns(id) || diamonds() < product.price) return false;
@@ -54,14 +92,14 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     orders = next;
     return true;
   }
-  function getPet() { return withGifts(orders.pet,rewardHistory().dragon); }
+  function getPet() { return withGifts(pendingPet ?? orders.pet,rewardHistory().dragon); }
   function updatePet(action) {
-    if (!stars(1)) return false;
+    if (!stars(1) || flushPlays() === false) return false;
     orders = readOrders(orders);
     const phase=action.expectedCost===0 ? readValue(guideKey,'done') : 'done';
     const change = petAction(getPet(), action, Date.now(), phase);
     if (action.expectedCost!==undefined && action.expectedCost!==change?.cost) return false;
-    if (!change || change.cost > diamonds()) return false;
+    if (!change || (change.cost && change.cost > diamonds())) return false;
     const next = {...orders, spent:orders.spent + change.cost, pet:change.pet};
     if (!saveValue(shopKey, next)) return false;
     orders = next;
@@ -107,9 +145,9 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
 
   function refreshOrders(key) {
     if (key === storageKey(gemKey)) wallet = readValue(gemKey, wallet);
-    if (key === storageKey(shopKey)) orders = readOrders(orders);
+    if (key === storageKey(shopKey) && flushPlays() !== false) orders = readOrders(orders);
   }
 
-  return { getPet, updatePet, diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
+  return { recordPlay, flushPlays, getPet, updatePet, diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
     skinUnlocked, cosmicUnlocked, candyUnlocked, refreshOrders };
 }

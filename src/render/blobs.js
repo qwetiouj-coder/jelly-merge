@@ -40,7 +40,17 @@ function smoothSkin(j) {
 const pointLists = [], lower = [], upper = [], drawPoints = [], drawHull = [];
 function hull(P, lo = [], up = []) {
   lo.length = up.length = 0;
-  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // Rims have 6–14 points. Sort the reusable references in place.
+  for (let i=1;i<P.length;i++) {
+    const p=P[i];
+    let j=i;
+    while (j>0) {
+      const q=P[j-1];
+      if (q[0]<p[0] || (q[0]===p[0] && q[1]<=p[1])) break;
+      P[j--]=q;
+    }
+    P[j]=p;
+  }
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   for (const p of P) {
     while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
@@ -92,12 +102,22 @@ function expandedHull(points, radius, rim, temporary) {
   }
   return result;
 }
+const rigidRing = Array.from({length:48}, (_,i) =>
+  [Math.cos(i*Math.PI/24), Math.sin(i*Math.PI/24)]);
+const rigidScratch = rigidRing.map(() => [0,0]);
 function outline(j, k = 1, pad = 1.5, temporary = false) {
-  if (j.hard)
-    return Array.from({ length: 48 }, (_, i) => [
-      j.x + j.r * k * Math.cos((i * Math.PI) / 24),
-      j.y + j.r * k * Math.sin((i * Math.PI) / 24),
-    ]);
+  if (j.hard) {
+    // Draws consume the scratch contour immediately. Effects and snapshots
+    // retain independent points even when several candies pop at once.
+    const result = temporary ? rigidScratch : new Array(48);
+    const r = j.r*k;
+    for (let i=0;i<48;i++) {
+      const p = result[i] ??= [0,0];
+      p[0] = j.x + r*rigidRing[i][0];
+      p[1] = j.y + r*rigidRing[i][1];
+    }
+    return result;
+  }
   let h, cx, cy;
   if (j.shape !== 'circle') {
     cx = j.x;
@@ -180,6 +200,35 @@ function clearance(px, py, bodies, limit) {
   return gap;
 }
 
+// Build horizontal strips lazily, only for skins needing support checks.
+// Keep world order inside each strip. A query uses its centre strip when
+// the entire search box fits within that strip's padded extent.
+const strips = Array.from({length:12}, () => []);
+let indexing = false, built = false;
+export function beginSupports() {
+  indexing = true;
+  built = false;
+}
+export function endSupports() {
+  indexing = false;
+  if (built) for (const strip of strips) strip.length = 0;
+}
+function nearby(y, radius) {
+  const bodies = session.engine.world.bodies;
+  if (!indexing || radius > 48 || bodies.length < 120 || y<0 || y>=768) return bodies;
+  if (!built) {
+    for (const p of bodies) {
+      const first = Math.max(0, Math.floor((p.bounds.min.y-48)/64));
+      const last = Math.min(11, Math.floor((p.bounds.max.y+48)/64));
+      for (let i=first; i<=last; i++) {
+        strips[i].push(p);
+      }
+    }
+    built = true;
+  }
+  return strips[Math.floor(y/64)];
+}
+
 // Preserve tapered ends in flight. Near a support, blend the free edge
 // out to the jelly hull. This also works just after restoring a saved game,
 // before the first collision pairs have been populated.
@@ -187,7 +236,7 @@ export function fittedOutline(j, shape, h, x, y, w, b) {
   if (shape === 'donut' || j.shape !== 'circle') return h;
   const reach = Math.min(w, b) * .115 + 3;
   const bodies = [];
-  for (const p of session.engine.world.bodies) {
+  for (const p of nearby(y,b/2+reach)) {
     if (p.owner === j || p.owner?.gone || p.isSensor) continue;
     const { min, max } = p.bounds;
     if (max.x >= x-w/2-reach && min.x <= x+w/2+reach &&
