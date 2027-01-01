@@ -4,7 +4,7 @@ import { furniture, finishes, roomDraft, ownsRoomItem } from '../core/room.js';
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=3':'');
+export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=4':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag, followPan, pan=100;
 function scrollRoom(value) {
@@ -33,9 +33,9 @@ export function applyDecor({key,point}) {
 }
 
 function piece(id,point) {
-  const {name,width}=furniture[id];
-  const depth=id==='rug'?1:Math.round(point.y)+2;
-  return `<img draggable="false" alt="${name}" class="roomPiece" data-piece="${id}" src="${artPath(id)}"
+  const {name,width,rug}=furniture[id];
+  const depth=rug?1:Math.round(point.y)+2;
+  return `<img draggable="false" alt="${name}" class="roomPiece${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
     style="width:${width}%;left:${point.x}%;top:${point.y}%;--depth:${point.y}cqh;z-index:${depth}">`;
 }
 
@@ -63,7 +63,7 @@ export function decorKeys(tab) {
     : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
 }
 export function roomPanel(p,tab,phase) {
-  const tabs={furniture:'Мебель',cozy:'Уют',lounge:'Зал',decor:'Декор',wall:'Обои',floor:'Пол'};
+  const tabs={furniture:'Мебель',cozy:'Уют',lounge:'Зал',dream:'Сны',decor:'Декор',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
     const free=guideGift(p,phase,{type:'decor',key:id});
@@ -78,7 +78,7 @@ export function roomPanel(p,tab,phase) {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
       `<i class="roomIcon ${tab}${i}"></i>`,draft[tab]===i));
   }
-  return `<div class="roomGrip"></div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
+  return `<div class="roomHint">Нажми на предмет в комнате, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
     <div class="petCards roomCards">${cards.join('')}</div>`;
 }
@@ -138,6 +138,7 @@ export function bindRoom(drop,refresh,onPan) {
       d.ghost=document.createElement('img');
       d.ghost.src=artPath(d.id);
       d.ghost.className='roomGhost';
+      if (item.rug) d.ghost.classList.add('floorRug');
       d.ghost.dataset.piece=d.id;
       d.ghost.style.width=d.bounds.width*item.width/100+'px';
       document.body.append(d.ghost);
@@ -154,13 +155,13 @@ export function bindRoom(drop,refresh,onPan) {
       if (direction) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
     }
     const x=clamp(100*(local+d.dx)/b.width+pan-100,edge-100,100-edge);
-    const y=clamp(100*(e.clientY+d.dy-b.top)/b.height,d.id==='rug'?54:16,95);
-    d.point={x,y};
-    if (d.id==='rug') d.ghost.style.setProperty('--depth',y*b.height/100+'px');
+    const y=clamp(100*(e.clientY+d.dy-b.top)/b.height,item.rug?54:16,95);
+    d.point={x,y,flip:!!draft.pieces[d.id]?.flip};
+    if (item.rug) d.ghost.style.setProperty('--depth',y*b.height/100+'px');
     d.inside=e.clientY<b.bottom && e.clientY>b.top-b.width*.42 && local>=0 && local<=b.width;
     const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
     const top=d.inside?b.top+y*b.height/100:e.clientY;
-    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%)`;
+    d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(${d.point.flip?-1:1})`;
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
   function finish(e) {
@@ -169,7 +170,16 @@ export function bindRoom(drop,refresh,onPan) {
     const d=drag;
     drag=null;
     if (d.frame) cancelAnimationFrame(d.frame);
-    if (!d.ghost) return;
+    if (!d.ghost) {
+      const current=draft.pieces[d.id];
+      if (d.placed && current && e?.type==='pointerup' && host.dataset.panel==='place') {
+        // Replace the point so cancelling the draft leaves the saved layout intact.
+        draft.pieces[d.id]={...current,flip:!current.flip};
+        petSound('pick');
+        refresh();
+      }
+      return;
+    }
     d.ghost.remove();
     host.classList.remove('carrying');
     if (d.original) d.original.style.visibility='';
