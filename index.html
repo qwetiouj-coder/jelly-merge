@@ -18,6 +18,16 @@
     <link rel="stylesheet" href="src/styles/room.css?v=3c657f9c12bb" />
   </head>
   <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs><filter id="petSticker" x="-60%" y="-60%" width="220%" height="220%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="edge"/>
+        <feFlood flood-color="white"/>
+        <feComposite in2="edge" operator="in" result="border"/>
+        <feMerge><feMergeNode in="border"/><feMergeNode in="SourceGraphic"/></feMerge>
+        <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#392145" flood-opacity=".35"/>
+      </filter></defs>
+    </svg>
+    <style>#petRoom #petActor .petFigure {filter:url(#petSticker)}</style>
     <main>
       <canvas
         id="c"
@@ -457,14 +467,14 @@
           "./src/core/guide.js": "./src/core/guide.js?v=444392d19646",
           "./src/core/jungle-puzzles.js": "./src/core/jungle-puzzles.js?v=f7eac9aab4d9",
           "./src/core/modes.js": "./src/core/modes.js?v=990998f3b58e",
-          "./src/core/pet.js": "./src/core/pet.js?v=8df282dc96c4",
+          "./src/core/pet.js": "./src/core/pet.js?v=petbalance2",
           "./src/core/profile/campaign.js": "./src/core/profile/campaign.js?v=04eb3eeb3dc5",
           "./src/core/profile/inventory.js": "./src/core/profile/inventory.js?v=4c633e750ee8",
           "./src/core/profile/persistence.js": "./src/core/profile/persistence.js?v=aa401bccdb70",
           "./src/core/profile/preferences.js": "./src/core/profile/preferences.js?v=5f0e99d4d1d7",
           "./src/core/profile/shop.js": "./src/core/profile/shop.js?v=b8cda1fe2bf6",
           "./src/core/puzzles.js": "./src/core/puzzles.js?v=94cbce4ce7d9",
-          "./src/core/room.js": "./src/core/room.js?v=1356fca79e5e",
+          "./src/core/room.js": "./src/core/room.js?v=petbalance2",
           "./src/core/rules.js": "./src/core/rules.js?v=18a8f63ad18e",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
           "./src/core/stars.js": "./src/core/stars.js?v=0a9a40e8b347",
@@ -493,7 +503,7 @@
           "./src/play/boosters.js": "./src/play/boosters.js?v=18501aec52d7",
           "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=31f14ccaab45",
           "./src/play/endless.js": "./src/play/endless.js?v=236a5e3836a4",
-          "./src/play/input.js": "./src/play/input.js?v=c2edb4a0bbee",
+          "./src/play/input.js": "./src/play/input.js?v=petbalance2",
           "./src/play/merges.js": "./src/play/merges.js?v=7a769eb14420",
           "./src/play/session.js": "./src/play/session.js?v=4fe20ddba2ff",
           "./src/play/shots.js": "./src/play/shots.js?v=964cfde3197f",

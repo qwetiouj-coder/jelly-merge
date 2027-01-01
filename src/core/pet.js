@@ -2,9 +2,9 @@ import { validRoom, roomCost, ownsRoomItem, roomDraft } from './room.js';
 export const day = 86400000;
 export const growTime = 20000;
 export const crops = [
-  {name:'Морковь', price:1, nutrition:30},
-  {name:'Помидор', price:2, nutrition:45},
-  {name:'Огурец', price:2, nutrition:50},
+  {name:'Морковь', price:1, nutrition:15},
+  {name:'Помидор', price:2, nutrition:22},
+  {name:'Огурец', price:2, nutrition:25},
 ];
 export const side = 3;
 export const rowPrices = [0, 15, 30];
@@ -127,10 +127,13 @@ export function migrateGarden(order) {
 
 // Growth accrues only inside the first 24 hours after a meal. Carry partial
 // days across meals, even if the player comes back after several days away.
+function moodAt(p,now) {
+  return Math.max(0,(p.mood ?? 70) - 120*Math.max(0,now-(p.played ?? p.fed))/day);
+}
 export function condition(p, now = Date.now()) {
   const elapsed = Math.max(0, now-p.fed);
   const full = Math.max(0, p.full - 138*elapsed/day);
-  const happy = Math.round(8 + full*.92);
+  const happy = Math.ceil(moodAt(p,now));
   const grown = p.grown + Math.min(day,elapsed);
   return {full:Math.ceil(full), happy, grown, days:Math.floor(grown/day),
     hungry:full < 25, paused:elapsed >= day};
@@ -148,12 +151,18 @@ export function petAction(current, action, now = Date.now(), phase = 'done') {
   if (type === 'create' || type === 'edit') {
     if (!validLook(look) || (!!current !== (type === 'edit'))) return;
     const {name,color,shape,hair,eyes} = look;
-    const base = current || {fed:now, grown:0, full:70, seeds:[2,1,1], food:[0,0,0],
+    const base = current || {fed:now, grown:0, full:70, mood:70, played:now, seeds:[2,1,1], food:[0,0,0],
       rows:1, pots:Array(side*side).fill(null), owned:[], face:0, wings:0, hand:0, hat:0, outfit:0, place:0, frame:0};
     return {pet:{...base,name:name.trim(),color,shape,hair,eyes}, cost};
   }
   if (!current) return;
-  const p = {...current};
+  const p = {...current, played:current.played ?? current.fed};
+  if (type === 'play') {
+    if (now < p.played) return;
+    p.mood = Math.min(100,moodAt(p,now)+2);
+    p.played = now;
+    return {pet:p,cost};
+  }
   if (type === 'seed' || type === 'feed') {
     if (!validIndex(i,3)) return;
     if (type === 'seed') {
