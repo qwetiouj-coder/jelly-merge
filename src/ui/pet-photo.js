@@ -1,9 +1,9 @@
 import { $ } from '../core/viewport.js';
 import { getPet, reduced } from '../core/storage.js';
-import { visiblePieces, mounted, furniture } from '../core/room.js';
+import { visiblePieces, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt, roomCamera, wallShear } from './pet-room.js';
+import { artPath, floorY, alignedRoom, drawRoomPlanes, roomArt, roomCamera, projection } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -53,12 +53,12 @@ async function compose(p) {
   const list=visiblePieces(pieces).map(([id,pt])=>({
     id,flip:pt.flip,x:width/2+(pt.x-camera.x)*unit,
     y:height/2+(floorY(id,pt)-camera.y)*unit,w:furniture[id].width*unit,
-    shear:mounted(id)?wallShear(pt.x):0
+    ...projection(id,pt)
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>Number(!!b.shear)-Number(!!a.shear)||a.y-b.y);
   const [pose,room,...objects]=await Promise.all([
     poseImage(p),loadImage(roomArt(wall)),
-    ...list.map(a=>loadImage(artPath(a.id)))
+    ...list.map(a=>loadImage(artPath(a.id,a.flip)))
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
   const ctx=surface(scene),fg=surface(actor);
@@ -73,12 +73,13 @@ async function compose(p) {
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
   let balance=0;
-  list.forEach(({x,y,w,flip,shear},i)=>{
+  list.forEach(({x,y,w,mirror,shear},i)=>{
     const image=objects[i],h=w*image.height/image.width;
     ctx.save();
+    if (shear) {ctx.shadowOffsetY=16;ctx.shadowColor="#58210860";}
     ctx.translate(x,y);
     ctx.transform(1,shear,0,1,0,0);
-    if (flip) ctx.scale(-1,1);
+    if (mirror) ctx.scale(-1,1);
     ctx.drawImage(image,-w/2,shear?-h/2:-h,w,h);
     ctx.restore();
     balance+=(x-width/2)*w*h;

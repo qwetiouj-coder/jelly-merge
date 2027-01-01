@@ -4,7 +4,20 @@ import { tiles, hooks, mounted, visiblePieces, furniture, finishes, roomDraft, o
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=13':'');
+// A wall change mirrors the whole view. A tap changes the object itself
+// without turning the back of the shelf or cabinet away from the wall.
+export function artPath(id,flip=false) {
+  const alternate=mounted(id) && flip && id!=='wreath' ? '-reverse' : '';
+  return 'assets/room-'+id+alternate+'.webp'+(mounted(id)?'?v=14':Object.hasOwn(furniture,id)?'?v=13':'');
+}
+export function projection(id,point) {
+  if (!mounted(id)) return {mirror:point.flip,shear:0};
+  const side=point.x<corner?-1:1;
+  const mirror=id==='wreath' && point.flip ? side>0 : side<0;
+  // Only compensate the residual pitch: the sprites include the side planes.
+  const pitch={pendulum:.16,hangingShelf:.13,landscape:.2,cupboard:.21,wreath:point.flip ? .55 : .31};
+  return {mirror,shear:side*pitch[id]};
+}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag;
 function placement(id) {
@@ -56,10 +69,10 @@ function panTo(x,y) {
   const view=$('petView'), world=view.firstElementChild;
   if (!world || !view.clientWidth) return;
   const half=50*view.clientHeight/view.clientWidth;
-  camera.x=clamp(x,-104,124);
+  camera.x=clamp(x,-64,84);
   // At the left and right ends there is less room to pan vertically.
   const ceiling=wallLine(camera.x)-88+half;
-  const base=177-Math.abs(camera.x-10)*.5-half;
+  const base=137-Math.abs(camera.x-10)*.5-half;
   const mid=(ceiling+base)/2;
   camera.y=clamp(y,Math.min(mid,ceiling),Math.max(mid,base));
   world.style.transform=`translate3d(${-camera.x}%,${-camera.y}%,0)`;
@@ -94,13 +107,13 @@ export function drawRoomPlanes(ctx,image,floor) {
   // The wall panels follow the original painted skirting. Extend only
   // window-free portions of the wallpaper to the ends of the room.
   for (const side of [-1,1]) {
-    const left=side<0, end=left?-146:166, k=left ? .31 : .40;
+    const left=side<0, end=left?-106:126, k=left ? .23 : .294;
     const base=wallLine(end);
     ctx.save();
     path([[20,-76],[end,base-76],[end,base+1],[20,5]]);
     ctx.clip();
     ctx.translate(20,0);
-    ctx.transform(k,side*(k*.5-.34*(left ? .232 : .352)),0,.34,0,0);
+    ctx.transform(k,side*(k*.5-.285*(left ? .232 : .352)),0,.285,0,0);
     ctx.drawImage(image,0,0,image.width,15,-484,-400,800,224);
     ctx.drawImage(image,-484,-177,800,533);
     // Reflect a slice of the same panel and match its baseboard height.
@@ -120,11 +133,11 @@ export function drawRoomPlanes(ctx,image,floor) {
     line('#d7824e',4,...cap);
     line('#ffcb82',1.25,[20,-77],[end,base-77],[end,base]);
   }
-  const left=[-146,83],front=[0,156],right=[166,73];
-  face('#83402e',left,front,[0,164],[-146,91]);
-  face('#a04b32',right,front,[0,164],[166,81]);
+  const left=[-106,63],front=[0,116],right=[126,53];
+  face('#83402e',left,front,[0,124],[-106,71]);
+  face('#a04b32',right,front,[0,124],[126,61]);
   for (const [dy,color,w] of [[4,'#c36a42',4],[2,'#ee9d59',1.5],[7,'#723832',1.4]])
-    line(color,w,[-146,83+dy],[0,156+dy],[166,73+dy]);
+    line(color,w,[-106,63+dy],[0,116+dy],[126,53+dy]);
   ctx.save();
   path([left,[15,2.5],[20,3.8],[25,2.5],right,front]);
   ctx.clip();
@@ -135,7 +148,7 @@ export function drawRoomPlanes(ctx,image,floor) {
   ctx.drawImage(image,-484,-177,800,533);
   ctx.restore();
   line('#ae5635',1.6,left,front,right);
-  line('#ffd18a',.9,[-146,82],[0,155],[166,72]);
+  line('#ffd18a',.9,[-106,62],[0,115],[126,52]);
   ctx.restore();
 }
 
@@ -152,11 +165,11 @@ function refreshBackdrop() {
   const scale=Math.min(9,world.clientWidth*Math.min(devicePixelRatio,2)/100);
   const key=[paper.src,finishIndex,scale].join('|');
   if (key===drawn) return;
-  backdrop.width=Math.round(330*scale);
-  backdrop.height=Math.round(255*scale);
+  backdrop.width=Math.round(250*scale);
+  backdrop.height=Math.round(215*scale);
   const ctx=backdrop.getContext('2d');
-  ctx.scale(backdrop.width/330,backdrop.height/255);
-  ctx.translate(155,83);
+  ctx.scale(backdrop.width/250,backdrop.height/215);
+  ctx.translate(115,83);
   drawRoomPlanes(ctx,paper,finishIndex);
   drawn=key;
 }
@@ -192,8 +205,13 @@ export function alignedRoom(p) {
   for (const [id] of old) delete room.pieces[id];
   old.sort(([a,p],[b,q])=>Number(onGrid(b,q))-Number(onGrid(a,p)));
   for (const [id,pt] of old) {
+    // Prefer the same mounting height when an end column moves inward.
+    const sameRow=mounted(id) && sockets.filter(c=>c.y===pt.y && (c.x<corner)===(pt.x<corner)
+      && !visiblePieces(room.pieces).some(([key,p])=>mounted(key) && p.x===c.x && p.y===c.y));
+    const match=sameRow && sameRow.sort((a,b)=>Math.abs(a.x-pt.x)-Math.abs(b.x-pt.x))[0];
     const cy=mounted(id)?wallLine(pt.x)-pt.y:pt.y-5;
-    room.pieces[id]={...snap(id,pt.x,cy,room.pieces),flip:!!pt.flip};
+    const pos=match?{x:match.x,y:match.y}:snap(id,pt.x,cy,room.pieces);
+    room.pieces[id]={...pos,flip:!!pt.flip};
   }
   return room;
 }
@@ -230,8 +248,9 @@ function piece(id,point) {
   const {name,width,rug}=furniture[id];
   const foot=floorY(id,point);
   const depth=mounted(id)?1:rug?2:Math.round(foot*10)+2;
-  const sprite=`<img draggable="false" alt="${name}" class="roomPiece${mounted(id)?' hanging':''}${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
-    style="width:${width}%;${slotStyle(point.x,foot)};--depth:${foot}cqh;z-index:${depth}">`;
+  const {mirror,shear}=projection(id,point);
+  const sprite=`<img draggable="false" alt="${name}" class="roomPiece${mounted(id)?' hanging':''}${mirror?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id,point.flip)}"
+    style="--pitch:${shear};width:${width}%;${slotStyle(point.x,foot)};--depth:${foot}cqh;z-index:${depth}">`;
   if (id!=='hearth') return sprite;
   const light=slotStyle(point.x+(point.flip?1:-1)*width*.09,foot-width*.41);
   return sprite+`<i class="firelight" aria-hidden="true" style="${light};z-index:${depth}"></i>`;
@@ -352,9 +371,9 @@ export function bindRoom(drop,refresh) {
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
       if (d.original) d.original.hidden=true;
       d.ghost=document.createElement('img');
-      d.ghost.src=artPath(d.id);
+      d.ghost.src=artPath(d.id,draft.pieces[d.id]?.flip);
       d.ghost.className=mounted(d.id)?'roomGhost hanging':'roomGhost';
-      d.ghost.classList.toggle('mirrored',!!draft.pieces[d.id]?.flip);
+
       if (item.rug) d.ghost.classList.add('floorRug');
       d.ghost.dataset.piece=d.id;
       d.ghost.style.width=d.bounds.width*item.width/100+'px';
@@ -401,7 +420,9 @@ export function bindRoom(drop,refresh) {
     const top=d.inside?originY+foot*unit:d.clientY;
     d.ghost.style.left=left+'px';
     d.ghost.style.top=top+'px';
-    d.ghost.style.setProperty('--slope',wallShear(d.point.x));
+    const {mirror,shear}=projection(d.id,d.point);
+    d.ghost.classList.toggle('mirrored',!!mirror);
+    d.ghost.style.setProperty('--pitch',shear);
     d.ghost.style.opacity=d.inside?'1':'.65';
   }
   function finish(e) {
