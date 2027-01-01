@@ -11,7 +11,10 @@ const limits = [
   [120,90],[130,100],[90,70],[160,115],[120,75],[155,120],[145,120],[200,140],[125,95],
 ];
 export const oldTower = p => p?.kind==='tower' && towerSize(p.cells)===8;
-export const starLimits = (mode,eight=false) => eight ? [360,280] : specialLevel(mode)?.limits ?? limits[mode - 1];
+export function starLimits(mode, eight=false) {
+  const base = eight ? [360,280] : specialLevel(mode)?.limits ?? limits[mode - 1];
+  return base?.map(limit => limit + 5);
+}
 export function rating(mode, shots, eight=false) {
   const [two, three] = starLimits(mode,eight);
   return shots <= three ? 3 : shots <= two ? 2 : 1;

@@ -382,10 +382,16 @@ html[data-motion=full] #petCompanion.caught:active{animation:none}
 /* The camera is part of the room HUD. Keep it clear of the editing tools. */
 #petRoom:not([data-panel=""]) #petCamera{display:none}
 #petRoom #petCamera{
+  --light:#ccfff9;--face:#65f0e2;--foot:#24cfc8;--edge:#078e99;--ink:#005664;
+  text-shadow:0 .32cqw #005664;-webkit-text-stroke:.58cqw var(--ink);
   pointer-events:auto;position:relative;z-index:2;justify-self:end;display:flex;gap:1cqw;
   height:9cqw;margin-top:.7cqw;padding:0 2cqw 0 1.2cqw;font-size:3.7cqw;--depth:.72cqw
 }
-#petCamera img{width:7.8cqw;pointer-events:none}
+#petCamera img{width:7.8cqw;pointer-events:none;filter:drop-shadow(0 .42cqw .22cqw #026a85aa)}
+#petRoom #petCamera::after{
+  content:"";position:absolute;inset:.5cqw 10% 55%;border-radius:4cqw;pointer-events:none;
+  background:linear-gradient(#ffffff73,transparent)
+}
 #petPhoto{
   border:none;background:transparent;padding:0;margin:auto;inset:0;width:100vw;height:100dvh;
   max-width:none;max-height:none;overflow:hidden;color:#51266c;font:inherit
