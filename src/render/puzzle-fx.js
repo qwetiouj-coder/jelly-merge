@@ -1,6 +1,6 @@
 import { session, time } from '../core/state.js';
 import { reduced } from '../core/storage.js';
-import { starLimits } from '../core/stars.js';
+import { starLimits, oldTower } from '../core/stars.js';
 import { C, box, dot, grad, label, star } from './drawing.js';
 
 // All effects use game time, so pausing also freezes the particles.
@@ -28,7 +28,7 @@ export function ripple(x,y,t,r,color,water=false) {
 
 export function puzzleFooter(jungle) {
   const {mode,shots,puzzle,finishing,won}=session;
-  const [two,three]=starLimits(mode);
+  const [two,three]=starLimits(mode,oldTower(puzzle));
   const age=time.now-puzzle.finishAt;
   const win=finishing && won && !reduced.matches && age<.85;
   const tone=jungle?'#063e43de':'#10245dce';

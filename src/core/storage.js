@@ -2,7 +2,7 @@
 import { isPuzzle } from './puzzles.js';
 import { galaxy, kingdom, lastLevel } from './cloud.js';
 import { session, STEP, time } from './state.js';
-import { rating } from './stars.js';
+import { rating, oldTower } from './stars.js';
 import { chapterFor, jungle } from './chapters.js';
 import { createPersistence } from './profile/persistence.js';
 import { createPreferences } from './profile/preferences.js';
@@ -117,8 +117,9 @@ export function saveVictory() {
     if (!options.skin) equip(region.outfit);
   }
   if (!cleared(mode)) return;
-  campaign.recordThrows(mode, shots, !!session.engine && !session.puzzle && !session.vessels);
-  session.rating = shots ? rating(mode, shots) : 1;
+  const eight = session.mode===mode && oldTower(session.puzzle);
+  campaign.recordThrows(mode, shots, !!session.engine && !session.puzzle && !session.vessels, eight);
+  session.rating = shots ? rating(mode, shots, eight) : 1;
   ultra.starsGained = stars(mode) - oldStars;
   ultra.diamonds = levelGems(stars(mode)) - levelGems(oldStars);
   if (gated && regionOpen(kingdom)) ultra.cloudUnlocked = true;

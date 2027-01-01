@@ -1384,7 +1384,7 @@ async function run() {
           step(30);
         } else if (mode===48) {
           const {towerHint,pegX}=await import('../src/core/jungle-puzzles.js');
-          for(let k=0;k<255;k++){
+          for(let k=0;k<63;k++){
             const {from,to}=towerHint(s.puzzle.cells);
             gesture(pegX(from),300,pegX(to),300);
           }

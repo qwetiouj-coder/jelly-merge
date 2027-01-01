@@ -23,7 +23,7 @@ export function makeJunglePuzzle(mode) {
     return {kind:'chain',cells,current:pick(cells),next:pick(cells),tail:0,started:false,shot:null};
   }
   if (mode===Mode.LIGHTNING) {
-    return {kind:'tower',cells:[[8,7,6,5,4,3,2,1],[],[]],selected:null,hint:null};
+    return {kind:'tower',cells:[[6,5,4,3,2,1],[],[]],selected:null,hint:null};
   }
   return null;
 }
@@ -204,10 +204,12 @@ export function canStack(cells,from,to) {
   return !cells[to].length || cells[from].at(-1)<cells[to].at(-1);
 }
 // The longest correct base on either destination is the current progress.
+export const towerSize = cells => cells.reduce((n,peg)=>n+peg.length,0);
 export function built(cells) {
+  const size=towerSize(cells);
   return Math.max(...cells.slice(1).map(peg=>{
     let n=0;
-    while(n<8 && peg[n]===8-n) n++;
+    while(n<size && peg[n]===size-n) n++;
     return n;
   }));
 }
@@ -222,7 +224,7 @@ export function towerHint(cells) {
     const sub=towards(n-1,3-from-to);
     return {from:sub.from??from,to:sub.to??to,count:sub.count+2**(n-1)};
   }
-  const a=towards(8,1),b=towards(8,2);
+  const size=towerSize(cells),a=towards(size,1),b=towards(size,2);
   return a.count<=b.count?a:b;
 }
 function towerMove(p,x,y,u,v) {

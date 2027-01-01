@@ -171,6 +171,7 @@ const hats = [
   '<g transform="rotate(-12 74 14)">'+detail(2,43,-17,62,49)+'</g>',
 ];
 let serial = 0;
+export const selfieShoulder = shape => shapes[shape].hand-80;
 export function portrait(p, hungry = false, selfie = false) {
   const id = 'jpet'+(++serial);
   const [light,dark] = colors[p.color];
@@ -186,16 +187,7 @@ export function portrait(p, hungry = false, selfie = false) {
   const centerY = tall ? 45 : raisedHat ? 52 : 62;
   const arm = (right) => {
     const x = right ? 160-fit.hand : fit.hand;
-    if (selfie && !right) {
-      // The free hand faces the camera. Keep the equipped prop in the other hand.
-      return `<g transform="translate(${x} 88) rotate(-12)">
-        <path d="M5 -4 Q-9 -9 -16 -22 C-24 -33 -39 -23 -32 -9 Q-20 12 -3 12 Q9 12 5 -4" fill="url(#IDbody)"/>
-        <g transform="translate(-28 -20)">
-          <path d="M-19 -3 C-20 -9 -17 -11 -14 -11 L-24 -30 C-29 -41 -16 -45 -11 -35 L-1 -15 L6 -36 C10 -47 23 -43 20 -32 L13 -9 Q24 -3 16 11 C9 24 -14 24 -18 9Z" fill="url(#IDbody)"/>
-          <path d="M-15 -6Q-10 -11 -6 -3L-2 2M-5 -7Q-1 -11 4 -5M15 -6Q10 -10 3 -2Q-4 5 5 8" stroke="${dark}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".66"/>
-          <path d="M-18 -33L-12 -21M13 -35L10 -26" stroke="white" opacity=".36" stroke-linecap="round" stroke-width="3"/>
-        </g></g>`;
-    }
+    if (selfie && !right) return ''; // The photo renderer animates this arm separately.
     if (right && p.hand) return `<g transform="translate(${x} 88)">${carryingArm(p.hand)}</g>`;
     return `<g transform="translate(${x} 88)"><g class="petArm ${right?'right':'left'}"><g class="${right || p.hand?'petWave':'petPaw'}">
       <ellipse cx="${right?6:-6}" cy="10" rx="10" ry="19" fill="url(#IDbody)" transform="rotate(${right?-28:28})"/>

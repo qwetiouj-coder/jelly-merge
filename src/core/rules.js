@@ -1,3 +1,4 @@
+import { towerSize } from './jungle-puzzles.js';
 import { originalGoals } from './puzzles.js';
 import { specialLevel } from './cloud.js';
 import { goal, endlessRadius } from './balance.js';
@@ -50,6 +51,7 @@ function goalReached() {
 }
 // Interrupted games from before the board update keep their original goals.
 export function activeGoal() {
+  if (session.puzzle?.kind==='tower') return towerSize(session.puzzle.cells);
   if (session.legacyFan) return 13500;
   return (!session.puzzle && !session.vessels && originalGoals[session.mode]) || goal(session.mode);
 }

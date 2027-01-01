@@ -1,7 +1,7 @@
 import { $ } from '../core/viewport.js';
 import { getPet, reduced } from '../core/storage.js';
 import { roomDraft, furniture } from '../core/room.js';
-import { portrait } from '../render/pet.js';
+import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
 import { artPath } from './pet-room.js';
 
@@ -85,14 +85,35 @@ async function compose(p,pan) {
   });
   // Lean in from the emptier corner to leave more of the decor in view.
   const left=balance>=0;
-  fg.translate(width*(left ? .325 : .61),height*.805);
-  fg.rotate(left ? .15 : -.15);
-  fg.scale(2.98,2.98);
+  const zoom=p.hand ? 4.2 : 4.75;
+  fg.translate(width*(p.hand ? .43 : left ? .445 : .55),height*.747);
+  fg.rotate(left ? .13 : -.13);
+  fg.scale(zoom,zoom);
   fg.shadowColor='#52205247';
   fg.shadowBlur=25;
   fg.shadowOffsetY=16;
   fg.drawImage(pose,-130,-163,280,245);
-  return {scene,actor};
+  const transform=fg.getTransform();
+  const [light,dark]=colors[p.color];
+  function paint(front,angle) {
+    front.clearRect(0,0,width,height);
+    front.drawImage(actor,0,0);
+    front.save();
+    front.setTransform(transform);
+    front.translate(selfieShoulder(p.shape),8);
+    front.rotate(angle);
+    front.scale(11,23);
+    const fill=front.createRadialGradient(-.2,-1,0,0,-.8,1.15);
+    fill.addColorStop(0,light);
+    fill.addColorStop(.52,light);
+    fill.addColorStop(1,dark);
+    front.fillStyle=fill;
+    front.beginPath();
+    front.arc(0,-.78,1,0,2*Math.PI);
+    front.fill();
+    front.restore();
+  }
+  return {scene,paint};
 }
 
 export function bindPhoto() {
@@ -134,11 +155,12 @@ export function bindPhoto() {
     title.textContent='Улыбаемся!';
     try {
       const p=getPet();
-      const {scene,actor}=await compose(p,+$('roomScroll').value);
+      const {scene,paint}=await compose(p,+$('roomScroll').value);
       if (token!==generation || !dialog.open) return;
       surface($('photoScene')).drawImage(scene,0,0);
-      surface($('photoPose')).drawImage(actor,0,0);
-      scene.getContext('2d').drawImage(actor,0,0);
+      const front=surface($('photoPose'));
+      paint(front,-.73);
+      scene.getContext('2d').drawImage(front.canvas,0,0);
       snapshot=scene.toDataURL('image/png');
       frame.hidden=false;
       title.textContent=p.name;
@@ -152,6 +174,14 @@ export function bindPhoto() {
           {transform:'translateY(-2%) scale(1.03)',opacity:1,offset:.75},
           {transform:'none'}
         ],520);
+        const start=performance.now();
+        function wave(now) {
+          if (token!==generation || !dialog.open) return;
+          const t=Math.max(0,Math.min(1,(now-start-290)/1800));
+          paint(front,-.73+.43*Math.sin(6*Math.PI*t)*Math.sin(Math.PI*t));
+          if (t<1) requestAnimationFrame(wave);
+        }
+        requestAnimationFrame(wave);
       }
     } catch {
       if (token!==generation) return;

@@ -133,3 +133,19 @@ const reopened = await import('../src/core/storage.js?reopened');
 assert.equal(reopened.stars(7),2);
 assert.equal(win(reopened,7).diamonds,5);
 assert.equal(reopened.diamonds(),140);
+
+// An eight-blob save and a shorter replay have independent move records.
+{
+  const {createCampaign}=await import('../src/core/profile/campaign.js');
+  const records = new Map([['wins',[48]],['jelly.moves.v1',[null,null,null,null,null,null,270]]]);
+  const profile=createCampaign({
+    testMap:true,readValue:(key,fallback)=>records.get(key)??fallback,
+    saveValue:(key,value)=>records.set(key,value)
+  },{});
+  assert.equal(profile.stars(48),3);
+  profile.recordThrows(48,85);
+  profile.recordThrows(48,255,false,true);
+  assert.equal(profile.bestMoves(48),85);
+  assert.equal(profile.stars(48),3);
+  assert.deepEqual(records.get('jelly.moves.v1').slice(6),[255,85]);
+}

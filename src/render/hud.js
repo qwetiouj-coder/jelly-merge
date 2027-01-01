@@ -165,14 +165,14 @@ function tutorial() {
   guidePointer(x,y,u);
 }
 
-export function guidePointer(x,y,u,scale=1) {
+export function guidePointer(x,y,u,scale=1,mirror=x>280) {
   C.save();
   C.translate(x,y);
   C.scale(scale,scale);
   C.globalAlpha *= .85;
   dot(0, 0, 20 + 10 * u, '#bbffff55');
   dot(0, 0, 14, '#dcffff99');
-  if (x > 280) C.scale(-1, 1);
+  if (mirror) C.scale(-1, 1);
   C.rotate(-0.43);
   C.shadowColor = '#04428588';
   C.shadowBlur = 8;

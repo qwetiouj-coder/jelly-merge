@@ -168,13 +168,13 @@ html[data-motion=reduced] #purchaseReveal{display:none}
 html[data-motion=reduced] :is(.gemPrize i,.gemFlight){display:none}
 
 /* Same touch targets in both fitting rooms. */
-#petBrowse{position:absolute;inset:36% 3.5% auto;translate:0 -50%;display:flex;justify-content:space-between;pointer-events:none;z-index:3}
-#petRoom[data-panel=place] #petBrowse{top:43%}
-#petRoom.trying #petBack{display:none}
+#petBrowse{display:flex;align-self:stretch;align-items:center;justify-content:space-between;margin:4cqw 2cqw 2cqw;gap:1cqw}
+#petRoom #petSheet #petBrowse .petPrimary{margin:0;padding-inline:4cqw;font-size:4.15cqw}
+#petBrowse .petShort{margin:0;min-height:11cqw}
 #packBrowse{width:100%;display:flex;align-items:center;gap:1cqw}
 #packBrowse .next{order:1}
 #tryOn #packBrowse #packName{font-size:5.25cqw;margin:0;line-height:1.04}
-#petRoom #petBrowse button,#tryOn #packBrowse button{
+#petRoom #petSheet #petBrowse button.browseArrow,#tryOn #packBrowse button{
   display:grid;place-items:center;pointer-events:auto;position:relative;
   width:12cqw;height:12cqw;flex:none;border-radius:50%;padding:0;
   background:linear-gradient(#75f4ff,#18c6ff 49%,#0687fb);

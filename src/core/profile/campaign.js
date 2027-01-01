@@ -1,3 +1,4 @@
+import { Mode } from '../modes.js';
 import { revisedModes } from '../puzzles.js';
 import { cloudFirst, galaxy, lastLevel, winter } from '../cloud.js';
 import { rating } from '../stars.js';
@@ -59,7 +60,9 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
   // old star award without silently changing any wallet or chapter gate.
   const movesKey = 'jelly.moves.v1';
   const moves = readValue(movesKey, []);
-  const bestMoves = mode => moves[revisedModes.indexOf(mode)];
+  // Slot 6 holds the original eight-blob tower. Keep its award separately.
+  const moveSlot = mode => mode===Mode.LIGHTNING ? 7 : revisedModes.indexOf(mode);
+  const bestMoves = mode => moves[moveSlot(mode)];
   const bestThrows = mode => bestMoves(mode) ?? throws[mode - 1];
   // The wallet and region gates are derived from ratings. Preserve triples
   // earned before the tighter limits, without changing actual throw records.
@@ -73,11 +76,12 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
     saveValue(legacyKey, previous);
   }
   const retained = new Set(previous);
-  function recordThrows(mode, count, legacy = false) {
+  function recordThrows(mode, count, legacy = false, eight = false) {
     if (!count) return;
     if (revisedModes.includes(mode) && !legacy) {
-      if (!bestMoves(mode) || count < bestMoves(mode)) {
-        moves[revisedModes.indexOf(mode)] = count;
+      const slot = eight ? revisedModes.indexOf(mode) : moveSlot(mode);
+      if (!moves[slot] || count < moves[slot]) {
+        moves[slot] = count;
         saveValue(movesKey, moves);
       }
       return;
@@ -96,7 +100,9 @@ export function createCampaign({ readValue, saveValue, testMap }, player) {
     if (!revisedModes.includes(mode)) return count ? rating(mode, count) : 1;
     const [two,three] = originalLimits[mode];
     const previous = !count || count > two ? 1 : count <= three ? 3 : 2;
-    return Math.max(previous, bestMoves(mode) ? rating(mode,bestMoves(mode)) : 1);
+    const tower = mode===Mode.LIGHTNING && moves[revisedModes.indexOf(mode)];
+    const oldTowerStars = tower ? rating(mode,tower,true) : 1;
+    return Math.max(previous, oldTowerStars, bestMoves(mode) ? rating(mode,bestMoves(mode)) : 1);
   }
   function chapterTotal(first, value) {
     const chapter = chapterFor(first);
