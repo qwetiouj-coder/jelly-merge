@@ -14,7 +14,7 @@ import { portrait } from '../render/pet.js';
 import { availableSets, editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
 
 let panel, tab, draft, pending, toastTimer, timer, lastPortrait, lastBuddy, page;
-let scroll = 0;
+let scroll = 0, roomPage;
 function equipped() {
   const p=getPet(), action=pending?.action;
   if (!action) return p;
@@ -134,7 +134,7 @@ function drawPanel() {
     };
   } else if (panel==='garden') sheet.innerHTML = garden(p);
   else if (panel==='food') sheet.innerHTML = pantry(p);
-  else if (panel==='place') sheet.innerHTML=roomPanel(p,tab,guidePhase());
+  else if (panel==='place') sheet.innerHTML=roomPanel(p,tab,guidePhase(),roomPage);
   else if (panel) sheet.innerHTML = boutique(p,tab,guidePhase());
   else sheet.replaceChildren();
   const catalog=sheet.querySelector('.petCatalog');
@@ -148,7 +148,7 @@ function showPanel(next) {
   draft = next==='editor' ? {...(getPet()||initialLook)} : null;
   tab = {editor:'shape',shop:'seed',place:'furniture'}[next];
   panel = next;
-  if (next==='place') openRoom(getPet());
+  if (next==='place') { roomPage=undefined; openRoom(getPet()); }
   guideEvent(next);
   scroll = 0;
   resetPosition();
@@ -206,6 +206,7 @@ function browse(delta) {
   const next=(list,value)=>list[(list.indexOf(value)+delta+list.length)%list.length];
   if (panel==='place') {
     const key=next(decorKeys(tab),current.key);
+    roomPage=key;
     const item=furniture[key];
     const [name,cost]=item?[item.name,item.cost]:finishes[tab][+key.at(-1)];
     const owned=ownsRoomItem(p,key);
@@ -332,7 +333,8 @@ function actionClick(button) {
     guideEvent('cancel',pending.action);
     pending=null;
   } else if (data.panel) return showPanel(panel===data.panel?'':data.panel);
-  else if (data.tab) { tab=data.tab; scroll=0; }
+  else if (data.roomPage) roomPage=data.roomPage;
+  else if (data.tab) { tab=data.tab; scroll=0; roomPage=undefined; }
   else if (data.choice!==undefined) {
     draft[tab] = +data.choice;
     guideEvent('choice',tab);

@@ -9,6 +9,16 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag;
 function placement(id) {
   if (mounted(id)) return snap(id,camera.x,camera.y-12);
+  if (id==='presents' && draft.pieces.hearth) {
+    const {x,y,flip}=draft.pieces.hearth;
+    // Prefer the tile facing the fire, then the other adjoining tiles.
+    const side=flip?20:-20;
+    for (const [dx,dy] of [[side,10],[-side,10],[side,-10],[-side,-10]]) {
+      const point=snap(id,x+dx,y+dy-5);
+      if (point.x===x+dx && point.y===y+dy) return point;
+    }
+    return snap(id,x,y+5);
+  }
   const {x,y}=furniture[id];
   return snap(id,camera.x+x-50,camera.y+y-28);
 }
@@ -220,8 +230,11 @@ function piece(id,point) {
   const {name,width,rug}=furniture[id];
   const foot=floorY(id,point);
   const depth=mounted(id)?1:rug?2:Math.round(foot*10)+2;
-  return `<img draggable="false" alt="${name}" class="roomPiece${mounted(id)?' hanging':''}${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
+  const sprite=`<img draggable="false" alt="${name}" class="roomPiece${mounted(id)?' hanging':''}${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
     style="width:${width}%;${slotStyle(point.x,foot)};--depth:${foot}cqh;z-index:${depth}">`;
+  if (id!=='hearth') return sprite;
+  const light=slotStyle(point.x+(point.flip?1:-1)*width*.09,foot-width*.41);
+  return sprite+`<i class="firelight" aria-hidden="true" style="${light};z-index:${depth}"></i>`;
 }
 
 export function paintRoom(p,editing,preview,tab) {
@@ -259,7 +272,7 @@ export function decorKeys(tab) {
   return Object.hasOwn(finishes,tab) ? finishes[tab].map((_,i)=>tab+i)
     : Object.keys(furniture).filter(id=>(furniture[id].tab || 'furniture')===tab);
 }
-export function roomPanel(p,tab,phase) {
+export function roomPanel(p,tab,phase,pageKey) {
   const tabs={furniture:'Кровати',cozy:'Мебель',hanging:'На стену',wall:'Обои',floor:'Пол'};
   const card=(id,name,cost,art,on,prop=false)=>{
     const owned=ownsRoomItem(p,id);
@@ -268,14 +281,26 @@ export function roomPanel(p,tab,phase) {
     return `<button data-decor="${id}" aria-pressed="${on}" data-owned="${owned}">${art}${name}<b class="${free && !owned?'gift':''}">${label}</b></button>`;
   };
   let cards;
+  let header='<div class="roomHint">Свайп — обзор · Перетащи вещь или нажми, чтобы отразить</div>';
   if (!Object.hasOwn(finishes,tab)) {
-    cards=decorKeys(tab).map(id=>card(id,furniture[id].name,furniture[id].cost,
+    const keys=decorKeys(tab);
+    const groups=[...new Set(keys.map(id=>furniture[id].group))];
+    const current=Math.max(0,groups.indexOf(furniture[pageKey]?.group));
+    if (groups.length>1) {
+      const arrow=(step,label)=>{
+        const group=groups[(current+step+groups.length)%groups.length];
+        const key=keys.find(id=>furniture[id].group===group);
+        return `<button data-room-page="${key}" aria-label="${label} — ${group}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+      };
+      header=`<div class="roomPages">${arrow(-1,'Назад')}<span aria-live="polite">${groups[current]} <small>${current+1} / ${groups.length}</small></span>${arrow(1,'Дальше')}</div>`;
+    }
+    cards=keys.filter(id=>furniture[id].group===groups[current]).map(id=>card(id,furniture[id].name,furniture[id].cost,
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
       `<i class="roomIcon ${tab}Sample" style="--room-art:url(${roomArt(tab==='wall'?i:0)});filter:${tab==='wall'?'none':floorTints[i]}"></i>`,draft[tab]===i));
   }
-  return `<div class="roomHint">${tab==='hanging'?'Перетащи на стену · Нажми, чтобы отразить':'Свайп — обзор · Перетащи вещь или нажми, чтобы отразить'}</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
+  return `${header}<div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
     <div class="petCards roomCards">${cards.join('')}</div>`;
 }
@@ -325,7 +350,7 @@ export function bindRoom(drop,refresh) {
       d.bottom=$('petSheet').getBoundingClientRect().top;
       d.highlight=host.querySelector('.roomCell');
       d.original=host.querySelector('[data-piece="'+d.id+'"]');
-      if (d.original) d.original.style.visibility='hidden';
+      if (d.original) d.original.hidden=true;
       d.ghost=document.createElement('img');
       d.ghost.src=artPath(d.id);
       d.ghost.className=mounted(d.id)?'roomGhost hanging':'roomGhost';
@@ -400,7 +425,7 @@ export function bindRoom(drop,refresh) {
     view.classList.toggle('showHooks',section==='hanging');
     d.highlight.hidden=true;
     host.classList.remove('carrying');
-    if (d.original) d.original.style.visibility='';
+    if (d.original) d.original.hidden=false;
     if (e?.type==='pointerup' && (d.inside || (d.placed && e.clientY>=d.bottom))) {
       drop(d.id,d.inside?d.point:null);
     } else {

@@ -5,14 +5,28 @@ export const furniture = {
   daisyBed: {name:'Ромашка', cost:8,  width:31, foot:7.7, x:60, y:40},
   moonBed:  {name:'Лунная', cost:10, width:31, foot:7.3, x:20, y:30},
   berryBed: {name:'Ягодка', cost:10, width:31, foot:7.5, x:60, y:80},
-  bookcase: {name:'Шкаф', cost:10, width:21, foot:4.7, x:30, y:30, tab:'cozy'},
-  desk: {name:'Бюро', cost:10, width:29, foot:6.5, x:70, y:40, tab:'cozy'},
-  gramophone: {name:'Патефон', cost:8, width:16, foot:3, x:25, y:60, tab:'cozy'},
-  teaTable: {name:'Чаепитие', cost:8, width:27, foot:5, x:60, y:80, tab:'cozy'},
-  hangingShelf:{name:'Полка', cost:6, width:25, tab:'hanging'},
-  pendulum: {name:'Часы', cost:7, width:16, tab:'hanging'},
-  landscape: {name:'Картина', cost:5, width:24, tab:'hanging'},
-  cupboard: {name:'Шкафчик', cost:8, width:22, tab:'hanging'},
+  honeySofa:  {name:'Диван', cost:12, width:34, foot:7, x:30, y:38, tab:'cozy', group:'Гостиная'},
+  coffeeTable:{name:'Столик', cost:6, width:24, foot:5, x:50, y:70, tab:'cozy', group:'Гостиная'},
+  pleatedLamp:{name:'Торшер', cost:7, width:14, foot:2.5, x:68, y:34, tab:'cozy', group:'Гостиная'},
+
+  hearth:      {name:'Камин', cost:14, width:30, foot:6, x:60, y:28, tab:'cozy', group:'Новый год'},
+  presents:    {name:'Подарки', cost:5, width:16, foot:4, x:43, y:44, tab:'cozy', group:'Новый год'},
+  holidayTree: {name:'Ёлка', cost:12, width:27, foot:3, x:20, y:28, tab:'cozy', group:'Новый год'},
+  bigTeddy:    {name:'Мишка', cost:10, width:31, foot:5, x:75, y:64, tab:'cozy', group:'Новый год'},
+
+  chaise:     {name:'Кушетка', cost:11, width:34, foot:6.5, x:68, y:52, tab:'cozy', group:'Отдых'},
+  gramophone: {name:'Патефон', cost:8, width:16, foot:3, x:25, y:60, tab:'cozy', group:'Отдых'},
+  teaTable:   {name:'Чаепитие', cost:8, width:27, foot:5, x:60, y:80, tab:'cozy', group:'Отдых'},
+
+  ladderRack: {name:'Стеллаж', cost:9, width:24, foot:5, x:80, y:36, tab:'cozy', group:'Кабинет'},
+  bookcase:   {name:'Шкаф', cost:10, width:21, foot:4.7, x:30, y:30, tab:'cozy', group:'Кабинет'},
+  desk:       {name:'Бюро', cost:10, width:29, foot:6.5, x:70, y:40, tab:'cozy', group:'Кабинет'},
+
+  wreath:      {name:'Венок', cost:7, width:22, tab:'hanging', group:'Украшения'},
+  pendulum:    {name:'Часы', cost:7, width:16, tab:'hanging', group:'Украшения'},
+  landscape:   {name:'Картина', cost:5, width:24, tab:'hanging', group:'Украшения'},
+  hangingShelf:{name:'Полка', cost:6, width:25, tab:'hanging', group:'Хранение'},
+  cupboard:    {name:'Шкафчик', cost:8, width:22, tab:'hanging', group:'Хранение'},
 };
 
 export const mounted=id=>furniture[id]?.tab==='hanging';
