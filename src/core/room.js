@@ -45,6 +45,6 @@ export function validRoom(room,p) {
     const edge=(legacy?legacyWidths[id]:furniture[id].width)/2;
     const rug=legacy ? id==='rug' || id==='cloudRug' : furniture[id].rug;
     return (a.flip===undefined || typeof a.flip==='boolean') && Number.isFinite(a.x) && a.x>=edge-100 && a.x<=100-edge &&
-      Number.isFinite(a.y) && a.y>=(rug?54:16) && a.y<=95;
+      Number.isFinite(a.y) && a.y>=(rug?54:16) && a.y<=(legacy?95:140);
   });
 }

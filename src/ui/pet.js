@@ -8,7 +8,7 @@ import { screen, input } from '../core/state.js';
 import { cleared, diamonds, getPet, updatePet, reduced } from '../core/storage.js';
 import { costumes, costumePrice, tryCostume, initialLook, condition, plantStage, crops, items, rowPrices, guideGift } from '../core/pet.js';
 import { homeInteracting } from './home.js';
-import { animate, bindTouch, followRoom, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
+import { animate, bindTouch, petLayout, resetPosition, bounce, welcome, eat, splash, plantDust } from './pet-motion.js';
 import { guideEvent, renderGuide, say, guidePhase } from './pet-guide.js';
 import { portrait } from '../render/pet.js';
 import { availableSets, editor, garden, potContents, pantry, boutique, confirmBuy, icon } from './pet-panels.js';
@@ -386,7 +386,7 @@ export function bindPet(navigate) {
   page=navigate;
   bindCompanion();
   bindPhoto();
-  bindRoom(decorate,drawPanel,followRoom);
+  bindRoom(decorate,drawPanel);
   $('petLink').onclick = enter;
   $('petRoom').onclick = e=>{
     const button=e.target.closest('button');
@@ -425,7 +425,7 @@ export function bindPet(navigate) {
       if (pending) {guideEvent('cancel',pending.action);pending=null;drawPanel();}
       else if (panel && getPet()) showPanel('');
       else exit();
-    } else if (e.key==='ArrowRight' && e.target!==$('petInput') && e.target!==$('roomScroll') && panel!=='place') exit();
+    } else if (e.key==='ArrowRight' && e.target!==$('petInput') && panel!=='place') exit();
   });
   document.addEventListener('wheel',e=>{
     if ($('petPhoto').open || Math.abs(e.deltaX)<=Math.max(8,Math.abs(e.deltaY))) return;
