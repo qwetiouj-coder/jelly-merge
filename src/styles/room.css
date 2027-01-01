@@ -1,6 +1,6 @@
-#petView.customRoom{isolation:isolate;overflow:hidden;background:#ffdea5;container-type:size}
+#petView.customRoom{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#9ddfcf,#60acc1);container-type:size;touch-action:none}
 #petView.customRoom:before{display:none}
-.roomScene{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.roomScene{position:absolute;top:-83%;left:-155%;width:330%;height:255%;pointer-events:none;filter:drop-shadow(0 2cqw 1.8cqw #244a6440)}
 .roomIcon:is(.wallSample,.floorSample){
   background:var(--room-art) center/100% 100% no-repeat
 }
@@ -10,13 +10,20 @@
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#fffad2
 }
 .roomCell:before{content:"";position:absolute;inset:5%;clip-path:inherit;background:#85e665}
-.roomFloor{
-  position:absolute;left:50%;bottom:calc(25cqw + clamp(0px,45cqh - 57cqw,9cqw));width:50%;height:50cqw;
-  isolation:isolate;container-type:size
+.roomFloor{position:absolute;inset:0;isolation:isolate;container-type:size}
+.roomPan{position:absolute;left:50%;top:50%;width:100cqw;height:100cqw}
+.roomCell{width:40%;height:20%}
+.roomGhost,.roomPiece{transform:translate(-50%,-100%) scaleX(var(--facing,1))}
+.hook,.roomGhost.hanging,.roomPiece.hanging{
+  transform:translate(-50%,-50%) matrix(1,var(--slope),0,1,0,0) scaleX(var(--facing,1))
 }
+.hook{position:absolute;width:26%;height:24%;border-radius:3cqw;pointer-events:none;clip-path:none}
+.hook:not(.roomCell){border:.55cqw dashed #fff8cc;background:#fff8cc26;box-shadow:0 .4cqw 1cqw #713c3924}
+.customRoom:not(.showHooks) .hook:not(.roomCell),.showHooks .roomGrid{display:none}
+.roomCell.hook:before{border-radius:2.4cqw}
 #petSheet .roomCards .wallSample{background-size:250% auto;background-position:0 2%}
 #petSheet .roomCards .floorSample{background-size:140% auto;background-position:center bottom}
-.roomPiece{position:absolute;transform:translate(-50%,-100%) scaleX(var(--facing,1));pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
+.roomPiece{position:absolute;pointer-events:none;filter:drop-shadow(0 1.1cqw 1cqw #77331440)}
 .roomPiece.mirrored,.roomGhost.mirrored{--facing:-1}
 /* Keep the entire rug on the floor, including in the shorter editor. */
 :is(.roomPiece,.roomGhost).floorRug{--ratio:1.75;aspect-ratio:var(--ratio);max-width:calc(var(--depth)*var(--ratio))}
@@ -36,9 +43,9 @@
 #roomTop{position:absolute;right:4%;top:1.75%;display:flex;align-items:center;gap:3cqw;z-index:2}
 #petRoom #roomTop button:first-child{position:relative;height:10cqw;padding-inline:4cqw;font-size:4cqw;--depth:.85cqw;text-transform:uppercase}
 #petRoom.trying #roomTop{visibility:hidden}
-.roomHint{text-align:center;font:700 3.2cqw/1 Oswald;color:#74459d}
+.roomHint{text-align:center;font:700 3cqw/1 Oswald;color:#74459d}
 #petRoom[data-panel=place] .petTabs{margin:1cqw 0 0;gap:.8cqw}
-#petRoom[data-panel=place] #petSheet .petTabs button{flex:1 0 auto;font-size:3cqw;padding-inline:.6cqw}
+#petRoom[data-panel=place] #petSheet .petTabs button{flex:1 0 auto;font-size:2.75cqw;padding-inline:.3cqw;white-space:nowrap}
 #petRoom[data-panel=place] .roomCards{margin:2cqw 0;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
 #petRoom[data-panel=place] .roomCards:has(> :nth-child(4)){gap:1cqw}
 #petSheet .roomCards:has(> :nth-child(4)) button{font-size:2.95cqw}
@@ -57,8 +64,6 @@
 #petRoom[data-panel=shop]:not(.trying):has(#petLesson:not([hidden])) #petActor{top:26%;width:27cqw}
 #petRoom #roomTop [data-action=roomSave].guideFocus,#petRoom #petSheet .petPrimary.guideFocus{outline:.8cqw solid #fff;outline-offset:.45cqw}
 
-.roomPan{position:absolute;inset:0}
-.roomPan .roomTarget{left:-4%}
 /* Warm wood and cream accents for the room editor. */
 #petRoom[data-panel=place] #petSheet{
   background:linear-gradient(#fff5d9,#ffe4b9);border-top:.8cqw solid #fff9e7;

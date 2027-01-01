@@ -81,7 +81,7 @@ export function eat(tile, start) {
 }
 
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
-let held, frame, carry, swipe, winkNext = false;
+let held, frame, carry, winkNext = false;
 function lookAt(dx,dy) {
   if (reduced.matches) return;
   const el=$('petActor');
@@ -131,7 +131,7 @@ export function resetPosition() {
     if (layout==='') resting=point;
     place(point);
   }
-  held=swipe=null;
+  held=null;
   const el=$('petActor');
   el.style.removeProperty('animation-play-state');
   el.style.removeProperty('transform');
@@ -292,7 +292,7 @@ function aim(e) {
     if (c.food) expression(target?'yum':'');
   }
 }
-export function bindTouch({drop,exit,toast,play}) {
+export function bindTouch({drop,toast,play}) {
   const el=$('petActor'), box=$('petRoom');
   box.onpointerdown=e=>{
     if (box.dataset.panel==='place') return;
@@ -316,7 +316,6 @@ export function bindTouch({drop,exit,toast,play}) {
       box.setPointerCapture(e.pointerId);
       aim(e);
     } else if (el.contains(e.target)) pickUp(e);
-    else if (!e.target.closest('button,input,#petSheet,#petDock')) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
   };
   box.onpointermove=e=>{
     if (carry?.id===e.pointerId) return aim(e);
@@ -333,17 +332,14 @@ export function bindTouch({drop,exit,toast,play}) {
     } else if (held?.fingers.has(e.pointerId)) {
       if (held.fingers.size===1) play(held.moved);
       letGo(held,e);
-    } else if (swipe?.id===e.pointerId) {
-      if (swipe.x-e.clientX>Math.max(42*S,Math.abs(swipe.y-e.clientY)*1.3)) exit();
-      swipe=null;
     }
   };
   box.onpointercancel=e=>{
-    if (held?.fingers.has(e.pointerId) || e.pointerId===carry?.id || e.pointerId===swipe?.id) resetPosition();
+    if (held?.fingers.has(e.pointerId) || e.pointerId===carry?.id) resetPosition();
   };
   box.addEventListener('lostpointercapture',e=>{
     if (e.pointerId===carry?.id || held?.fingers.has(e.pointerId)) resetPosition();
   });
-  addEventListener('blur',()=>{ if (carry || held || swipe) resetPosition(); });
+  addEventListener('blur',()=>{ if (carry || held) resetPosition(); });
 }
 export function plantDust(rect) { specks(rect,'soil'); }

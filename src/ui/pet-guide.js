@@ -82,7 +82,7 @@ function lesson(p,panel,pending,tab) {
       ? ['Посмотри, как выглядят другие обои','[data-decor="wall1"]']
       : ['Поменяем обои? Здесь можно их примерить',category('wall')];
     if (phase!=='room') return ['Вернёмся к обучению?', '#roomTop [data-action="close"]'];
-    if (tab!=='furniture') return ['Открой вкладку «Мебель»',category('furniture')];
+    if (tab!=='furniture') return ['Открой вкладку «Кровати»',category('furniture')];
     if (!ownsRoomItem(p,'bed')) return ['Тебе в подарок кровать! Нажми на неё','[data-decor="bed"]'];
     if (document.querySelector('.roomPiece[data-piece="bed"]')) return ['Перетащи вещь по полу. Чтобы убрать, тяни вниз','.roomPiece[data-piece="bed"]','.roomTarget'];
     return ['Перетащи кровать на пол','[data-decor="bed"]','.roomTarget'];

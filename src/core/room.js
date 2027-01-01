@@ -1,4 +1,4 @@
-// x is in screen-width units (-100 to 100). y encodes the grid row.
+// x is in screen-width units relative to the back corner. y encodes the grid row or height on a wall.
 // foot is the offset from the tile centre to the bottom of the painted feet.
 export const furniture = {
   bed:      {name:'Лесная',  cost:8,  width:31, foot:7.8, x:20, y:60},
@@ -9,7 +9,19 @@ export const furniture = {
   desk: {name:'Бюро', cost:10, width:29, foot:6.5, x:70, y:40, tab:'cozy'},
   gramophone: {name:'Патефон', cost:8, width:16, foot:3, x:25, y:60, tab:'cozy'},
   teaTable: {name:'Чаепитие', cost:8, width:27, foot:5, x:60, y:80, tab:'cozy'},
+  hangingShelf:{name:'Полка', cost:6, width:25, tab:'hanging'},
+  pendulum: {name:'Часы', cost:7, width:16, tab:'hanging'},
+  landscape: {name:'Картина', cost:5, width:24, tab:'hanging'},
+  cupboard: {name:'Шкафчик', cost:8, width:22, tab:'hanging'},
 };
+
+export const mounted=id=>furniture[id]?.tab==='hanging';
+// Centres of 8 by 7 tiles, following the two sloping walls.
+export const tiles=[];
+for (let i=0;i<8;i++) for (let j=0;j<7;j++)
+  tiles.push({x:20+(j-i)*20,y:20+(i+j)*10});
+// The gaps between columns leave the two round windows clear.
+export const hooks=[-127,-41,-11,42,137].flatMap(x=>[24,51].map(y=>({x,y})));
 
 // Old placements stay in saves while the corresponding art is retired.
 const legacyWidths = {
@@ -42,6 +54,10 @@ export function validRoom(room,p) {
   return Object.entries(room.pieces).every(([id,a])=>{
     const legacy=Object.hasOwn(legacyWidths,id);
     if ((!legacy && !Object.hasOwn(furniture,id)) || !ownsRoomItem(p,id) || !a) return false;
+    if (!legacy && (mounted(id) || tiles.some(c=>c.x===a.x && c.y===a.y))) {
+      return (a.flip===undefined || typeof a.flip==='boolean') &&
+        (!mounted(id) || hooks.some(c=>c.x===a.x && c.y===a.y));
+    }
     const edge=(legacy?legacyWidths[id]:furniture[id].width)/2;
     const rug=legacy ? id==='rug' || id==='cloudRug' : furniture[id].rug;
     return (a.flip===undefined || typeof a.flip==='boolean') && Number.isFinite(a.x) && a.x>=edge-100 && a.x<=100-edge &&
