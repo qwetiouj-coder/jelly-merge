@@ -4,7 +4,7 @@ import { visiblePieces, furniture, finishes, roomDraft, ownsRoomItem } from '../
 import { petSound } from '../sound/effects.js';
 
 const gem='<img class="petGem" src="assets/diamond.webp" alt="алм.">';
-export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=5':'');
+export const artPath=id=>'assets/room-'+id+'.webp'+(Object.hasOwn(furniture,id)?'?v=6':'');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 let draft, drag, followPan, pan=100;
 function scrollRoom(value) {
@@ -32,11 +32,39 @@ export function applyDecor({key,point}) {
   } else draft[key.slice(0,-1)]=+key.at(-1);
 }
 
+// Coordinates of the baseboard in the two-screen panorama, in percent.
+export const floorEdge=[[0,60.4],[60.6,32.8],[100,55.6]];
+export const wallTints=['none','hue-rotate(-31deg) saturate(.9)','hue-rotate(-105deg) saturate(.65)'];
+export const floorTints=['none','brightness(.67) saturate(.72)','saturate(.31) brightness(1.35)'];
+const floorClip=floorEdge.map(([x,y])=>x+'% '+y+'%').join(',')+',100% 100%,0 100%';
+
+// Map the saved depth onto the floor below the two sloping walls.
+function backEdge(x) {
+  const u=(x+100)/2;
+  const [[a,b],[c,d]]=u<floorEdge[1][0]?floorEdge:floorEdge.slice(1);
+  // Leave clearance for the feet at the far side of the mattress.
+  return b+(d-b)*(u-a)/(c-a)+9;
+}
+export function floorY(x,y) {
+  const back=backEdge(x);
+  return back+(100-back)*y/100;
+}
+
+function placementGrid() {
+  let lines='';
+  for(let i=-6;i<13;i++) {
+    lines+='M0 '+i*55+' l800 -243 M0 '+i*55+' l800 304 ';
+  }
+  return `<svg class="roomGrid" viewBox="0 0 800 533" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${lines}" fill="none" stroke="#ffe8aa" stroke-width="2.5" stroke-dasharray="11 6"/>
+  </svg>`;
+}
+
 function piece(id,point) {
   const {name,width,rug}=furniture[id];
   const depth=rug?1:Math.round(point.y)+2;
   return `<img draggable="false" alt="${name}" class="roomPiece${point.flip?' mirrored':''}${rug?' floorRug':''}" data-piece="${id}" src="${artPath(id)}"
-    style="width:${width}%;left:${point.x}%;top:${point.y}%;--depth:${point.y}cqh;z-index:${depth}">`;
+    style="width:${width}%;left:${point.x}%;top:${floorY(point.x,point.y)}%;--depth:${floorY(point.x,point.y)}cqh;z-index:${depth}">`;
 }
 
 export function paintRoom(p,editing,preview) {
@@ -49,8 +77,12 @@ export function paintRoom(p,editing,preview) {
   const floor=key?.startsWith('floor')?+key.at(-1):plan.floor;
   view.className='customRoom';
   view.innerHTML=`<div class="roomPan">
-    <div class="roomWall wall${wall}"></div><div class="roomWall leftHalf wall${wall}"></div>
-    <div class="roomFloor"><div class="roomWood floor${floor}"></div><div class="roomWood leftHalf floor${floor}"></div>
+    <div class="roomScene" style="--floor-clip:polygon(${floorClip})">
+      <div class="roomPaper" style="filter:${wallTints[wall]}"></div>
+      <div class="roomBoards" style="filter:${floorTints[floor]}"></div>
+      ${editing && !preview ? placementGrid() : ''}
+    </div>
+    <div class="roomFloor">
       ${visiblePieces(pieces).map(([id,pt])=>piece(id,pt)).join('')}
       <i class="roomTarget"></i>
     </div></div>`;
@@ -76,7 +108,7 @@ export function roomPanel(p,tab,phase) {
       `<img draggable="false" class="roomIcon" src="${artPath(id)}" alt="">`,!!draft.pieces[id],true));
   } else {
     cards=finishes[tab].map(([name,cost],i)=>card(tab+i,name,cost,
-      `<i class="roomIcon ${tab}${i}"></i>`,draft[tab]===i));
+      `<i class="roomIcon ${tab}Sample" style="filter:${(tab==='wall'?wallTints:floorTints)[i]}"></i>`,draft[tab]===i));
   }
   return `<div class="roomHint">Нажми на предмет в комнате, чтобы отразить</div><div class="petTabs">${Object.entries(tabs).map(([id,name])=>
     `<button data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>
@@ -155,12 +187,13 @@ export function bindRoom(drop,refresh,onPan) {
       if (direction) d.frame=requestAnimationFrame(t=>panAtEdge(d,t));
     }
     const x=clamp(100*(local+d.dx)/b.width+pan-100,edge-100,100-edge);
-    const y=clamp(100*(e.clientY+d.dy-b.top)/b.height,item.rug?54:16,95);
+    const back=backEdge(x);
+    const y=clamp((100*(e.clientY+d.dy-b.top)/b.height-back)*100/(100-back),item.rug?54:16,95);
     d.point={x,y,flip:!!draft.pieces[d.id]?.flip};
     if (item.rug) d.ghost.style.setProperty('--depth',y*b.height/100+'px');
-    d.inside=e.clientY<b.bottom && e.clientY>b.top-b.width*.42 && local>=0 && local<=b.width;
+    d.inside=e.clientY<b.bottom && e.clientY>b.top+back*b.height/100-b.width*.42 && local>=0 && local<=b.width;
     const left=d.inside?d.left+(x+100-pan)*b.width/100:e.clientX;
-    const top=d.inside?b.top+y*b.height/100:e.clientY;
+    const top=d.inside?b.top+floorY(x,y)*b.height/100:e.clientY;
     d.ghost.style.transform=`translate(${left}px,${top}px) translate(-50%,-100%) scaleX(${d.point.flip?-1:1})`;
     d.ghost.style.opacity=d.inside?'1':'.65';
   }

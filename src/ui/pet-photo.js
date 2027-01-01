@@ -3,7 +3,7 @@ import { getPet, reduced } from '../core/storage.js';
 import { visiblePieces, roomDraft, furniture } from '../core/room.js';
 import { portrait, colors, selfieShoulder } from '../render/pet.js';
 import { petSound } from '../sound/effects.js';
-import { artPath } from './pet-room.js';
+import { artPath, floorY, floorEdge, wallTints, floorTints } from './pet-room.js';
 
 const width=1080, height=1350;
 function loadImage(src) {
@@ -50,38 +50,38 @@ function surface(canvas) {
 async function compose(p,pan) {
   const {wall,floor,pieces}=roomDraft(p);
   const list=visiblePieces(pieces).map(([id,pt])=>({
-    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:pt.y/100,w:furniture[id].width*width/100
+    id,flip:pt.flip,x:(pt.x+100-pan)*width/100,y:floorY(pt.x,pt.y)/100,w:furniture[id].width*width/100
   })).filter(a=>a.x+a.w/2>0 && a.x-a.w/2<width)
     .sort((a,b)=>(furniture[a.id].rug?0:a.y)-(furniture[b.id].rug?0:b.y));
-  const [pose,paper,wood,...objects]=await Promise.all([
-    poseImage(p),loadImage(artPath(wall===1?'peach':'sky')),loadImage(artPath('oak')),
+  const [pose,room,...objects]=await Promise.all([
+    poseImage(p),loadImage(artPath('cottage')),
     ...list.map(a=>loadImage(artPath(a.id)))
   ]);
   const scene=document.createElement('canvas'),actor=document.createElement('canvas');
   const ctx=surface(scene),fg=surface(actor);
-  const seam=height*.64, floorH=height-seam, trim=width*.057;
-  // A continuous crop across the two windows follows the room slider.
   const shift=Math.round(pan*width/100);
-  if (wall===2) ctx.filter='hue-rotate(60deg) saturate(1.25)';
-  const ph=width*paper.height/paper.width;
-  for(const x of [-shift,width-shift]) {
-    ctx.drawImage(paper,x,(seam-ph)*.44,width,ph);
-    ctx.drawImage(paper,0,paper.height-trim*paper.width/width,paper.width,trim*paper.width/width,
-      x,seam-trim,width,trim);
-  }
-  ctx.filter=['none','brightness(.63) saturate(.78) hue-rotate(-12deg)','saturate(.28) brightness(1.22)'][floor];
-  for(const x of [-shift,width-shift]) ctx.drawImage(wood,x,seam,width,width*wood.height/wood.width);
-  ctx.filter='none';
+  ctx.save();
+  ctx.translate(-shift,0);
+  ctx.filter=wallTints[wall];
+  ctx.drawImage(room,0,0,width*2,height);
+  ctx.beginPath();
+  for (const [x,y] of floorEdge) ctx.lineTo(x*width/50,y*height/100);
+  ctx.lineTo(width*2,height);
+  ctx.lineTo(0,height);
+  ctx.clip();
+  ctx.filter=floorTints[floor];
+  ctx.drawImage(room,0,0,width*2,height);
+  ctx.restore();
   ctx.shadowColor='#77331440';
   ctx.shadowBlur=10;
   ctx.shadowOffsetY=10;
   let balance=0;
   list.forEach(({id,x,y,w,flip},i)=>{
     const image=objects[i];
-    if (furniture[id].rug) w=Math.min(w,y*floorH*1.75);
+    if (furniture[id].rug) w=Math.min(w,y*height*1.75);
     const h=furniture[id].rug?w/1.75:w*image.height/image.width;
     ctx.save();
-    ctx.translate(x,seam+y*floorH);
+    ctx.translate(x,y*height);
     if (flip) ctx.scale(-1,1);
     ctx.drawImage(image,-w/2,-h,w,h);
     ctx.restore();
