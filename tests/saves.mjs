@@ -216,6 +216,63 @@ for(const mode of [0,8,51,66,70]){
   tick();
 }
 console.log('Dense saves after returning to menu passed');
+
+// Compare full precision and graph identity after a real IDB-style copy.
+// The first record is still v1 so a damaged compact record must fall back.
+start(0);
+shot();
+cp.saveCheckpoint(true);
+const first = [...runs.values()].find(row=>row.state);
+assert.equal(first.version,1);
+for (let i=0;i<24;i++) {
+  const shape=['circle','square','triangle','star'][i%4];
+  const j=createBlob(40+40*(i%8),545-40*Math.floor(i/8),2,false,shape);
+  j.gray=true;
+  addBody(j);
+}
+for (let i=0;i<8;i++) tick();
+const meshState=()=>s.items.map(j=>[
+  [...j.parts,j.hub].map(b=>[b.position.x,b.position.y,b.positionPrev.x,b.positionPrev.y,
+    b.velocity.x,b.velocity.y,b.constraintImpulse.x,b.constraintImpulse.y,b.mass,b.inverseInertia,
+    ...b.vertices.flatMap(v=>[v.x,v.y]),...b.axes.flatMap(v=>[v.x,v.y])]),
+  j.cons.map(c=>[c.length,c.stiffness,c.rest,c.base]),
+]);
+// Compare the scalar fields too. Their order is part of the v2 disk format.
+const scalarsOf=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>typeof v==='number'));
+const meshFields=()=>s.items.map(j=>[
+  [...j.parts,j.hub].map(b=>[scalarsOf(b),b.force,b.positionImpulse,b.constraintImpulse,b.collisionFilter,b.bounds]),
+  j.cons.map(scalarsOf),
+]);
+const fields=structuredClone(meshFields());
+const before=meshState();
+s.score=123;
+cp.saveCheckpoint(true);
+const compact=[...runs.values()].find(row=>row.version===2);
+assert.ok(compact.mesh.bodyData instanceof Float64Array);
+assert.deepEqual(meshState(),before);
+tick();
+releaseWorld();
+await load();
+assert.ok(cp.restoreCheckpoint());
+assert.equal(s.score,123);
+assert.deepEqual(meshState(),before);
+// Matter assigns fresh IDs on restore.
+const restoredFields=meshFields();
+for (const list of [fields,restoredFields]) for (const [bodies,links] of list) {
+  for (const [body] of bodies) delete body.id;
+  for (const link of links) delete link.id;
+}
+assert.deepEqual(restoredFields,fields);
+for (const j of s.items) {
+  assert.ok(j.parts.every(b=>b.owner===j && b.parent===b && b.vertices.every(v=>v.body===b)));
+  assert.ok(j.spokes.every(c=>j.cons.includes(c) && c.bodyB===j.hub && j.parts.includes(c.bodyA)));
+}
+tick();
+compact.mesh.bodyData=compact.mesh.bodyData.slice(1);
+await load();
+assert.ok(cp.restoreCheckpoint());
+assert.equal(s.items.length,first.state.items.length);
+console.log('Compact mesh precision, shared references and fallback to v1 passed');
 console.log('Rotation, recovery, failed transaction, end and progress checks passed');
 
 // Pause with the second patterned value visible in the preview.

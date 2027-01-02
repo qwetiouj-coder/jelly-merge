@@ -1,3 +1,4 @@
+import { packMesh, unpackMesh } from './mesh-save.js';
 import { restoreStacks } from '../physics/vessels.js';
 import { calendarDay } from '../core/daily.js';
 import { iceRadius, restoreWinter } from '../physics/winter.js';
@@ -71,7 +72,9 @@ export function loadCheckpoint(refresh) {
       tx.oncomplete = () => {
         if (settled) return;
         const rows = [[slot,a.result],[backup,b.result]].filter(([,data]) => data !== undefined);
-        const good = rows.filter(([,data]) => valid(data))
+        const good = rows.filter(([,data]) => {
+          try { return valid(unpackMesh(data)); } catch { return false; }
+        })
           .sort((a,b) => (b[1].revision ?? 0) - (a[1].revision ?? 0));
         if (good.length) {
           [latest,current] = good[0];
@@ -164,13 +167,15 @@ export function saveCheckpoint(automatic = false) {
     gravity: e.gravity, timestamp: e.timing.timestamp,
     bodies: e.world.bodies, constraints: e.world.constraints };
   if (!valid(data)) return saveWarning();
+  let snapshot;
+  try { snapshot = packMesh(data); } catch { snapshot = data; }
   // Only paused worlds are exposed by the home screen. Never clone the
   // physics graph twice during a live frame.
   if (!automatic) {
-    try { current = structuredClone(data); } catch { current = data; }
+    try { current = snapshot === data ? structuredClone(data) : snapshot; } catch { current = data; }
     previous = null;
   }
-  write(data);
+  write(snapshot);
 }
 export function boardWidth(value) {
   if (!useWidth(value)) return;
@@ -180,8 +185,8 @@ export function boardWidth(value) {
 }
 export function restoreCheckpoint() {
   for (const data of [current, previous]) {
-    if (!valid(data)) continue;
     try {
+      if (!valid(unpackMesh(data))) continue;
       rebuild(data);
       if (data === previous) saveNotice('Партия восстановлена из резервной копии.');
       if (data === previous) latest = latest === slot ? backup : slot;
