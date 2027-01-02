@@ -298,6 +298,7 @@ Pairs.update = function update(pairs, collisions, timestamp) {
 // rounding error). Rotating and compound bodies use Matter's full scan.
 const { Bounds } = globalThis.Matter;
 const updateBounds = Bounds.update;
+const projections = Symbol('projections');
 Bounds.update = function particleBounds(bounds, vertices, velocity) {
   const body = vertices[0]?.body;
   if (!velocity || !body?.jellyParticle || body.angle || body.angularVelocity ||
@@ -316,6 +317,7 @@ Bounds.update = function particleBounds(bounds, vertices, velocity) {
     }
     edges = body.extrema = { vertices, left, right, top, bottom };
   }
+  if (edges[projections]) edges[projections][0]=0;
   bounds.min.x = edges.left.x + Math.min(0, velocity.x);
   bounds.max.x = edges.right.x + Math.max(0, velocity.x);
   bounds.min.y = edges.top.y + Math.min(0, velocity.y);
@@ -328,6 +330,39 @@ Bounds.update = function particleBounds(bounds, vertices, velocity) {
 const collide = Collision.collides;
 const { Vertices } = globalThis.Matter;
 const overlap = {};
+
+// Share projections between neighbours until the next movement. Bounds
+// are updated whenever Matter translates the vertices. A symbol keeps
+// these derived values out of both checkpoint formats.
+function intervals(body) {
+  const edges = body.extrema;
+  const v = body.vertices, axes = body.axes, half = axes.length;
+  // Slot zero is the validity flag, followed by min/max pairs.
+  const ranges = edges[projections] ??= new Float64Array(half*2 + 1);
+  if (ranges[0]) return ranges;
+  for (let i=0; i<half; i++) {
+    const axis=axes[i], j=i+half, k=j+1===v.length ? 0 : j+1;
+    ranges[2*i+1]=Math.min(project(v[i],axis),project(v[i+1],axis));
+    ranges[2*i+2]=Math.max(project(v[j],axis),project(v[k],axis));
+  }
+  ranges[0]=1;
+  return ranges;
+}
+function sharedOverlap(out,a,b) {
+  const u=intervals(a), v=intervals(b);
+  let min=Infinity, best=0;
+  for (let i=1; i<u.length; i+=2) {
+    const d=Math.min(u[i+1]-v[i],v[i+1]-u[i]);
+    if (d<min) {
+      min=d;
+      best=(i-1)/2;
+      if (min<=0) break;
+    }
+  }
+  out.overlap=min;
+  out.index=best;
+  out.axis=a.axes[best];
+}
 
 // For identical polygons the separating normal belongs to an edge on
 // both bodies. The extremal vertex and its closest neighbour are the two
@@ -351,8 +386,14 @@ function collectEdge(c, count, a, b, index, sign) {
   return count;
 }
 Collision.collides = function collideBeads(a, b, pairs) {
-  if (!pairs || !a.jellyParticle || !b.jellyParticle || !a.circleRadius ||
-      a.circleRadius !== b.circleRadius || a.angle || b.angle ||
+  if (!pairs || !a.jellyParticle || !b.jellyParticle || !a.circleRadius || !b.circleRadius)
+    return collide(a, b, pairs);
+  // Matter expands bounds by velocity. Reject disjoint circumcircles before
+  // projecting the polygons. Circle vertices are rounded to 0.001 units.
+  const dx = a.position.x-b.position.x, dy = a.position.y-b.position.y;
+  const reach = a.circleRadius+b.circleRadius+.002;
+  if (dx*dx+dy*dy > reach*reach) return null;
+  if (a.circleRadius !== b.circleRadius || a.angle || b.angle ||
       a.axes.length !== b.axes.length || a.vertices.length !== a.axes.length * 2 ||
       b.vertices.length !== a.vertices.length) return collide(a, b, pairs);
   for (let i = 0; i < a.axes.length; i++) {
@@ -360,7 +401,8 @@ Collision.collides = function collideBeads(a, b, pairs) {
     if (u.x !== v.x || u.y !== v.y) return collide(a, b, pairs);
   }
   // On equal depths Matter chooses the second body's axis.
-  Collision._overlapAxes(overlap, b.vertices, a.vertices, b.axes);
+  if (a.extrema && b.extrema) sharedOverlap(overlap,b,a);
+  else Collision._overlapAxes(overlap, b.vertices, a.vertices, b.axes);
   if (overlap.overlap <= 0) return null;
   if (a.id > b.id) { const other = a; a = b; b = other; }
   const pair = pairs.table[Pair.id(a,b)];

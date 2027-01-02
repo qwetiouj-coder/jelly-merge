@@ -21,6 +21,9 @@ function snapshot(c) {
 }
 for (const radius of [2.4, 5, 6.72, 10, 11, 12.5, 16, 20, 25, 42]) {
   const a = Bodies.circle(80, 320, radius, { jellyParticle: true });
+  // Populate both extrema caches. Reuse an unchanged particle across
+  // neighbours, then translate the other one to invalidate its projections.
+  Body.translate(a, {x:0, y:0});
   for (const dr of [0, .35]) {
     const b = Bodies.circle(80, 320, radius+dr, { jellyParticle: true });
     const fastAxes = Collision._overlapAxes;
@@ -33,6 +36,7 @@ for (const radius of [2.4, 5, 6.72, 10, 11, 12.5, 16, 20, 25, 42]) {
       const expected = snapshot(original.collides(left, right, pairs));
       Collision._overlapAxes = fastAxes;
       assert.deepEqual(snapshot(Collision.collides(left, right, pairs)), expected, 'radius '+radius+' step '+i);
+      assert.deepEqual(snapshot(Collision.collides(left, right, pairs)), expected, 'repeat '+radius+' step '+i);
     }
   }
 }
