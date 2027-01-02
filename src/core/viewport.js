@@ -4,7 +4,31 @@ const W = 360,
   LINE = 215,
   FLOOR = 663;
 let quality = 0, autoCap = 2, lightFrames = 0;
+let timingCap = 2, frames = 0, slow = 0, smoothWindows = 0;
+function resetTiming() {
+  timingCap = 2;
+  frames = slow = smoothWindows = 0;
+}
+// Look at RAF intervals, independent of intentional render skipping. Ignore
+// isolated stalls and require several smooth windows before raising quality.
+export function observeFrame(ms) {
+  if (quality) return;
+  if (!(ms > 0 && ms <= 120)) {
+    frames = slow = smoothWindows = 0;
+    return;
+  }
+  if (ms > 23) slow++;
+  if (++frames < 36) return;
+  if (slow >= 12) timingCap = Math.max(1, timingCap - .5);
+  smoothWindows = slow <= 2 ? smoothWindows + 1 : 0;
+  if (smoothWindows >= 4) {
+    timingCap = Math.min(2, timingCap + .5);
+    smoothWindows = 0;
+  }
+  frames = slow = 0;
+}
 export function resetAutoQuality() {
+  resetTiming();
   lightFrames = 0;
   if (!quality && autoCap !== 2) {
     autoCap = 2;
@@ -17,7 +41,7 @@ export function adaptQuality(items, vortex) {
   // sustained headroom to avoid reallocating on consecutive merges.
   let load = items.length + (vortex ? 18 : 0);
   for (const j of items) if (j.r >= 65) load += 5;
-  const target = load >= 48 ? 1 : load >= 24 ? 1.5 : 2;
+  const target = Math.min(timingCap, load >= 48 ? 1 : load >= 24 ? 1.5 : 2);
   if (target === autoCap) {
     lightFrames = 0;
     return;
@@ -33,6 +57,7 @@ export function particleBudget() {
 }
 export function setQuality(cap) {
   quality = cap;
+  resetTiming();
   autoCap = 2;
   lightFrames = 0;
   fit();

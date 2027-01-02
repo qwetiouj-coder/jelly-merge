@@ -165,7 +165,7 @@ function refreshBackdrop() {
   if (!world || !world.clientWidth) return;
   panTo(camera.x,camera.y);
   if (!paper.complete || !paper.naturalWidth) return;
-  const scale=Math.min(9,world.clientWidth*Math.min(devicePixelRatio,2)/100);
+  const scale=Math.min(6,world.clientWidth*Math.min(devicePixelRatio,2)/100);
   const key=[paper.src,finishIndex,scale].join('|');
   if (key===drawn) return;
   backdrop.width=Math.round(250*scale);
@@ -175,6 +175,14 @@ function refreshBackdrop() {
   ctx.translate(115,83);
   drawRoomPlanes(ctx,paper,finishIndex);
   drawn=key;
+}
+export function releaseRoom() {
+  paper.removeAttribute?.('src');
+  roomResize.disconnect();
+  backdrop.width=backdrop.height=0;
+  drawn='';
+  backdrop.remove?.();
+  $('petView').replaceChildren();
 }
 paper.onload=refreshBackdrop;
 const roomResize=new ResizeObserver(refreshBackdrop);

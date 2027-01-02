@@ -98,7 +98,7 @@ export function checkpoint() {
 
 // Alternate two independent records. put() snapshots the entire graph
 // synchronously. An aborted transaction leaves the committed record intact.
-function write(data) {
+function write(data, both = false) {
   if (!db) return saveWarning();
   try {
     const tx = db.transaction('runs', 'readwrite', { durability: 'strict' });
@@ -115,6 +115,7 @@ function write(data) {
       const target = latest === slot ? backup : slot;
       data.revision = ++revision;
       runs.put(data, target);
+      if (both) runs.put(data, prior);
       latest = target;
     } else {
       runs.delete(slot);
@@ -155,7 +156,7 @@ function rememberProgress() {
   stockVersion = stockChanges();
 }
 
-export function saveCheckpoint(automatic = false) {
+export function saveCheckpoint(automatic = false, { both = false } = {}) {
   const s = session, e = s.engine;
   if (!e || s.dead) return;
   if (s.finishing) return discardCheckpoint();
@@ -175,7 +176,7 @@ export function saveCheckpoint(automatic = false) {
     try { current = snapshot === data ? structuredClone(data) : snapshot; } catch { current = data; }
     previous = null;
   }
-  write(snapshot);
+  write(snapshot, both);
 }
 export function boardWidth(value) {
   if (!useWidth(value)) return;

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><base href="../"><title>Jelly Merge · Audio QA</title><script type="importmap">
-{"imports":{"./src/sound/effects.js":"./src/sound/effects.js?v=95d","./src/sound/music.js":"./src/sound/music.js?v=95c"}}
+{"imports":{"./src/sound/effects.js":"./src/sound/effects.js?v=96a","./src/sound/music.js":"./src/sound/music.js?v=95c"}}
 </script>
 </head>
 <body>
@@ -43,6 +43,7 @@ async function test() {
   session.mode = 0;
   fx.bindSound();
   document.dispatchEvent(new Event('pointerdown'));
+  await (await import('./src/sound/mixer.js')).effectsReady();
   await Promise.all(requests);
   await Promise.all(decoded);
   if (!fallback && (!decoded.length || decoded.length !== requests.length)) throw Error('Some samples did not load');

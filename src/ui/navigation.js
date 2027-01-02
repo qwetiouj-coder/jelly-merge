@@ -103,10 +103,10 @@ export function finish(result) {
   if (next) queueReveal(next);
 }
 
-export function bindNavigation() {
+export function bindNavigation(platform) {
   bindMenu(play, resumeSavedGame, area => page('map', true, area), playDaily);
   bindMap(play, returnToModes, () => page('home'));
-  bindResults();
+  bindResults(platform);
   bindPet(page);
   $('levels').onclick = () => page('map', true);
   $('infinite').onclick = () => startNew(() => play(0));

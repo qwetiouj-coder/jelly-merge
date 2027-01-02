@@ -41,10 +41,12 @@ async function poseImage(p) {
   return loadImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml));
 }
 
-function surface(canvas) {
-  canvas.width=width;
-  canvas.height=height;
-  return canvas.getContext('2d');
+function surface(canvas,scale=1) {
+  canvas.width=width*scale;
+  canvas.height=height*scale;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  return ctx;
 }
 
 async function compose(p) {
@@ -84,6 +86,7 @@ async function compose(p) {
     ctx.restore();
     balance+=(x-width/2)*w*h;
   });
+  ctx.shadowColor='transparent';
   // Lean in from the emptier corner to leave more of the decor in view.
   const left=balance>=0;
   const zoom=p.hand ? 4.2 : 4.75;
@@ -96,11 +99,11 @@ async function compose(p) {
   fg.drawImage(pose,-130,-163,280,245);
   const transform=fg.getTransform();
   const [light,dark]=colors[p.color];
-  function paint(front,angle) {
-    front.clearRect(0,0,width,height);
+  function paint(front,angle,clear=true) {
+    if (clear) front.clearRect(0,0,width,height);
     front.drawImage(actor,0,0);
     front.save();
-    front.setTransform(transform);
+    front.transform(transform.a,transform.b,transform.c,transform.d,transform.e,transform.f);
     front.translate(selfieShoulder(p.shape),8);
     front.rotate(angle);
     front.scale(11,23);
@@ -114,13 +117,19 @@ async function compose(p) {
     front.fill();
     front.restore();
   }
-  return {scene,paint};
+  return {scene,actor,paint};
 }
 
 export function bindPhoto() {
   const dialog=$('petPhoto'), frame=$('selfie'), title=$('photoTitle');
   const yes=$('photoYes'), no=$('photoCancel');
-  let generation=0, snapshot;
+  let generation=0, snapshot, activeActor;
+  function release() {
+    if (snapshot) URL.revokeObjectURL(snapshot);
+    snapshot=null;
+    if (activeActor) activeActor.width=0;
+    activeActor=null;
+  }
   dialog.onpointerdown=e=>e.stopPropagation();
   dialog.onclick=e=>{
     e.stopPropagation();
@@ -128,13 +137,13 @@ export function bindPhoto() {
   };
   dialog.onclose=()=>{
     generation++;
-    snapshot=null;
+    release();
     for(const canvas of [$('photoScene'),$('photoPose')]) canvas.width=0;
   };
   $('petCamera').onclick=()=>{
     if (!getPet() || $('petRoom').dataset.panel || dialog.open) return;
     generation++;
-    snapshot=null;
+    release();
     frame.hidden=true;
     yes.disabled=false;
     yes.textContent='Да';
@@ -156,13 +165,22 @@ export function bindPhoto() {
     title.textContent='Улыбаемся!';
     try {
       const p=getPet();
-      const {scene,paint}=await compose(p);
+      const {scene,actor,paint}=await compose(p);
+      if (token!==generation || !dialog.open) {
+        scene.width=actor.width=0;
+        return;
+      }
+      activeActor=actor;
+      // Only the two export layers need full resolution.
+      surface($('photoScene'),.5).drawImage(scene,0,0);
+      paint(scene.getContext('2d'),-.73,false);
+      const blob=await new Promise(resolve=>scene.toBlob(resolve,'image/png'));
+      scene.width=0;
       if (token!==generation || !dialog.open) return;
-      surface($('photoScene')).drawImage(scene,0,0);
-      const front=surface($('photoPose'));
+      if (!blob) throw new Error('PNG encoding failed');
+      snapshot=URL.createObjectURL(blob);
+      const front=surface($('photoPose'),.5);
       paint(front,-.73);
-      scene.getContext('2d').drawImage(front.canvas,0,0);
-      snapshot=scene.toDataURL('image/png');
       frame.hidden=false;
       title.textContent=p.name;
       no.textContent='Закрыть';
@@ -181,11 +199,13 @@ export function bindPhoto() {
           const t=Math.max(0,Math.min(1,(now-start-290)/1800));
           paint(front,-.73+.43*Math.sin(6*Math.PI*t)*Math.sin(Math.PI*t));
           if (t<1) requestAnimationFrame(wave);
+          else actor.width=0;
         }
         requestAnimationFrame(wave);
-      }
+      } else actor.width=0;
     } catch {
       if (token!==generation) return;
+      release();
       title.textContent='Не удалось сделать фото';
       yes.textContent='Повторить';
       no.textContent='Закрыть';

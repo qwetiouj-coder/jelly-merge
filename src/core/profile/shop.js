@@ -36,9 +36,32 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
     }
     return gain;
   }
+  // The receipt is also the credit. Retrying a save cannot pay twice.
+  const videoKey = 'jelly.video.gems';
+  let receipts = readValue(videoKey, {});
+  function videoBonus(mode, ultra) {
+    if (!ultra?.firstWin || !Number.isInteger(mode) || mode < 1 || mode > lastLevel) return;
+    const amount = levelGems(ultra.starsGained);
+    if (!amount || amount !== ultra.diamonds || ultra.starsGained > stars(mode)) return;
+    receipts = readValue(videoKey, receipts);
+    if (receipts[mode]) return;
+    return {
+      amount,
+      credit() {
+        receipts = readValue(videoKey, receipts);
+        if (receipts[mode]) return true;
+        const next = {...receipts, [mode]: amount};
+        if (!saveValue(videoKey, next)) return false;
+        receipts = next;
+        return true;
+      },
+    };
+  }
   function diamonds() {
     let earned = rewardHistory().dailyGems + wallet.total;
-    for (let mode = 1; mode <= lastLevel; mode++) earned += levelGems(stars(mode));
+    for (let mode = 1; mode <= lastLevel; mode++) {
+      earned += levelGems(stars(mode)) + (receipts[mode] || 0);
+    }
     return Math.max(0, earned - orders.spent);
   }
   function owns(id) {
@@ -144,10 +167,11 @@ export function createShop(store, player, preferences, rewardHistory, stars) {
   }
 
   function refreshOrders(key) {
+    if (key === storageKey(videoKey)) receipts = readValue(videoKey, receipts);
     if (key === storageKey(gemKey)) wallet = readValue(gemKey, wallet);
     if (key === storageKey(shopKey) && flushPlays() !== false) orders = readOrders(orders);
   }
 
-  return { recordPlay, flushPlays, getPet, updatePet, diamonds, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
+  return { recordPlay, flushPlays, getPet, updatePet, diamonds, videoBonus, creditEndless, owns, purchase, selectedEffects, equip, selectedSkin, unlockCosmic,
     skinUnlocked, cosmicUnlocked, candyUnlocked, refreshOrders };
 }

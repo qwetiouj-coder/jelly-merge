@@ -1,6 +1,7 @@
 import { connectYandex } from './platform/yandex.js';
 import { autoSave, pendingCheckpoint, saveCheckpoint } from './play/checkpoint.js';
 import { FPS, input, screen, session, time } from './core/state.js';
+import { observeFrame } from './core/viewport.js';
 import { bindInput, cancel } from './play/input.js';
 import { tick } from './play/session.js';
 import { updateGuide } from './play/shots.js';
@@ -34,6 +35,11 @@ let prev = 0,
 function loop(now) {
   requestAnimationFrame(loop);
   platform.gameplay(!screen.page && !session.paused && !session.dead && !session.finishing && !document.hidden);
+  if (!screen.page) {
+    const active = !document.hidden && !screen.platformPaused && !session.paused &&
+      !session.dead && !session.finishing && !session.resting;
+    observeFrame(active && prev ? now - prev : 0);
+  }
   if (document.hidden || screen.platformPaused) {
     prev = now;
     acc = 0;
@@ -72,7 +78,7 @@ function loop(now) {
   if (acc < stepMs && !input.cut && !updatingGuide) return;
   const start = performance.now();
   while (!session.dead && acc >= stepMs) {
-    const result = tick();
+    const result = tick(platform.canReward);
     acc -= stepMs;
     if (result) finish(result);
     // Avoid chaining multiple expensive ticks into a single long frame.
@@ -99,7 +105,7 @@ addEventListener('resize', () => {
   if (!screen.page && (session.paused || session.dead)) render();
 });
 if (globalThis.YaGames) document.documentElement.lang = await platform.language();
-bindNavigation();
+bindNavigation(platform);
 bindSparkles();
 bindSound();
 bindInput();

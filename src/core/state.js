@@ -41,6 +41,7 @@ function createSession(level) {
     sweepPoints: 0,
     gemRun: null,
     runGems: 0,
+    revived: false,
     gemNoticeUntil: 0,
     gemGain: 0,
     combo: 0,

@@ -93,7 +93,7 @@ number();
 assert.equal(labels, 3, 'font change');
 console.log('Shape, gaze, blink, emote, outfit, label, resize and cleanup passed');
 
-const { adaptQuality, resetAutoQuality, cv, particleBudget } = await import('../src/core/viewport.js');
+const { adaptQuality, resetAutoQuality, observeFrame, cv, particleBudget } = await import('../src/core/viewport.js');
 globalThis.devicePixelRatio = 3;
 setQuality(0);
 const full = cv.width;
@@ -113,7 +113,31 @@ adaptQuality(Array(5).fill({r:85}),false);
 assert.equal(cv.width,medium);
 resetAutoQuality();
 assert.equal(cv.width,full);
+function sample(count, ms) {
+  for (let i=0;i<count;i++) {
+    observeFrame(ms);
+    adaptQuality([],false);
+  }
+}
+sample(1,90);
+sample(35,16);
+assert.equal(cv.width,full);
+sample(18,33);
+sample(1,0);
+sample(18,33);
+assert.equal(cv.width,full,'ignore interrupted samples');
+sample(18,33);
+assert.equal(cv.width,medium);
+sample(36,33);
+assert.equal(cv.width,low);
+sample(120,16);
+assert.equal(cv.width,low,'delay recovery');
+sample(150,16);
+assert.equal(cv.width,medium);
+sample(150,16);
+assert.equal(cv.width,full);
 setQuality(3);
+sample(72,33);
 adaptQuality(pile,true);
 assert.ok(cv.width > full);
 assert.equal(particleBudget(),200);

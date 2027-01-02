@@ -15,6 +15,46 @@ function interfaceLanguage(sdk) {
 
 export function connectYandex(api, onPause, onResume) {
   let sdk, last = false, paused = false, loaded = false;
+  let systemPaused = false, video = false;
+  function syncPause() {
+    const next = systemPaused || video;
+    if (paused === next) return;
+    paused = next;
+    if (paused) onPause?.();
+    else onResume?.();
+  }
+  const canReward = () => loaded && !paused && typeof sdk?.adv?.showRewardedVideo === 'function';
+  function rewarded(grant) {
+    if (!canReward()) return Promise.resolve('unavailable');
+    video = true;
+    syncPause();
+    return new Promise(resolve => {
+      let earned = false, closed = false;
+      // Guard a stalled request, but never time out an open video.
+      const timer = setTimeout(() => finish('error'), 15000);
+      function finish(status) {
+        if (closed) return;
+        closed = true;
+        clearTimeout(timer);
+        video = false;
+        syncPause();
+        resolve(earned ? 'rewarded' : status);
+      }
+      const callbacks = {
+        onOpen() { clearTimeout(timer); },
+        onRewarded() {
+          if (closed || earned) return;
+          earned = true;
+          grant();
+        },
+        onClose() { finish('skipped'); },
+        onError() { finish('error'); },
+      };
+      try {
+        sdk.adv.showRewardedVideo({ callbacks })?.catch?.(callbacks.onError);
+      } catch { callbacks.onError(); }
+    });
+  }
   const call = (feature, method) => {
     try {
       const result = sdk?.features?.[feature]?.[method]?.();
@@ -25,14 +65,12 @@ export function connectYandex(api, onPause, onResume) {
     sdk = instance;
     const language = interfaceLanguage(sdk);
     sdk.on?.('game_api_pause', () => {
-      if (paused) return;
-      paused = true;
-      onPause();
+      systemPaused = true;
+      syncPause();
     });
     sdk.on?.('game_api_resume', () => {
-      if (!paused) return;
-      paused = false;
-      onResume();
+      systemPaused = false;
+      syncPause();
     });
     return language;
   }).catch(error => {
@@ -40,6 +78,7 @@ export function connectYandex(api, onPause, onResume) {
     return fallbackLanguage;
   }) : Promise.resolve(fallbackLanguage);
   return {
+    canReward, rewarded,
     // A stalled SDK must not prevent local play. Keep the connection alive
     // so a late initialization can still receive Game Ready.
     async language(timeoutMs = 3000) {

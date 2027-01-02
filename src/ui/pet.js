@@ -1,6 +1,6 @@
 import { bindPhoto } from './pet-photo.js';
 import { furniture, finishes, ownsRoomItem } from '../core/room.js';
-import { roomFull, decorKeys, bindRoom, openRoom, paintRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
+import { roomFull, decorKeys, bindRoom, openRoom, paintRoom, releaseRoom, applyDecor, layoutAction, roomPanel } from './pet-room.js';
 import { bindCompanion } from './pet-companion.js';
 import { petSound } from '../sound/effects.js';
 import { $, main, S } from '../core/viewport.js';
@@ -48,6 +48,7 @@ function buddy() {
 export function syncPet() {
   clearInterval(timer);
   if ($('petPhoto').open) $('petPhoto').close();
+  if (!$('petRoom').hidden) releaseRoom();
   $('petRoom').hidden = true;
   $('petLink').hidden = screen.page!=='home' || !cleared(1);
   const home=$('petHome');

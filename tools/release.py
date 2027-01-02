@@ -15,6 +15,8 @@ if 'data-open-levels' in html or '/sdk.js' in html:
 paths = {'vendor/matter.min.js', 'assets/Oswald-OFL.txt', 'assets/Nunito-OFL.txt'}
 for directory, suffixes in [('src', {'.js', '.css'}), ('assets', {'.mp3','.woff','.webp','.svg'})]:
     for path in (root/directory).rglob('*'):
+        if path.relative_to(root).as_posix() == 'assets/music/Cloud.mp3':
+            continue  # Retired track, still available in the source tree.
         if path.is_file() and path.suffix in suffixes:
             paths.add(path.relative_to(root).as_posix())
 required = {'assets/music/'+name+'.mp3' for name in

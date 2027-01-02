@@ -2,10 +2,10 @@
 import { spawnSync } from 'node:child_process';
 const suites = [
   ['tools/versions.mjs', '--check'],
-  ...['platform', 'profile', 'pet', 'tasks', 'daily', 'saves', 'special', 'experience', 'precision', 'balance', 'jungle-puzzles', 'vessels', 'endless', 'tiles', 'bounds', 'contacts', 'collections']
+  ...['platform', 'video', 'loading', 'profile', 'pet', 'tasks', 'daily', 'saves', 'special', 'experience', 'precision', 'balance', 'jungle-puzzles', 'vessels', 'endless', 'tiles', 'bounds', 'contacts', 'collections']
     .map(name => ['tests/' + name + '.mjs']),
   ['tests/game.cjs'],
-  ...['cycle', 'stars', 'preview', 'balance', 'special', 'cloud', 'winter', 'space', 'guide', 'resume', 'audit']
+  ...['chance', 'cycle', 'stars', 'preview', 'balance', 'special', 'cloud', 'winter', 'space', 'guide', 'resume', 'audit']
     .map(name => ['tests/game.cjs', '--' + name]),
 ];
 if (process.argv.includes('--stress')) suites.push(['tests/game.cjs', '--audit', '--stress']);

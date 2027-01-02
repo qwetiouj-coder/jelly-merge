@@ -25,7 +25,31 @@ export const extraSlime = ['impact', 'splat', 'swipe'];
 
 const slimePitch = 2 ** (1 / 12);
 
-export async function loadEffect(name) {
+// Bound simultaneous network reads and AudioContext decodes on mobile.
+const queue = [], pending = new Map();
+let active = 0;
+function pump() {
+  while (active < 3 && queue.length) {
+    const {name,resolve} = queue.shift();
+    active++;
+    decodeEffect(name).finally(() => {
+      active--;
+      pending.delete(name);
+      resolve();
+      pump();
+    });
+  }
+}
+export function loadEffect(name) {
+  if (!pending.has(name)) {
+    pending.set(name,new Promise(resolve => queue.push({name,resolve})));
+    pump();
+  }
+  return pending.get(name);
+}
+export function effectsReady() { return Promise.all([...pending.values()]); }
+
+async function decodeEffect(name) {
   try {
     const version = name.startsWith('voice_') ? 'full128' : '48';
     const response = await fetch('assets/sfx/' + name + '.mp3?v=' + version);

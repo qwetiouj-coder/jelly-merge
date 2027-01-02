@@ -15,6 +15,10 @@ function validValue(key, value) {
   if (limits.has(key)) return validCount(value) && value <= limits.get(key);
   if (key.startsWith('jelly.best.')) return validCount(value);
   switch (key) {
+    case 'jelly.video.gems':
+      return value && typeof value === 'object' && !Array.isArray(value) &&
+        Object.entries(value).every(([key,amount]) => /^[1-9]\d*$/.test(key) && +key <= lastLevel &&
+          [10,15,20].includes(amount));
     case 'jelly.endless.gems':
       return validCount(value?.total) && validCount(value.paid) && typeof value.run === 'string';
     case 'jelly.shop.v1':
@@ -65,7 +69,7 @@ export function createPersistence(testMap) {
   const revisionKey = storageKey('jelly.profile.revision');
   const critical = new Set([...limits.keys(), 'wins', 'jtools', 'jelly.throws.v1', 'jelly.moves.v1',
     'jelly.triples.202612', 'jelly.skin.cosmic', 'jelly.shop.v1', 'jelly.endless.gems',
-    'jelly.endless.cycle', 'jelly.runs.top5']);
+    'jelly.video.gems', 'jelly.endless.cycle', 'jelly.runs.top5']);
   const tracked = new Set([...critical, 'jelly.tasks.v1', 'jelly.options']);
   for (let i = 0; i <= lastLevel; i++) {
     tracked.add('jelly.best.' + i);

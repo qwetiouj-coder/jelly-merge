@@ -326,3 +326,15 @@ assert.ok(cp.restoreCheckpoint());
 assert.deepEqual(state(),restoredBoard);
 assert.equal(s.engine.world.bodies.filter(b=>b.vessel!=null).length,9);
 console.log('Vessel positions, collected targets and upcoming shots survived migration and reload');
+
+start(0);
+shot();
+cp.saveCheckpoint(true);
+s.revived = true;
+cp.saveCheckpoint(true,{both:true});
+for (const key of ['preview.v3','preview.v3.backup']) assert.equal(runs.get(key).state.revived,true);
+runs.delete('preview.v3');
+releaseWorld();
+await load();
+assert.ok(cp.restoreCheckpoint() && s.revived);
+console.log('A revived endless run keeps its spent chance even after fallback to the backup');

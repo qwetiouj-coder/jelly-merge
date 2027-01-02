@@ -2,7 +2,7 @@ import { C } from './drawing.js';
 import { clamp } from '../core/state.js';
 
 const sheet = new Image();
-sheet.src = 'assets/rewards/wow.webp';
+export function prepareWow() { sheet.src = 'assets/rewards/wow.webp'; }
 // Four independent source rectangles on the transparent 804 x 200 sheet.
 // Left, width, resting offset, rotation.
 const sprites = [

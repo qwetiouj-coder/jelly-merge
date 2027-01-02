@@ -1,5 +1,5 @@
 import { cheer, speaking } from '../sound/effects.js';
-import { drawWow } from './wow.js';
+import { drawWow, prepareWow } from './wow.js';
 import { options, reduced } from '../core/storage.js';
 import { BONUS_INTERVAL } from '../core/modes.js';
 import { clamp, time } from '../core/state.js';
@@ -9,14 +9,12 @@ import { C, grad } from './drawing.js';
 
 // Each banner is a transparent raster illustration. Timings use simulation time.
 const rewards = (() => {
-  const art = ['great', 'perfect', 'awesome', 'legendary'].map((name) => {
-    const img = new Image();
-    img.src = 'assets/rewards/' + name + '.webp';
-    return img;
-  });
+  const names = ['great', 'perfect', 'awesome', 'legendary'];
+  const art = names.map(() => new Image());
+  let prepared = false;
   const artHeights = [209, 177, 160, 196];
   const precisionArt = new Image();
-  precisionArt.src = 'assets/rewards/precision.webp';
+
   const colors = ['#50ffbb', '#55caff', '#ff54ad', '#ffbf26'];
   let bursts = [],
     precision = null,
@@ -26,6 +24,13 @@ const rewards = (() => {
   const waiting = [];
   let pendingWow = null;
   function reset() {
+    if (!prepared) {
+      prepared = true;
+      art.forEach((img,i) => { img.src = 'assets/rewards/' + names[i] + '.webp'; });
+      precisionArt.src = 'assets/rewards/precision.webp';
+      ultraTitle.src = 'assets/ultra.webp';
+      prepareWow();
+    }
     qualifying = triples = shown = 0;
     threshold = 3;
     freeAt = 0;
@@ -435,7 +440,7 @@ const rewards = (() => {
 export { rewards };
 
 const ultraTitle = new Image();
-ultraTitle.src = 'assets/ultra.webp';
+
 export function drawUltra(u) {
   if (!u.queue?.length) return;
   const age = time.now - u.start;

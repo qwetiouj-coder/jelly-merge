@@ -1,5 +1,7 @@
 import { portrait } from '../render/pet.js';
 import { initialLook } from '../core/pet.js';
+import { beginUltra, reviveEndless } from '../play/endless.js';
+import { offerVideo } from './reward-video.js';
 import { showFinale } from './finale.js';
 import { setFlame } from './streak.js';
 import { diamondIcon, drawSkin } from './shop.js';
@@ -20,7 +22,9 @@ import { cancel } from '../play/input.js';
 // that starts during the guard but ends after it. Keep keyboard activation.
 let readyAt = 0, earlyPress = false;
 
-export function bindResults() {
+let platform;
+export function bindResults(adapter) {
+  platform = adapter;
   $('over').addEventListener('pointerdown', e => {
     earlyPress = e.isPrimary === false || performance.now() < readyAt;
   }, true);
@@ -42,6 +46,7 @@ export function bindResults() {
     closeDialog();
   };
   $('over').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('secondChance').hidden && session.dead) $('endRun').click();
     if (e.key === 'Escape' && session.paused && !session.dead) $('resume').onclick();
   });
 }
@@ -134,9 +139,12 @@ export function show(end) {
   flushPlays();
   earlyPress = false;
   readyAt = end ? performance.now() + 420 : 0;
+  $('secondChance').hidden = true;
+  $('runActions').hidden = false;
   $('unlocked').hidden = true;
   $('unlocked').classList.remove('skinReward');
   $('unlocked').classList.remove('dayResult');
+  offerVideo();
   $('prize').textContent = '';
   $('prize').removeAttribute('aria-label');
   $('advance').hidden = true;
@@ -174,8 +182,59 @@ export function show(end) {
   $(end ? 'rb' : 'resumePlay').focus({ preventScroll: true });
 }
 
+function showChance() {
+  flushPlays();
+  cancel();
+  earlyPress = false;
+  readyAt = performance.now() + 420;
+  session.dead = true;
+  soundScene();
+  main.inert = true;
+  const over = $('over'), watch = $('watchChance'), end = $('endRun'), status = $('chanceStatus');
+  over.classList.remove('recordRun');
+  over.dataset.state = 'chance';
+  $('dialog-title').textContent = 'Ещё один шанс?';
+  $('runName').textContent = 'Счёт ' + session.score.toLocaleString('ru-RU');
+  $('quickSettings').hidden = $('resume').hidden = $('resultBody').hidden = $('runActions').hidden = true;
+  $('secondChance').hidden = watch.disabled = end.disabled = false;
+  status.hidden = true;
+  over.style.display = 'flex';
+  over.querySelector('.dialog-frame').scrollTop = 0;
+  end.focus({preventScroll:true});
+  function leave() {
+    $('secondChance').hidden = true;
+    watch.onclick = end.onclick = null;
+    input.guardUntil = performance.now() + 300;
+    closeDialog();
+  }
+  end.onclick = () => {
+    if (end.disabled) return;
+    leave();
+    session.dead = false;
+    beginUltra();
+    soundScene();
+  };
+  watch.onclick = async () => {
+    if (watch.disabled) return;
+    watch.disabled = end.disabled = true;
+    status.hidden = true;
+    const result = await platform.rewarded(() => {
+      if (!reviveEndless()) return;
+      leave();
+      // Replace both old save slots so a fallback cannot grant a second try.
+      saveCheckpoint(true, { both: true });
+    });
+    if (result === 'rewarded') return;
+    watch.disabled = end.disabled = false;
+    status.hidden = false;
+    status.textContent = result === 'skipped' ? 'Видео не досмотрено. Можно попробовать ещё раз.' :
+      'Реклама пока недоступна. Попробуй позже.';
+  };
+}
+
 export function finish(result) {
   if (session.dead || screen.page) return;
+  if (result === 'chance') return showChance();
   session.won = result === 'win';
   recordAttempt(session, result);
   show(true);
@@ -210,6 +269,7 @@ export function finish(result) {
     session.mode === locationFor(session.mode)?.last || session.mode === jungleLast ? 'К карте' :
     session.mode === places.length ? 'Джунгли' : 'Дальше';
   const c = campaignStats();
+  if (!session.blitz) offerVideo(platform, session.mode, session.ultra, c.levels);
   // A star improvement can complete the collection long after the last first win.
   const allStars = c.total === campaignMaxStars && session.ultra.starsGained > 0;
   const allLevels = session.ultra.firstWin && c.levels === lastLevel;

@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="src/styles/controls.css?v=a3733645374d" />
     <link rel="stylesheet" href="src/styles/special.css?v=372004aa9581" />
     <link rel="stylesheet" href="src/styles/menus.css?v=ad41af89a482" />
-    <link rel="stylesheet" href="src/styles/results.css?v=24de60098af9" />
+    <link rel="stylesheet" href="src/styles/results.css?v=fac1c393f3ff" />
     <link rel="stylesheet" href="src/styles/tasks.css?v=b77c16f7dd6f" />
     <link rel="stylesheet" href="src/styles/shop.css?v=356d1739cfdb" />
     <link rel="stylesheet" href="src/styles/pet.css?v=b0408442eab4" />
@@ -235,6 +235,12 @@
           <h2 id="dialog-title"></h2>
           <button id="resume" class="dismiss" aria-label="Продолжить игру"></button>
           <div id="runName"></div>
+          <div id="secondChance" hidden>
+            <p>Посмотри рекламу, чтобы убрать желейки из верхней трети банки и продолжить с тем же счётом. Один раз за партию.</p>
+            <button type="button" class="primary" id="watchChance"><span>▶ Смотреть рекламу</span></button>
+            <div id="chanceStatus" role="status" hidden></div>
+            <button type="button" id="endRun"><span>Завершить партию</span></button>
+          </div>
           <div id="quickSettings">
             <label>
               <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -280,6 +286,8 @@
               <div><img src="assets/crown.webp" alt="">Рекорд<b id="record"></b></div>
             </div>
             <div id="prize" role="group"></div>
+            <button type="button" id="doubleReward" hidden><span id="videoLabel"></span></button>
+            <div id="videoStatus" role="status" hidden></div>
             <div id="unlocked" hidden></div>
             <div id="toolReveal" hidden>
               <div class="sun"><img id="giftIcon" alt=""></div>
@@ -470,19 +478,19 @@
           "./src/core/pet.js": "./src/core/pet.js?v=e326f9a5e418",
           "./src/core/profile/campaign.js": "./src/core/profile/campaign.js?v=04eb3eeb3dc5",
           "./src/core/profile/inventory.js": "./src/core/profile/inventory.js?v=4c633e750ee8",
-          "./src/core/profile/persistence.js": "./src/core/profile/persistence.js?v=aa401bccdb70",
+          "./src/core/profile/persistence.js": "./src/core/profile/persistence.js?v=03e52102d66e",
           "./src/core/profile/preferences.js": "./src/core/profile/preferences.js?v=5f0e99d4d1d7",
-          "./src/core/profile/shop.js": "./src/core/profile/shop.js?v=4b64d0b3df8e",
+          "./src/core/profile/shop.js": "./src/core/profile/shop.js?v=da5e2552d65a",
           "./src/core/puzzles.js": "./src/core/puzzles.js?v=94cbce4ce7d9",
           "./src/core/room.js": "./src/core/room.js?v=8bb998b55648",
           "./src/core/rules.js": "./src/core/rules.js?v=18a8f63ad18e",
           "./src/core/save-status.js": "./src/core/save-status.js?v=b55debfc8664",
           "./src/core/stars.js": "./src/core/stars.js?v=0a9a40e8b347",
-          "./src/core/state.js": "./src/core/state.js?v=1b10b498a376",
-          "./src/core/storage.js": "./src/core/storage.js?v=cef37b5c174d",
+          "./src/core/state.js": "./src/core/state.js?v=7e641a2d0af5",
+          "./src/core/storage.js": "./src/core/storage.js?v=20aededfe8b7",
           "./src/core/tasks.js": "./src/core/tasks.js?v=631ea6e8385d",
           "./src/core/vessels.js": "./src/core/vessels.js?v=de658665b878",
-          "./src/core/viewport.js": "./src/core/viewport.js?v=8eaa90701de8",
+          "./src/core/viewport.js": "./src/core/viewport.js?v=67e6032f89f7",
           "./src/physics/blobs.js": "./src/physics/blobs.js?v=e3a4136c0a44",
           "./src/physics/challenges.js": "./src/physics/challenges.js?v=f35d41221c38",
           "./src/physics/cloud.js": "./src/physics/cloud.js?v=28b69b9104b4",
@@ -499,14 +507,14 @@
           "./src/physics/wild.js": "./src/physics/wild.js?v=bfe869f6eacf",
           "./src/physics/winter.js": "./src/physics/winter.js?v=1b2ecbdc88ca",
           "./src/physics/world.js": "./src/physics/world.js?v=d23e951bdcac",
-          "./src/platform/yandex.js": "./src/platform/yandex.js?v=674af0a814fa",
+          "./src/platform/yandex.js": "./src/platform/yandex.js?v=00297607be01",
           "./src/play/boosters.js": "./src/play/boosters.js?v=18501aec52d7",
-          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=d5b76076f6a2",
-          "./src/play/endless.js": "./src/play/endless.js?v=236a5e3836a4",
+          "./src/play/checkpoint.js": "./src/play/checkpoint.js?v=19a08002c3d4",
+          "./src/play/endless.js": "./src/play/endless.js?v=a7181c365fb0",
           "./src/play/input.js": "./src/play/input.js?v=136323a4a342",
           "./src/play/merges.js": "./src/play/merges.js?v=7a769eb14420",
           "./src/play/mesh-save.js": "./src/play/mesh-save.js?v=8a49934e7307",
-          "./src/play/session.js": "./src/play/session.js?v=4fe20ddba2ff",
+          "./src/play/session.js": "./src/play/session.js?v=ec8fa18f4bc6",
           "./src/play/shots.js": "./src/play/shots.js?v=964cfde3197f",
           "./src/render/art.js": "./src/render/art.js?v=9206cdbacdf2",
           "./src/render/blobs.js": "./src/render/blobs.js?v=443082f9cf25",
@@ -525,7 +533,7 @@
           "./src/render/pet.js": "./src/render/pet.js?v=731070de6c8a",
           "./src/render/puzzle-fx.js": "./src/render/puzzle-fx.js?v=f4835d1affbb",
           "./src/render/puzzles.js": "./src/render/puzzles.js?v=42b11cb4f449",
-          "./src/render/rewards.js": "./src/render/rewards.js?v=61395ef92587",
+          "./src/render/rewards.js": "./src/render/rewards.js?v=72ac34d530eb",
           "./src/render/scene.js": "./src/render/scene.js?v=eafe4cc80b14",
           "./src/render/space.js": "./src/render/space.js?v=a2f26ba0b3a7",
           "./src/render/sparkles.js": "./src/render/sparkles.js?v=fa1478f67283",
@@ -533,10 +541,10 @@
           "./src/render/vessels.js": "./src/render/vessels.js?v=53ccb2c29d88",
           "./src/render/wild.js": "./src/render/wild.js?v=f8d57a4c608f",
           "./src/render/winter.js": "./src/render/winter.js?v=1df8f73bf210",
-          "./src/render/wow.js": "./src/render/wow.js?v=b1c657022303",
+          "./src/render/wow.js": "./src/render/wow.js?v=b0dedeaf6740",
           "./src/sound/ambience.js": "./src/sound/ambience.js?v=ab0303730a73",
-          "./src/sound/effects.js": "./src/sound/effects.js?v=bad24f83088a",
-          "./src/sound/mixer.js": "./src/sound/mixer.js?v=9d1477924c0f",
+          "./src/sound/effects.js": "./src/sound/effects.js?v=7a2d4d1ca9a5",
+          "./src/sound/mixer.js": "./src/sound/mixer.js?v=3b0f284126c6",
           "./src/sound/music.js": "./src/sound/music.js?v=ba202a6ce134",
           "./src/sound/samples.js": "./src/sound/samples.js?v=17f10649cebc",
           "./src/ui/chapter-gestures.js": "./src/ui/chapter-gestures.js?v=021c57d44fc2",
@@ -544,15 +552,16 @@
           "./src/ui/home.js": "./src/ui/home.js?v=b2cf3318b637",
           "./src/ui/level-map.js": "./src/ui/level-map.js?v=1d937b5c16db",
           "./src/ui/menu.js": "./src/ui/menu.js?v=d27906a000e7",
-          "./src/ui/navigation.js": "./src/ui/navigation.js?v=7ce64c2a499d",
+          "./src/ui/navigation.js": "./src/ui/navigation.js?v=8118ea70cc5f",
           "./src/ui/pet-companion.js": "./src/ui/pet-companion.js?v=e8c41bcd63ac",
           "./src/ui/pet-guide.js": "./src/ui/pet-guide.js?v=4548ce8b5557",
           "./src/ui/pet-motion.js": "./src/ui/pet-motion.js?v=48d588e3a8b4",
           "./src/ui/pet-panels.js": "./src/ui/pet-panels.js?v=5678d0a2de9f",
-          "./src/ui/pet-photo.js": "./src/ui/pet-photo.js?v=5113704c6270",
-          "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=86ae0cd716e2",
-          "./src/ui/pet.js": "./src/ui/pet.js?v=bf63c185990a",
-          "./src/ui/results.js": "./src/ui/results.js?v=705b5b785b39",
+          "./src/ui/pet-photo.js": "./src/ui/pet-photo.js?v=f56d6791167e",
+          "./src/ui/pet-room.js": "./src/ui/pet-room.js?v=b573c8545d88",
+          "./src/ui/pet.js": "./src/ui/pet.js?v=9267907cae3c",
+          "./src/ui/results.js": "./src/ui/results.js?v=dcc58fb38374",
+          "./src/ui/reward-video.js": "./src/ui/reward-video.js?v=298c0a1b0a9c",
           "./src/ui/shop.js": "./src/ui/shop.js?v=660f42ec6167",
           "./src/ui/statistics.js": "./src/ui/statistics.js?v=a0d177daf0be",
           "./src/ui/streak.js": "./src/ui/streak.js?v=55297933f843",
@@ -560,10 +569,10 @@
         }
       }
     </script>
-    <link rel="modulepreload" href="src/play/session.js?v=4fe20ddba2ff" />
+    <link rel="modulepreload" href="src/play/session.js?v=ec8fa18f4bc6" />
     <link rel="modulepreload" href="src/render/scene.js?v=eafe4cc80b14" />
-    <link rel="modulepreload" href="src/ui/navigation.js?v=7ce64c2a499d" />
-    <script type="module" src="src/game.js?v=7f17c772276b"></script>
+    <link rel="modulepreload" href="src/ui/navigation.js?v=8118ea70cc5f" />
+    <script type="module" src="src/game.js?v=4640071eabed"></script>
   </body>
 </html>
 

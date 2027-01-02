@@ -3,6 +3,7 @@ import { recordAttempt } from '../core/attempts.js';
 import { bonusSound, sweepSound, syncAmbience } from '../sound/effects.js';
 import { BONUS_INTERVAL, SPLIT_DELAY } from '../core/modes.js';
 import { FPS, session, time } from '../core/state.js';
+import { LINE, FLOOR } from '../core/viewport.js';
 import { goalReached } from '../core/rules.js';
 import { addScore, saveVictory } from '../core/storage.js';
 import { advanceMilestone } from '../core/balance.js';
@@ -11,6 +12,23 @@ import { settle, wakePile } from '../physics/pile.js';
 import { cancel } from './input.js';
 import { pal } from '../render/palette.js';
 import { rewards } from '../render/rewards.js';
+
+export function reviveEndless() {
+  if (session.mode || session.blitz || session.daily || session.revived || !session.dead || session.finishing) return false;
+  session.revived = true;
+  // Remove whole bodies touching the top third, without awarding points.
+  const cutoff = LINE + (FLOOR - LINE) / 3;
+  for (const j of session.items) if (j.top < cutoff) removeBlob(j);
+  pruneRemoved();
+  wakePile();
+  rewards.reset();
+  session.danger = 0;
+  session.dead = false;
+  session.dirty = true;
+  session.notice = 'Ещё один шанс!';
+  session.noticeUntil = time.now + 2;
+  return true;
+}
 
 const popTicks = Math.round(BONUS_INTERVAL * FPS);
 

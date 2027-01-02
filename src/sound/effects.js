@@ -20,6 +20,15 @@ const inGame = '1_bonus_in_game', endGame = '2_bonus_game_end', victory = '3_lev
 const pops = ['pop_1_soft', 'pop_2_crisp', 'pop_3_jelly', 'pop_4_water', 'pop_5_glass', 'pop_6_double'];
 const mini = ['mini_bonus_1_ding', 'mini_bonus_2_triple', 'mini_bonus_3_sparkle', 'mini_bonus_4_bubbles'];
 let sweepLoading = false;
+let prepared = false;
+function prepareGameAudio() {
+  if (!audible() || screen.page) return;
+  if (!prepared) {
+    prepared = true;
+    ['launch','jelly','slap',...extraSlime,...bells,...cheers,inGame,endGame,victory,'trampoline'].forEach(loadEffect);
+  }
+  prepareSweep();
+}
 function prepareSweep() {
   if (!audible() || screen.page || session.mode !== Mode.ENDLESS || sweepLoading) return;
   const missing = [...pops, ...mini].filter(name => !bank.has(name));
@@ -47,13 +56,9 @@ export function sweepSound(index, finale = false) {
 
 function unlock() {
   if (screen.platformPaused || player.muted || document.hidden) return;
-  if (!ctx) {
-    if (!openMixer()) return;
-    cheers.forEach(loadEffect);
-    ['slap', 'jelly', 'launch', ...extraSlime, 'trampoline', ...bells, inGame, endGame, victory].forEach(loadEffect);
-  }
+  if (!ctx && !openMixer()) return;
   startMusic(ctx, master);
-  prepareSweep();
+  prepareGameAudio();
   syncAmbience();
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
 }
@@ -272,7 +277,7 @@ export function applyVolume() {
     clearVoices('tap');
   }
   musicScene();
-  prepareSweep();
+  prepareGameAudio();
   syncAmbience();
 }
 export function soundScene() {
@@ -280,7 +285,7 @@ export function soundScene() {
   else if (session.dead) silenceGame(true);
   if (!enabled()) clearVoices('tap');
   musicScene();
-  prepareSweep();
+  prepareGameAudio();
   syncAmbience();
 }
 

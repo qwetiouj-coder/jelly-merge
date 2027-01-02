@@ -153,6 +153,85 @@ async function run() {
   const { finishTool } = await import('../src/play/boosters.js');
   const { render, scenery } = await import('../src/render/scene.js');
   const { rewards, drawUltra } = await import('../src/render/rewards.js');
+  if (process.argv.includes('--chance')) {
+    const { connectYandex } = await import('../src/platform/yandex.js');
+    const { bindResults } = await import('../src/ui/results.js');
+    const { LOSS_TICKS } = await import('../src/core/state.js');
+    const { saveCheckpoint, restoreCheckpoint } = await import('../src/play/checkpoint.js');
+    let ad, views = 0;
+    const platform = connectYandex({init:()=>({adv:{showRewardedVideo({callbacks}) { views++; ad=callbacks; }}})});
+    await platform.ready();
+    bindResults(platform);
+    function overflow() {
+      const high = createBlob(130,200,4);
+      addBody(high);
+      high.age = 100;
+      s.resting = true;
+      s.danger = LOSS_TICKS - 1;
+      return tick(platform.canReward);
+    }
+    play(0);
+    s.items.forEach(removeBlob);
+    pruneRemoved();
+    const low = createBlob(130,550,8);
+    addBody(low);
+    s.shots = 15;
+    s.score = 456;
+    const run = s.gemRun, next = s.current;
+    assert.equal(overflow(),'chance');
+    finish('chance');
+    assert.equal(views,0);
+    assert.ok(s.dead && !s.finishing && !get('secondChance').hidden);
+    const watch = get('watchChance');
+    for (const event of ['onError','onClose']) {
+      const pending = watch.onclick();
+      ad[event]();
+      await pending;
+      assert.ok(s.dead && !s.revived && !watch.disabled && !get('endRun').disabled);
+      assert.equal(s.items.length,2);
+    }
+    const pending = watch.onclick();
+    await watch.onclick();
+    assert.equal(views,3);
+    ad.onRewarded();
+    ad.onRewarded();
+    ad.onClose();
+    await pending;
+    assert.ok(!s.dead && s.revived && !s.finishing && !s.resting && !s.danger);
+    assert.equal(s.items.length,1);
+    assert.equal(s.items[0],low);
+    assert.ok(!s.engine.world.bodies.some(b=>b.owner?.gone));
+    assert.ok(!s.engine.world.constraints.some(c=>c.bodyA?.owner?.gone || c.bodyB?.owner?.gone));
+    assert.equal(s.current,next);
+    assert.equal(s.score,456);
+    assert.equal(s.gemRun,run);
+    saveCheckpoint();
+    assert.ok(restoreCheckpoint());
+    assert.ok(s.revived);
+    assert.equal(overflow(),undefined);
+    assert.ok(s.finishing);
+    play(0);
+    s.items.forEach(removeBlob);
+    pruneRemoved();
+    assert.ok(!s.revived);
+    assert.equal(overflow(),'chance');
+    finish('chance');
+    get('endRun').onclick();
+    assert.ok(s.finishing && !s.dead);
+    assert.equal(views,3);
+    let result;
+    for (let i=0;!result && i<300;i++) result=tick(platform.canReward);
+    assert.equal(result,'loss');
+    finish(result);
+    assert.ok(get('secondChance').hidden && !get('runActions').hidden);
+    assert.equal(s.score,4,'ordinary finale still credits the last blob');
+    play(0);
+    reset(true);
+    assert.equal(overflow(),undefined);
+    assert.ok(s.finishing,'no offer in blitz');
+    console.log('Endless revive, upper pile cleanup, score, retry, save, second loss, decline and blitz passed');
+    return;
+  }
   // node tests/game.cjs --bench. Measure active physics and geometry separately.
   // Block merges to keep the workload constant. Canvas calls here are mocks.
   if (process.argv.includes('--bench')) {

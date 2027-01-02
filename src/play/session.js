@@ -135,18 +135,18 @@ function stepPhysics() {
     if (session.vessels) checkVessels();
   }
 }
-function tick() {
+function tick(canRevive) {
   if (screen.page || session.paused || session.dead) return;
   time.now += 1 / FPS;
   ageEffects();
-  const result = advanceSession();
+  const result = advanceSession(canRevive);
   // Resolve simultaneous bonuses after both physics substeps, even when
   // several ticks share one paint or the simulation runs without a canvas.
   rewards.advance(!!session.sweep?.index);
   return result;
 }
 
-function advanceSession() {
+function advanceSession(canRevive) {
   if (session.puzzle) {
     if (session.finishing) {
       if (time.now - session.puzzle.finishAt >= .85) return advanceUltra();
@@ -215,7 +215,12 @@ function advanceSession() {
     if (Math.round(session.elapsed * FPS) % 5 === 0) session.motionDirty = true;
   }
   session.danger = danger ? session.danger + 1 : Math.max(0, session.danger - 3);
-  if (session.danger >= LOSS_TICKS) return beginUltra();
+  if (session.danger >= LOSS_TICKS) {
+    // The finale converts the pile into points, so leave it intact until
+    // the player chooses whether to continue this run.
+    if (!session.mode && !session.blitz && !session.daily && !session.revived && canRevive?.()) return 'chance';
+    return beginUltra();
+  }
   if (session.shots >= limit) {
     // The last throw and all resulting chain merges still count.
     session.finalTicks++;
