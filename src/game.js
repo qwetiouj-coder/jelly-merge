@@ -98,6 +98,7 @@ function loop(now) {
 addEventListener('resize', () => {
   if (!screen.page && (session.paused || session.dead)) render();
 });
+if (globalThis.YaGames) document.documentElement.lang = await platform.language();
 bindNavigation();
 bindSparkles();
 bindSound();

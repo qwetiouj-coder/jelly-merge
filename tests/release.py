@@ -14,8 +14,10 @@ from playwright.sync_api import sync_playwright
 archives = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist')
 sdk = """
 window.events = [];
+window.languages = [];
 window.hooks = {};
 window.YaGames = {init: async () => ({
+    environment: {i18n: {get lang() { languages.push(events.length); return 'en'; }}},
     features: {
         LoadingAPI: { ready() { events.push('ready'); } },
         GameplayAPI: { start() { events.push('start'); }, stop() { events.push('stop'); } },
@@ -108,6 +110,8 @@ def check_archive(browser, base, name):
         page.click('#closeTasks')
     if name == 'Yandex':
         page.wait_for_function("events.includes('ready')")
+        assert page.evaluate('languages') == [0]
+        assert page.locator('html').get_attribute('lang') == 'ru'
     else:
         check_panels(page)
         page.set_viewport_size(dict(width=360, height=710))
