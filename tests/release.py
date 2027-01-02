@@ -56,8 +56,10 @@ def check_photo(page):
         for (let i=1;i<=10;i++) s.completeLevel(i);
         s.updatePet({type:'create',look:{name:'Плюша',color:1,shape:2,hair:5,eyes:1}});
         s.updatePet({type:'wizard'});
-        s.updatePet({type:'decor',key:'sofa'});
-        s.updatePet({type:'layout',index:0,room:{wall:0,floor:0,pieces:{sofa:{x:68,y:50}}}});
+        if (!s.updatePet({type:'decor',key:'honeySofa'}) ||
+            !s.updatePet({type:'layout',index:0,room:{wall:0,floor:0,pieces:{honeySofa:{x:40,y:50}}}})) {
+            throw new Error('Could not furnish the photo room');
+        }
     }""")
     page.reload()
     if page.locator('#closeTasks').is_visible():

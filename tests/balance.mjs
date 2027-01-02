@@ -95,7 +95,9 @@ for (let m=1; m<=lastLevel; m++) {
     Number(mode)===(m===24?27:m) && result==='win' && Number(target)===goal(m) &&
     Number(shots)<=three && Number([32,53].includes(m)?blob:score)>=goal(m)), 'level '+m);
 }
-assert.equal(starLimits(32)[0],19);
+// The five extra throws apply to both star thresholds.
+assert.deepEqual(starLimits(1),[53,41]);
+assert.deepEqual(starLimits(32),[24,22]);
 assert.equal(summary(1).seconds,null);
 const win = {...createSession(1),shots:28,playTicks:1200};
 recordAttempt({...win,shots:0},'restart');

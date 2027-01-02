@@ -93,9 +93,14 @@ values.set('jelly.test.v3.jelly.options',JSON.stringify({effect:'paws'}));
 const migrated=await import('../src/core/storage.js?oneEffect');
 assert.deepEqual(migrated.selectedEffects(),['paws']);
 assert.ok(!values.has('jelly.player.v3.jelly.shop.v1'));
-for(const [shots,delta,balance] of [[100,10,150],[50,0,150],[38,5,155],[30,5,160],[4,0,160]]) {
+// Level 1 awards each star only once, including wins exactly at the limits.
+for(const [shots,gained,delta,balance] of [
+  [100,1,10,150], [54,0,0,150], [53,1,5,155], [50,0,0,155],
+  [42,0,0,155], [41,1,5,160], [38,0,0,160], [100,0,0,160],
+]) {
   Object.assign(session,{mode:1,shots,ultra:{}});
   saveVictory();
+  assert.equal(session.ultra.starsGained,gained);
   assert.equal(session.ultra.diamonds,delta);
   assert.equal(diamonds(),balance);
 }

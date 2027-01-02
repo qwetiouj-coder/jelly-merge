@@ -86,6 +86,8 @@ Object.assign(globalThis, {
   getComputedStyle: () => ({ paddingTop: '0', paddingBottom: '0' }),
   addEventListener(name, fn) { events[name] = fn; },
   requestAnimationFrame: noop,
+  // This DOM has no layout engine or resize notifications.
+  ResizeObserver: class { observe() {} disconnect() {} },
   Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
   // The recurring midnight refresh should not keep the Node process alive.
   setTimeout: ((timer) => (...args) => timer(...args).unref())(setTimeout),
@@ -1291,7 +1293,9 @@ async function run() {
     const check = () => {
       for (const j of s.items) {
         assert.ok(Number.isFinite(j.x + j.y + j.vx + j.vy), 'invalid state on ' + s.mode);
-        assert.ok(j.x >= L - 1 && j.x <= W - L + 1 && j.y >= 0 && j.y <= floorY() + 1,
+        // Level 27 has no floor. A miss is removed once its top clears the field.
+        const inBounds = s.mode === Mode.VESSELS ? j.hub.position.y - j.r <= FLOOR + 4 : j.y <= floorY() + 1;
+        assert.ok(j.x >= L - 1 && j.x <= W - L + 1 && j.y >= 0 && inBounds,
           'escaped on ' + s.mode + ' at ' + j.x + ', ' + j.y);
       }
     };

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setupBrowser } from './helpers/browser.mjs';
 import { day, initialLook, condition, petAction, plantStage, validPet, migrateGarden, retireRooms, items, hairNames, costumes, costumePrice, unicornSet, unicornPrice } from '../src/core/pet.js';
 
+import { visiblePieces } from '../src/core/room.js';
 import { portrait } from '../src/render/pet.js';
 
 const start = 1736000000000;
@@ -11,13 +12,13 @@ assert.ok(validPet(p));
 const lessonCarrot={type:'seed',index:0};
 for (const [phase,action] of [
   ['seed',lessonCarrot], ['dress',{type:'wear',key:'hat',index:1}],
-  ['room',{type:'decor',key:'rug'}], ['walls',{type:'decor',key:'wall1'}],
+  ['room',{type:'decor',key:'bed'}], ['walls',{type:'decor',key:'wall1'}],
   ['floor',{type:'decor',key:'floor1'}],
 ]) {
   assert.ok(petAction(p,action,start).cost>0);
   assert.equal(petAction(p,action,start,phase).cost,0);
 }
-assert.ok(petAction(p,{type:'decor',key:'bed'},start,'room').cost>0);
+assert.ok(petAction(p,{type:'decor',key:'daisyBed'},start,'room').cost>0);
 assert.ok(petAction(p,{type:'wear',key:'hat',index:2},start,'dress').cost>0);
 const firstSeed=petAction({...p,seeds:[0,0,0]},lessonCarrot,start,'care');
 assert.equal(firstSeed.cost,0);
@@ -90,11 +91,20 @@ const clown=petAction(p,{type:'clown'}).pet;
 assert.equal(clown.face,6);
 assert.equal(petAction(clown,{type:'fire'}).pet.face,0);
 assert.equal(petAction(petAction(clown,{type:'fire'}).pet,{type:'clown'}).cost,0);
+// Retired pieces remain readable in old saves, but cannot be bought or drawn.
+const legacyRoom={wall:0,floor:0,pieces:{rug:{x:53,y:88},sofa:{x:-52,y:45}}};
+assert.ok(validPet({...p,owned:['room:rug','room:sofa'],room:legacyRoom}));
+assert.deepEqual(visiblePieces(legacyRoom.pieces),[]);
+for (const key of Object.keys(legacyRoom.pieces)) assert.equal(petAction(p,{type:'decor',key}),undefined);
+
 const cozy={wall:0,floor:0,pieces:{}};
 let owner=p;
-for (const [key,x] of [['chair',74],['shelf',20],['plant',52],
-  ['sofa',-52],['clock',-86],['piano',-24],['aquarium',55],['lamp',15],['kitten',78]]) {
-  cozy.pieces[key]={x,y:45};
+for (const [key,x,y] of [
+  ['woodSeat',20,20],['hangingShelf',-90,24],['plantRack',40,30],
+  ['honeySofa',0,30],['pendulum',40,51],['desk',60,40],
+  ['bookcase',-20,40],['pleatedLamp',20,40],['bigTeddy',80,50],
+]) {
+  cozy.pieces[key]={x,y};
   const save={type:'layout',room:cozy,index:0};
   assert.equal(petAction(owner,save),undefined);
   const purchased=petAction(owner,{type:'decor',key});
@@ -162,7 +172,11 @@ assert.deepEqual(p.food,[1,1,1]);
 assert.deepEqual(p.seeds,[1,0,0]);
 const afternoon=condition(p,start+day/2);
 assert.equal(afternoon.full,Math.max(0,p.full-69));
-assert.equal(afternoon.happy,Math.round(8+afternoon.full*.92));
+assert.equal(afternoon.happy,10);
+const played=petAction(p,{type:'play'},start+day/2).pet;
+assert.equal(condition(played,start+day/2).happy,12);
+assert.equal(condition(played,start+day/2).full,afternoon.full);
+assert.equal(condition(petAction(p,{type:'feed',index:0},start+day/2).pet,start+day/2).happy,10);
 assert.ok(condition(p,start+day).hungry);
 assert.equal(condition(p,start+day*5).days,1);
 assert.ok(condition(p,start+day*5).paused);
@@ -207,21 +221,21 @@ assert.equal(again.updatePet(layout),false);
 assert.equal(again.updatePet({type:'decor',key:'floor99'}),false);
 assert.equal(again.updatePet(furnitureOrder),true);
 assert.equal(again.updatePet(furnitureOrder),false);
-assert.equal(again.diamonds(),77);
+assert.equal(again.diamonds(),69); // 85 - 16 for the bed
 assert.equal(again.updatePet(layout),true);
 assert.equal(again.updatePet({...layout,index:1}),false);
 assert.equal(again.updatePet({...layout,room:{...room,wall:1}}),false);
-assert.equal(again.updatePet({...layout,room:{...room,pieces:{bed:{x:-2,y:100}}}}),false);
+assert.equal(again.updatePet({...layout,room:{...room,pieces:{bed:{x:-102,y:100}}}}),false);
 assert.equal(again.updatePet({...layout,room:{...room,pieces:{bed:{x:45,y:NaN}}}}),false);
-for (const key of ['floor2','wall1','stand','rug']) assert.ok(again.updatePet({type:'decor',key}));
-const furnished={wall:1,floor:2,pieces:{...room.pieces,stand:{x:82,y:32},rug:{x:53,y:88}}};
+for (const key of ['floor2','wall1','woodSeat','pendulum']) assert.ok(again.updatePet({type:'decor',key}));
+const furnished={wall:1,floor:2,pieces:{...room.pieces,woodSeat:{x:40,y:30},pendulum:{x:-11,y:24}}};
 assert.ok(again.updatePet({...layout,room:furnished}));
 const restored=await import('../src/core/storage.js?furnished');
 assert.deepEqual(restored.getPet().room,furnished);
-assert.equal(restored.diamonds(),60);
+assert.equal(restored.diamonds(),29);
 assert.ok(restored.updatePet(layout));
 assert.ok(restored.updatePet({...layout,room:furnished}));
-assert.equal(restored.diamonds(),60);
+assert.equal(restored.diamonds(),29);
 values.set('jelly.player.v3.jelly.shop.v1', JSON.stringify(raw));
 const migrated = await import('../src/core/storage.js?legacyPet');
 assert.equal(migrated.diamonds(),155);
